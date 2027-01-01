@@ -14,8 +14,8 @@ dotnet run --project tools/BotArena -c Release -- ThinkingBrain QuickBrain 10 10
 
 Arguments: `<brainA> <brainB> <pairs> <seed0> [players]`
 
-- Brains are named by class: `QuickBrain` (the quick bot) and `ThinkingBrain`
-  (the thinking one).
+- Brains are named by class: `QuickBrain` (the quick bot), `ThinkingBrain`
+  (the thinking one) and `CourtBrain` (the court one).
 - `pairs` — each pair is two games (same seed, colors swapped), so
   `10` means 20 games. Seeds run from `seed0` upwards.
 - `players` — defaults to 2. With more players the remaining colors play
@@ -25,21 +25,21 @@ Arguments: `<brainA> <brainB> <pairs> <seed0> [players]`
 thinking brain counts the tables it weighs, so it plays the same on any
 load (as long as its clock of 5 s does not run out).
 
-## Variants of the thinking brain
+## Variants of the court brain
 
-Changes in brackets after the name make a variant of the thinking brain, to
-be played against it as it is:
+Changes in brackets after the name make a variant of the court brain, the
+one under work (the thinking brain is frozen and serves as the measure):
 
 ```
-dotnet run --project tools/BotArena -c Release -- "ThinkingBrain[Cities*1.5,ActionLeft=1.2]" ThinkingBrain 48 1000
+dotnet run --project tools/BotArena -c Release -- "CourtBrain[Cities*1.5,ActionLeft=1.2]" CourtBrain 48 1000
 ```
 
 - `Feature*x` multiplies a weight, `Feature=early/late` sets it (the names
-  are those of `ThinkingBrain.Feature`).
+  are those of `CourtBrain.Feature`).
 - `ActionLeft`, `Budget`, `Patience`, `Width`, `AlikeKept`, `Samples`,
   `Chancers` set the search.
 - `Rollouts` (0: off), `Foresight` and `Horizon` try the turn after for the
-  best of the plans; `SpoilToll` is what a second activation must be worth.
+  best of the plans.
 - `file=path` takes the weights from a file the tuner wrote.
 
 Two brains with the same settings play the same games, so the difference
@@ -56,6 +56,22 @@ Each round nudges all weights up or down at random, plays the two sets
 against each other and moves every weight a little the way of the winner.
 The file is written after every round and is read to go on from.
 
+## Tuning the weights a group at a time
+
+```
+dotnet run --project tools/BotArena -c Release -- breed <generations> <file> [budget] [tries] [pairs] [seed0]
+```
+
+The cross entropy method over some twenty multipliers, one for each group of
+weights (cities, advances, goals and so on). Each generation plays `tries`
+sets of weights against the thinking brain on the same maps and draws the
+next ones around the best quarter; what is sought is points, with the margin
+counting half as much. One line per generation and one with the multipliers;
+the middle set is written to the file in the form `tune` uses. A budget of
+300 plays about two points weaker than the full one and roughly twice as
+fast, which is enough to tune at. Generations play different maps, so their
+points cannot be compared.
+
 ## Reading the output
 
 One line per game, then:
@@ -71,11 +87,12 @@ One line per game, then:
   would have brought something (`ended with work left`, to be kept at 0),
   how many it let pass whole (`with no action taken`; of those, `an action
   was possible in` is to be kept at 0), and how often it made each kind of
-  move. The last lines count the objectives met, by goal, and the wonders
-  raised.
-- `IDLE seed …` — every turn the thinking brain let pass whole, with what the
+  move. Further lines give the points each kind of move has brought (and
+  taken off the others), the cards and stores left at the end, and count the
+  objectives left in hand and those met, by goal, and the wonders raised.
+- `IDLE seed …` — every turn a searching brain let pass whole, with what the
   table held then and every move that would have taken an action.
 - With `TRACE=1` every move is written out, and at the start of each age what
-  each color has.
+  each color has; `SOURED seed …` names the moves that cost a city its mood.
 
 A game that did not finish is reported with a line starting `FAILED seed`.

@@ -43,12 +43,9 @@ public sealed partial class CourtBrain
         return Value(game, color, Held);
     }
 
-    // what a move that takes a step off a city's mood has to bring beyond what else there is
-    internal double SpoilToll { get; init; } = 1.5;
-
-    // a table reached by a plan: the toll is what the plan has to make up for, taken off what its tables are worth
+    // a table reached by a plan
     private sealed record Node(
-        GameState Game, Node? Parent, BotMove? Move, ulong Before, double Rank, int Length, double Toll);
+        GameState Game, Node? Parent, BotMove? Move, ulong Before, double Rank, int Length);
 
     // a plan seen to its end: the table it leaves where that is known, none where chance or a drawn card closes it
     private sealed record Ending(Node Node, BotMove? Last, double Value, int Length, GameState? Table);
@@ -91,7 +88,7 @@ public sealed partial class CourtBrain
         var root = Look(game, color, dice);
         var found = new Found(Rollouts > 0);
         var seen = new HashSet<ulong> { Print(root, color) };
-        List<Node> layer = [new(root, null, null, Print(root, color), 0, 0, 0)];
+        List<Node> layer = [new(root, null, null, Print(root, color), 0, 0)];
         var samples = Enumerable.Range(0, Samples).Select(_ => dice.Next()).ToArray();
         _weighed = 0;
         var checkpoint = 0;
@@ -197,12 +194,13 @@ public sealed partial class CourtBrain
     {
         var offered = BotMoves.For(game, color, dice);
         List<BotMove> moves = [.. offered, .. Strongest(game, color)];
-        moves.RemoveAll(move => Forbidden(game, color, move) || Angers(game, color, move) || Spent(move));
+        moves.RemoveAll(move => Forbidden(game, color, move) || Spent(move));
+        SpareMood(game, color, moves);
         // where the rules of play leave nothing for the first action, what they leave be is looked at after all
         if (Untouched(game, color) && !moves.Any(Acts))
         {
             moves.AddRange(offered.Where(move =>
-                Takes(game, move) && !Rash(game, color, move) && !moves.Contains(move)));
+                Takes(game, move) && !Rash(game, color, move) && !Sours(game, color, move) && !moves.Contains(move)));
         }
 
         return Sorted(game, Reinforced(game, color, moves));
@@ -228,7 +226,6 @@ public sealed partial class CourtBrain
             }
 
             yield return true;
-            var toll = node.Toll + (Spoils(game, color, move) ? SpoilToll : 0);
             // a move left to chance is worth what it brings on the whole; the rest of the turn is planned once the
             // dice have fallen, the actions still in hand counted at a plain rate
             if (LeftToChance(game, move))
@@ -236,7 +233,7 @@ public sealed partial class CourtBrain
                 acted |= untouched && Takes(game, move);
                 if (chances && Expected(game, color, move, samples) is var (value, left))
                 {
-                    found.Take(node, move, value + Held.ActionLeft * left - toll);
+                    found.Take(node, move, value + Held.ActionLeft * left);
                 }
 
                 continue;
@@ -257,7 +254,7 @@ public sealed partial class CourtBrain
                 continue;
             }
 
-            var weighed = Weighed(child, color) - toll;
+            var weighed = Weighed(child, color);
             if (Drew(game, child, color))
             {
                 // what was drawn is not known: the plan goes no further
@@ -270,7 +267,7 @@ public sealed partial class CourtBrain
             else
             {
                 var rank = weighed + Held.ActionLeft * Math.Max(0, child.ActionLimit - child.ActionsTaken);
-                next.Add((new(child, node, move, print, rank, node.Length + 1, toll), Kind(move)));
+                next.Add((new(child, node, move, print, rank, node.Length + 1), Kind(move)));
             }
         }
 
@@ -278,7 +275,7 @@ public sealed partial class CourtBrain
         // of them while anything can take it
         if (ends && (!work || actions <= 0) && !acted)
         {
-            found.Take(node, moves.First(move => move is EndTurnMove), Weighed(game, color) - node.Toll, game);
+            found.Take(node, moves.First(move => move is EndTurnMove), Weighed(game, color), game);
         }
     }
 
@@ -340,7 +337,7 @@ public sealed partial class CourtBrain
                 }
 
                 Settle(child, color, dice);
-                var weighed = Weighed(child, color) - (Spoils(game, color, move) ? SpoilToll : 0);
+                var weighed = Weighed(child, color);
                 if (weighed > value)
                 {
                     (best, value) = (child, weighed);
@@ -509,7 +506,7 @@ public sealed partial class CourtBrain
                 gain = Value(child, color, Held) - now;
             }
 
-            // an exchange is only agreed to for a clear gain, and what angers the biggest city comes last
+            // an exchange is only agreed to for a clear gain, and what angers a city comes last
             if (move is OtherMove { Kind: Choice.Barter, About: not "no" })
             {
                 gain -= 0.6;
@@ -518,11 +515,6 @@ public sealed partial class CourtBrain
             if (Angers(sight, color, move))
             {
                 gain -= 5;
-            }
-
-            if (Spoils(sight, color, move))
-            {
-                gain -= SpoilToll;
             }
 
             ranked.Add((move, gain));

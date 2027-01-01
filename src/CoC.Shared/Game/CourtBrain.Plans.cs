@@ -24,6 +24,53 @@ public sealed partial class CourtBrain
         // a wonder raised is a plan seen through: it goes on counting, or building it would look like a loss
         var raised = game.Hexes.Sum(hex => hex.Wonders.Count(wonder => wonder.Color == color));
         parts[(int)Feature.WonderInReach] = raised + WonderInReach(table, Reach(game, color));
+        parts[(int)Feature.WonderProgress] = WonderProgress(table);
+    }
+
+    // what an advance and a happy city count for, beside the goods and culture a wonder costs
+    private const int AdvanceShare = 2;
+    private const int MoodShare = 2;
+
+    // how far along the nearest wonder of a card held is, from 0 to 1: its goods and culture gathered, its advances
+    // bought and a happy city that may take it. Cubed, so that the last of them are worth the most, and what is put by
+    // for a wonder is not spent on something smaller
+    private static double WonderProgress(Table table)
+    {
+        var (game, color) = (table.Game, table.Color);
+        if (table.Cities.Count < 2 || game.Cards is not { } cards)
+        {
+            return 0;
+        }
+
+        double best = 0;
+        foreach (var card in game.InHand(color, cards.Hand(color)).Concat(game.SharedWonders))
+        {
+            if (card is not { Kind: CardKind.Wonder, Raises: { } wonder, Cost: { } cost }
+                || game.Hexes.Any(hex => hex.Wonders.Any(standing => standing.Type == wonder)))
+            {
+                continue;
+            }
+
+            var (need, have, goods) = (0, 0, 0);
+            foreach (var (resource, amount) in cost)
+            {
+                var held = Math.Min(amount, game.Amount(color, resource));
+                need += amount;
+                have += held;
+                goods += resource == Resource.CultureToken ? 0 : amount - held;
+            }
+
+            have += Math.Min(goods, game.Amount(color, Resource.Gold));
+            var missing = Missing(game, color, wonder.Requirement()) + Missing(game, color, Advances.WonderBuilding);
+            need += 2 * AdvanceShare + MoodShare;
+            have += AdvanceShare * Math.Max(0, 2 - missing);
+            var roomy = table.Cities.Where(city => city.CitySize < table.Cities.Count).ToList();
+            have += roomy.Any(city => city.Mood == Mood.Happy) ? MoodShare : roomy.Count > 0 ? 1 : 0;
+            var share = (double)have / need;
+            best = Math.Max(best, share * share * share);
+        }
+
+        return best;
     }
 
     // the worth of the nearest wonder that can be raised in the actions left, from 0 to 1

@@ -8,7 +8,7 @@ namespace CoC.Game;
 //    attack is made with one unit more than it faces, with more where more can be spared.
 // 2. Exploring weighs more. A third city, and any after it, is founded only where it reaches ground turned over in
 //    the game, and the biggest city keeps at least two fields beside it that it can collect from.
-// 3. The mood of the biggest city is not given up, but to keep that city from being lost.
+// 3. The mood of a city is not given up, but to keep that city from being lost; a wonder may cost a lesser city that.
 // 4. What one collecting can bring is a measure of strength of its own.
 // 5. The most mood and culture tokens name the first player: the bot names itself in every age but the last, where
 //    it goes last, and sometimes earlier too, to take the last turn of one age and the first of the next.
@@ -115,7 +115,8 @@ public sealed partial class CourtBrain
 
     /// <summary>
     /// The strongest army that could attack the field before the color moves again: of a player with tactics two
-    /// steps off, over land, or of the barbarians next to it. None where there is no such army.
+    /// steps off, over land, or one a ship can set down by it, or of the barbarians next to it. None where there is no
+    /// such army.
     /// </summary>
     internal static (int Army, int Apart, PlayerColor Color) Threat(GameState game, PlayerColor color, HexCoord field)
     {
@@ -160,6 +161,59 @@ public sealed partial class CourtBrain
                 }
 
                 worst = (army, apart, enemy);
+            }
+        }
+
+        var (sailing, from) = Afloat(game, color, field);
+        return sailing > worst.Army ? (sailing, 2, from) : worst;
+    }
+
+    // the strongest army a ship could set down by the field within a turn: one aboard already, or one ashore by a sea
+    // its color has ships on, as many of it as they hold
+    private static (int Army, PlayerColor Color) Afloat(GameState game, PlayerColor color, HexCoord field)
+    {
+        (int Army, PlayerColor Color) worst = (0, PlayerColor.Barbarians);
+        List<PlayerColor>? sailors = null;
+        foreach (var hex in game.Hexes)
+        {
+            foreach (var (enemy, type) in hex.Units.Keys)
+            {
+                if (type == UnitType.Ship && enemy != color && !(sailors ??= []).Contains(enemy))
+                {
+                    sailors.Add(enemy);
+                }
+            }
+        }
+
+        foreach (var enemy in sailors ?? [])
+        {
+            if (!(game.IsIbo(enemy) || game.Uses(enemy, Advance.Tactics))
+                || game.Age >= game.LastAge && game.Round >= 3 && Before(game, enemy, color))
+            {
+                continue;
+            }
+
+            foreach (var sea in Seas(game, game.Uses(enemy, Advance.Navigation)))
+            {
+                if (!field.Neighbours().Any(sea.Contains))
+                {
+                    continue;
+                }
+
+                var ships = sea.Sum(at => game[at].Units.GetValueOrDefault((enemy, UnitType.Ship)));
+                if (ships == 0)
+                {
+                    continue;
+                }
+
+                var army = sea.Concat(sea.SelectMany(at => at.Neighbours())
+                        .Where(at => game.Contains(at) && game[at].IsLand))
+                    .Max(at => Soldiers(game[at], enemy));
+                army = Math.Min(army, ships * game.ShipRoom(enemy));
+                if (army > worst.Army)
+                {
+                    worst = (army, enemy);
+                }
             }
         }
 
@@ -441,7 +495,7 @@ public sealed partial class CourtBrain
         return free.Contains(field) && free.Count - 1 < FieldsLeft;
     }
 
-    // ----- rule 3: the mood of the biggest city -----
+    // ----- rule 3: the mood of the cities -----
 
     private static bool Biggest(GameState game, PlayerColor color, HexCoord city) =>
         game[city].CityOwner == color
@@ -472,39 +526,52 @@ public sealed partial class CourtBrain
 
         // an army about to take it, and the move helps to hold it off
         var holds = move is RecruitMove raised && raised.City == city
+                    && raised.Order.Units.Any(unit => unit.Value > 0 && unit.Key.IsMilitary())
                     || move is BuildMove { Element: CityElement.Fortress } wall && wall.City == city;
         return holds && Short(game, color, city) > 0 ? null : city;
     }
 
     /// <summary>
-    /// Whether the move costs the biggest city a step of its mood, with no army about to take it that the move would
-    /// help to hold off.
+    /// Whether the move costs a city a step of its mood, with no army about to take it that the move would help to
+    /// hold off. A wonder is worth the mood of a city that is not the biggest.
     /// </summary>
     internal static bool Sours(GameState game, PlayerColor color, BotMove move) =>
-        Soured(game, color, move) is { } city && Biggest(game, color, city);
-
-    /// <summary>
-    /// Whether the move costs another city a step of its mood. That is not ruled out, but it has to bring much more
-    /// than anything else would, and the turn may be ended rather than make it.
-    /// </summary>
-    internal static bool Spoils(GameState game, PlayerColor color, BotMove move) =>
-        move is not WonderMove && Soured(game, color, move) is { } city && !Biggest(game, color, city);
+        Soured(game, color, move) is { } city && (move is not WonderMove || Biggest(game, color, city));
 
     /// <summary>
     /// Whether the move is one the turn must not be ended without: it brings something and the rules have nothing
-    /// against it. A turn in which nothing was done yet is not ended for a mood either.
+    /// against it.
     /// </summary>
     internal static bool Due(GameState game, PlayerColor color, BotMove move) =>
-        Work(move) && !Forbidden(game, color, move) && (game.ActionsTaken == 0 || !Spoils(game, color, move));
+        Work(move) && !Forbidden(game, color, move);
 
-    // an answer to a card that takes a step of mood off the biggest city
+    // an answer to a card that takes a step of mood off a city of one's own
     private static bool Angers(GameState game, PlayerColor color, BotMove move) =>
+        Angered(game, color, move) is not null;
+
+    private static HexCoord? Angered(GameState game, PlayerColor color, BotMove move) =>
         move is OtherMove { About: ChoreAnswer { Fields: [var city] } answer }
-        && game.Contains(city) && game[city].CityOwner == color && Biggest(game, color, city)
-        && game[city].Mood != Mood.Angry
+        && game.Contains(city) && game[city].CityOwner == color && game[city].Mood != Mood.Angry
         && (answer.Kind is ChoreKind.Anger or ChoreKind.LowerMood
             || answer.Kind == ChoreKind.CivilWar
-            && !game[city].Units.ContainsKey((color, UnitType.Infantry)));
+            && !game[city].Units.ContainsKey((color, UnitType.Infantry)))
+            ? city
+            : null;
+
+    // leaves out the answers that anger a city where there are others: first those that anger the biggest
+    private static void SpareMood(GameState game, PlayerColor color, List<BotMove> moves)
+    {
+        Spare(move => Angered(game, color, move) is { } city && Biggest(game, color, city));
+        Spare(move => Angers(game, color, move));
+
+        void Spare(Predicate<BotMove> angering)
+        {
+            if (!moves.TrueForAll(angering))
+            {
+                moves.RemoveAll(angering);
+            }
+        }
+    }
 
     // settlers walk apart: together they see the same ground and found one city between them. Past the start of the
     // game two may share a field all the same, with soldiers along

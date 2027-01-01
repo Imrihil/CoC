@@ -9,8 +9,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 // Each pair plays the same seed twice with the brains swapped between the
 // first two seated colors, so map and civilization luck cancel out. With
 // more than two players the remaining colors play the quick brain.
-// Brains are named by class: QuickBrain (the quick bot) and ThinkingBrain (the
-// thinking one).
+// Brains are named by class: QuickBrain (the quick bot), ThinkingBrain (the
+// thinking one) and CourtBrain (the court one).
 //
 // PARALLEL says how many games are played at once (1 where not set). A brain
 // that stops thinking by the clock is weaker on a loaded machine, so compare
@@ -26,11 +26,16 @@ if (args.Length >= 1 && args[0] == "tune")
     return Tuner.Run(args[1..]);
 }
 
+if (args.Length >= 1 && args[0] == "breed")
+{
+    return Breeder.Run(args[1..]);
+}
+
 if (args.Length < 4)
 {
     Console.WriteLine("usage: BotArena <brainA> <brainB> <pairs> <seed0> [players]");
     Console.WriteLine("       BotArena tune <iterations> <file> (see README.md)");
-    Console.WriteLine("brains: QuickBrain, ThinkingBrain");
+    Console.WriteLine("brains: QuickBrain, ThinkingBrain, CourtBrain");
     return 1;
 }
 
@@ -125,9 +130,18 @@ sealed class Arena : IDisposable
         // the moves made, by their kind, and the second activations of a city that took a step off its mood
         public Dictionary<string, int> Kinds { get; } = [];
         public Dictionary<ObjectiveGoal, int> Goals { get; } = [];
+        // the goals on the objective cards left in hand
+        public Dictionary<ObjectiveGoal, int> Missed { get; } = [];
+        // what is left in the stores at the end
+        public Dictionary<Resource, int> Left { get; } = [];
         // the wonders raised by the end
         public int Wonders { get; set; }
+        // the cards still in hand at the end, by their kind
+        public Dictionary<CardKind, int> Unused { get; } = [];
         public int Twice { get; set; }
+        // the points the moves of each kind have changed: one's own, and those taken off the others
+        public Dictionary<string, double> Gained { get; } = [];
+        public Dictionary<string, double> Denied { get; } = [];
         public double Thought { get; set; }
         public double Longest { get; set; }
     }
@@ -137,8 +151,8 @@ sealed class Arena : IDisposable
         public double Margin => A.Points - B.Points;
     }
 
-    // a brain by the name of its class; the thinking bot also with changes to try, in brackets:
-    //   ThinkingBrain[Cities*1.5,ActionLeft=1.2,Budget=2000,file=weights.txt]
+    // a brain by the name of its class; the court bot also with changes to try, in brackets:
+    //   CourtBrain[Cities*1.5,ActionLeft=1.2,Budget=2000,file=weights.txt]
     // a feature times a factor or set to early/late, a setting of the search, or a file the tuner wrote
     public static IBotBrain Brain(string spec)
     {
@@ -209,12 +223,13 @@ sealed class Arena : IDisposable
             var before = ends && taken < game.ActionLimit ? game.Sight(due, new Random(move)) : null;
             var turn = $"{game.Age}.{game.Round}";
             var cities = game.Cities(due).ToDictionary(city => city, city => (Times: game.TimesActivated(city), game[city].Mood));
+            var held = seated.ToDictionary(color => color, color => (double)game.Points(color));
             var watch = Stopwatch.StartNew();
             var made = Bot.Step(game, brains[due], dice) ?? throw new InvalidOperationException($"stuck at {move}");
             var thought = watch.Elapsed.TotalMilliseconds;
             if (trace)
             {
-                Console.WriteLine($"  {due} {turn} a{taken} {ThinkingBrain.Signature(made)}");
+                Console.WriteLine($"  {due} {turn} a{taken} {CourtBrain.Signature(made)}");
             }
 
             lately.Enqueue($"{due} {game.Age}.{game.Round} {made}");
@@ -225,11 +240,25 @@ sealed class Arena : IDisposable
 
             seat.Moves++;
             var kind = made.GetType().Name.Replace("Move", "");
+            if (made is OtherMove other)
+            {
+                kind = $"{other.Kind}";
+            }
+
+            var own = (double)game.Points(due) - held[due];
+            var theirs = seated.Where(color => color != due).Sum(color => held[color] - (double)game.Points(color));
+            seat.Gained[kind] = seat.Gained.GetValueOrDefault(kind) + own;
+            seat.Denied[kind] = seat.Denied.GetValueOrDefault(kind) + theirs;
             seat.Kinds[kind] = seat.Kinds.GetValueOrDefault(kind) + 1;
             if (made is not EndTurnMove)
             {
-                seat.Twice += cities.Count(one => one.Value.Times > 0 && game.TimesActivated(one.Key) > one.Value.Times
+                var soured = cities.Count(one => one.Value.Times > 0 && game.TimesActivated(one.Key) > one.Value.Times
                     && game[one.Key].Mood != one.Value.Mood);
+                seat.Twice += soured;
+                if (soured > 0 && trace)
+                {
+                    Console.WriteLine($"SOURED seed {seed} {due} {turn}: {CourtBrain.Signature(made)}");
+                }
             }
 
             seat.Thought += thought;
@@ -241,8 +270,8 @@ sealed class Arena : IDisposable
 
             seat.Turns++;
             seat.Idle += taken == 0 ? 1 : 0;
-            // every turn the thinking bot lets pass whole is written out with what it could have done
-            if (taken == 0 && brains[due] is ThinkingBrain)
+            // every turn a searching bot lets pass whole is written out with what it could have done
+            if (taken == 0 && brains[due] is CourtBrain or ThinkingBrain)
             {
                 var (said, could) = before is null ? ("no actions given", false) : Possible(before, due, move);
                 seat.Skipped += could ? 1 : 0;
@@ -252,9 +281,9 @@ sealed class Arena : IDisposable
             if (before is not null)
             {
                 var work = BotMoves.For(before, due, new Random(move))
-                    .Where(one => ThinkingBrain.Work(one) && one.Run(before.Twin(new Random(move)), new Random(move)))
+                    .Where(one => CourtBrain.Work(one) && one.Run(before.Twin(new Random(move)), new Random(move)))
                     .ToList();
-                if (work.Any(one => ThinkingBrain.Due(before, due, one)))
+                if (work.Any(one => CourtBrain.Due(before, due, one)))
                 {
                     seat.Passed++;
                 }
@@ -285,6 +314,21 @@ sealed class Arena : IDisposable
             }
 
             seat.Wonders = game.Hexes.Sum(hex => hex.Wonders.Count(wonder => wonder.Color == color));
+            foreach (var resource in Enum.GetValues<Resource>())
+            {
+                seat.Left[resource] = game.Amount(color, resource);
+            }
+            foreach (var card in game.InHand(color, game.Cards!.Hand(color)))
+            {
+                seat.Unused[card.Kind] = seat.Unused.GetValueOrDefault(card.Kind) + 1;
+                foreach (var goal in new[] { card.Goal, card.BottomGoal })
+                {
+                    if (card.Kind == CardKind.Objective && goal is { } left)
+                    {
+                        seat.Missed[left] = seat.Missed.GetValueOrDefault(left) + 1;
+                    }
+                }
+            }
             seat.Cities = game.Cities(color).Count;
             seat.Sizes = game.Cities(color).Sum(city => game[city].CitySize);
             seat.Advances = Enum.GetValues<Advance>().Count(advance => game.HasAdvance(color, advance));
@@ -360,6 +404,21 @@ sealed class Arena : IDisposable
             $"a game: " + string.Join(", ", seats.SelectMany(s => s.Kinds.Keys).Distinct().Order()
                 .Select(kind => $"{kind} {seats.Average(s => s.Kinds.GetValueOrDefault(kind)):F1}")) +
             $"; second activations that soured {seats.Average(s => s.Twice):F1}\n  " +
+            $"points by move (taken off others): " + string.Join(", ", seats.SelectMany(s => s.Gained.Keys).Distinct()
+                .Select(kind => (Kind: kind, Own: seats.Average(s => s.Gained.GetValueOrDefault(kind)),
+                    Off: seats.Average(s => s.Denied.GetValueOrDefault(kind)),
+                    Count: seats.Average(s => s.Kinds.GetValueOrDefault(kind))))
+                .Where(one => Math.Abs(one.Own) >= 0.05 || Math.Abs(one.Off) >= 0.05)
+                .OrderByDescending(one => one.Own)
+                .Select(one => $"{one.Kind} {one.Own:F1} ({one.Off:F1})")) + "\n  " +
+            $"held at the end: " + string.Join(", ", seats.SelectMany(s => s.Unused.Keys).Distinct().Order()
+                .Select(kind => $"{kind} {seats.Average(s => s.Unused.GetValueOrDefault(kind)):F1}")) + "\n  " +
+            $"stores at the end: " + string.Join(", ", Enum.GetValues<Resource>()
+                .Select(resource => (Resource: resource, Mean: seats.Average(s => s.Left.GetValueOrDefault(resource))))
+                .Where(one => one.Mean >= 0.05).Select(one => $"{one.Resource} {one.Mean:F1}")) + "\n  " +
+            $"goals left in hand: " + string.Join(", ", seats.SelectMany(s => s.Missed.Keys).Distinct()
+                .Select(goal => (Goal: goal, Count: seats.Sum(s => s.Missed.GetValueOrDefault(goal))))
+                .OrderByDescending(one => one.Count).Select(one => $"{one.Goal} {one.Count}")) + "\n  " +
             $"goals in all: " + string.Join(", ", seats.SelectMany(s => s.Goals.Keys).Distinct()
                 .Select(goal => (Goal: goal, Count: seats.Sum(s => s.Goals.GetValueOrDefault(goal))))
                 .OrderByDescending(one => one.Count).Select(one => $"{one.Goal} {one.Count}")) +

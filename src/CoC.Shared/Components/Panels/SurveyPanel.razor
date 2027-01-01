@@ -110,7 +110,7 @@
                         else
                         {
                             <b class="@(peril.Actions <= GameState.ActionsPerTurn ? "near" : "")">
-                                @Labels.Of(enemy) (@peril.Army): @Actions(peril.Actions)
+                                @Labels.Of(enemy) (@peril.Army): @(peril.Sea ? "⚓ " : "")@Actions(peril.Actions)
                             </b>
                         }
                     </li>
@@ -136,7 +136,7 @@
             {
                 <h3>@Tr("Najlepszy podbój", "Best conquest")</h3>
                 <ul>
-                    <li>@Game.CityName(target.City) (@Labels.Of(target.Owner)) <b>@Actions(target.Actions)</b></li>
+                    <li>@Game.CityName(target.City) (@Labels.Of(target.Owner)) <b title="@(target.Sea ? Tr("Przez morze", "Over the sea") : "")">@(target.Sea ? "⚓ " : "")@Actions(target.Actions)</b></li>
                     @if (target.Recruits > 0)
                     {
                         <li>@Tr("Do zwerbowania", "To recruit") <b>@target.Recruits</b></li>

@@ -3,7 +3,7 @@ namespace CoC.Game;
 // What a table is worth to a color, in victory points: the points on it, and what the color holds that may still
 // become points, each thing counted by a weight of its own. There is a weight for the start of a game and one for
 // its end, with every turn between them a blend of the two, and what only pays off later fades out in the last
-// turns. The weights are set by play: see tools/BotArena, mode "tune".
+// turns. The weights are set by play: see tools/BotArena, modes "breed" and "tune".
 public sealed partial class CourtBrain
 {
     /// <summary>The things a table is weighed by; the order is that of the weights.</summary>
@@ -32,6 +32,10 @@ public sealed partial class CourtBrain
         Chooser, Prey, Rivals, RivalCities, BarbarianRoom, ExposedSettlers, Shortfall,
         // the share held of the advances that open the way to a held goal
         ObjectiveOpen,
+        // the trade routes that bring goods every turn
+        Routes,
+        // how much of what the nearest wonder of a held card asks is already there
+        WonderProgress,
     }
 
     internal static readonly int Features = Enum.GetValues<Feature>().Length;
@@ -82,6 +86,11 @@ public sealed partial class CourtBrain
         Store(table, parts);
         Learned(table, parts);
         Units(table, parts);
+        if (game.Uses(color, Advance.TradeRoutes))
+        {
+            parts[(int)Feature.Routes] = game.Routes(color).All;
+        }
+
         Explored(table, parts);
         Hand(table, parts);
         Others(table, parts);

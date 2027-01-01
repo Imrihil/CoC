@@ -45,13 +45,12 @@ public sealed partial class CourtBrain
     {
         var table = new Table(game, color);
         var economy = Harvests(table);
-        var perils = Perils(table);
         return new(
             Pace(table),
             economy,
             Place(table),
-            perils,
-            Removals(table, economy, perils),
+            Perils(table),
+            Removals(table, economy),
             Target(table, economy),
             cards ? Aims(table, economy) : null);
     }

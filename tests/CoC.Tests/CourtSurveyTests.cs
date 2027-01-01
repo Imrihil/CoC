@@ -21,14 +21,14 @@ public class CourtSurveyTests
         public Card? Draw(PlayerColor color, CardKind kind, IReadOnlyCollection<string> held) => null;
     }
 
-    // all plain and explored, with Blue's happy city of size one and Red's far off, both with nobody in them and the
+    // all plain and explored, but for a strait along the second row where asked for, with Blue's happy city of size one and Red's far off, both with nobody in them and the
     // stocks of Blue empty
-    private static (GameState Game, Hands Hands) Table()
+    private static (GameState Game, Hands Hands) Table(bool strait = false)
     {
         var game = new GameState(11, 5);
         foreach (var hex in game.Hexes)
         {
-            game.Paint(hex.Coord, Terrain.Plain);
+            game.Paint(hex.Coord, strait && hex.Coord.Row == 1 ? Terrain.Water : Terrain.Plain);
         }
 
         Assert.True(game.ToggleStartField(BlueCity, Blue));
@@ -152,6 +152,71 @@ public class CourtSurveyTests
         Assert.True(game.SetMood(BlueCity, Mood.Angry));
 
         Assert.Equal((12, 9), (happy, Aim(Read(game), ObjectiveGoal.Despotic).Actions));
+    }
+
+    [Fact]
+    public void An_army_aboard_sails_up_and_lands_in_one_action()
+    {
+        var (game, _) = Table(strait: true);
+        var far = new HexCoord(7, 1);
+        Assert.True(game.AddUnit(far, Red, UnitType.Ship));
+        Assert.True(game.AddUnit(far, Red, UnitType.Infantry));
+
+        var peril = Assert.Single(Read(game).Perils);
+
+        // one action to sail and land, one more to buy the tactics it has yet to learn
+        Assert.Equal((Red, 1, 2, true), (peril.Enemy, peril.Army, peril.Actions, peril.Sea));
+    }
+
+    [Fact]
+    public void An_army_ashore_takes_a_ship_where_that_is_sooner_than_the_walk()
+    {
+        var (game, _) = Table(strait: true);
+        var camp = new HexCoord(7, 2);
+        Assert.True(game.AddUnit(new HexCoord(0, 1), Red, UnitType.Ship));
+        Assert.True(game.AddUnit(camp, Red, UnitType.Infantry));
+        Assert.True(game.ToggleAdvance(Red, Advance.Tactics));
+
+        var peril = Assert.Single(Read(game).Perils);
+
+        Assert.True(camp.Apart(BlueCity) > 2);
+        Assert.Equal((2, true), (peril.Actions, peril.Sea));
+    }
+
+    [Fact]
+    public void No_more_land_than_the_ships_hold()
+    {
+        var (game, _) = Table(strait: true);
+        var far = new HexCoord(7, 1);
+        Assert.True(game.AddUnit(far, Red, UnitType.Ship));
+        var camp = new HexCoord(7, 2);
+        for (var i = 0; i < 4; i++)
+        {
+            Assert.True(game.AddUnit(camp, Red, UnitType.Infantry));
+        }
+
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.True(game.AddUnit(BlueCity, Blue, UnitType.Infantry));
+        }
+
+        var peril = Assert.Single(Read(game).Perils);
+
+        // two by sea would not do against three: the whole army walks
+        Assert.Equal((4, false), (peril.Army, peril.Sea));
+    }
+
+    [Fact]
+    public void A_conquest_across_the_water_is_told_by_the_voyage()
+    {
+        var (game, _) = Table(strait: true);
+        Assert.True(game.AddUnit(new HexCoord(3, 1), Blue, UnitType.Ship));
+        Assert.True(game.AddUnit(new HexCoord(3, 2), Blue, UnitType.Infantry));
+        Assert.True(game.ToggleAdvance(Blue, Advance.Tactics));
+
+        var target = Read(game).Conquest!;
+
+        Assert.Equal((2, 0, true), (target.Actions, target.Recruits, target.Sea));
     }
 
     [Fact]

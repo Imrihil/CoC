@@ -2,22 +2,22 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using CoC.Game;
 
-// The thinking bot with some of it changed, as written in brackets after its name.
+// The court bot with some of it changed, as written in brackets after its name.
 static class Variant
 {
-    private static readonly ConcurrentDictionary<string, Func<ThinkingBrain>> Made = new();
+    private static readonly ConcurrentDictionary<string, Func<CourtBrain>> Made = new();
 
-    public static ThinkingBrain Of(string changes) => Made.GetOrAdd(changes, Parsed)();
+    public static CourtBrain Of(string changes) => Made.GetOrAdd(changes, Parsed)();
 
-    private static Func<ThinkingBrain> Parsed(string changes)
+    private static Func<CourtBrain> Parsed(string changes)
     {
-        var standard = ThinkingBrain.Weights.Standard;
+        var standard = CourtBrain.Weights.Standard;
         var (early, late, action) = ((double[])standard.Early.Clone(), (double[])standard.Late.Clone(),
             standard.ActionLeft);
         var search = new Dictionary<string, int>
         {
-            ["Budget"] = ThinkingBrain.StandardBudget,
-            ["Patience"] = ThinkingBrain.StandardPatience,
+            ["Budget"] = CourtBrain.StandardBudget,
+            ["Patience"] = CourtBrain.StandardPatience,
             ["Width"] = 14,
             ["AlikeKept"] = 5,
             ["Samples"] = 4,
@@ -27,7 +27,6 @@ static class Variant
         };
 
         var foresight = 0.5;
-        var spoil = 1.5;
         static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);
         foreach (var change in changes.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -43,10 +42,6 @@ static class Variant
             {
                 action = sign == '*' ? action * Number(value) : Number(value);
             }
-            else if (name == "SpoilToll")
-            {
-                spoil = Number(value);
-            }
             else if (name == "Foresight")
             {
                 foresight = Number(value);
@@ -55,7 +50,7 @@ static class Variant
             {
                 search[name] = int.Parse(value);
             }
-            else if (Enum.TryParse<ThinkingBrain.Feature>(name, out var feature))
+            else if (Enum.TryParse<CourtBrain.Feature>(name, out var feature))
             {
                 var two = value.Split('/');
                 var i = (int)feature;
@@ -69,8 +64,8 @@ static class Variant
             }
         }
 
-        var weights = new ThinkingBrain.Weights(early, late, action);
-        return () => new ThinkingBrain
+        var weights = new CourtBrain.Weights(early, late, action);
+        return () => new CourtBrain
         {
             Held = weights,
             Budget = search["Budget"],
@@ -81,7 +76,6 @@ static class Variant
             Chancers = search["Chancers"],
             Rollouts = search["Rollouts"],
             Foresight = foresight,
-            SpoilToll = spoil,
             Horizon = search["Horizon"],
         };
     }

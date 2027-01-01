@@ -16,7 +16,7 @@ to partie dwuosobowe, a „+5 PZ” to średnia różnica punktów na partię.
 | 3 | planujący | planuje całą turę na wycenach 2 | ok. +4 PZ wobec 1 | usunięta |
 | 4 | strategiczny | jak 3, z celem na koniec tury i zasadami gracza | ok. +5 PZ wobec 1 | usunięta |
 | 5 | mistrzowski, dziś **myślący** | planuje turę, oceniając stoły na kopii gry | ok. +6 PZ wobec 1 już w wersji 5.0 | została |
-| 6 | **dworski** | na razie jak 5, do tego statystyki położenia | nie mierzona (gra jak 5.2) | w budowie |
+| 6 | **dworski** | jak 5, z wagami dobranymi grą i ostrzejszym nastrojem; liczy statystyki położenia | ok. +2 PZ na partię wobec 1 więcej niż 5, wprost z 5 na równi | w budowie |
 
 ## Generacje
 
@@ -84,10 +84,33 @@ punktem odniesienia, a jeśli dworski okaże się lepszy, zastąpi go.
 | Wersja | Co się zmieniło | Wynik |
 |---|---|---|
 | 6.0 | liczy i pokazuje rozeznanie: tempo, gospodarkę, drogę do celów i cudów, zagrożenia, podbój; ruchy jak 5.2 | nie mierzona |
+| 6.1 | wojsko liczone też przez wodę, desanty jako zagrożenie; nastroju nie traci żadne miasto; wartość szlaków handlowych i gromadzenia na cud; wagi dobrane grą | poniżej |
+
+**Pomiar 6.1 (01.01, dwie osoby, zwykła mapa, losowe cywilizacje).** Celem było ok. 40 PZ na partię – nie osiągnięty.
+
+| Przeciwnik | Partie | PZ dworskiego | PZ w tych samych warunkach u 5.2 | Różnica punktów w parze |
+|---|---|---|---|---|
+| myślący 5.2 | 192 | 35,7 | 35,5 (przeciwnik) | +0,2 (od −0,9 do +1,3) – brak |
+| szybki 1.0 | 96 | 37,5 (szybki 33,4) | 35,7 (szybki 29,9) | +4,0 wobec +5,8 u 5.2 |
+| sam ze sobą | 96 | 36,1 | 35,7 | – |
+
+Czyli punktów ma trochę więcej przeciw szybkiemu (+1,8) i w grze z sobą (+0,5), ale oddaje przy tym więcej
+szybkiemu (rzadziej zabiera mu budynki wpływem), a z myślącym gra na równi. Cuda: 1,4–1,7 PZ zamiast 0,4; za to
+miasta trochę mniejsze, a cele bez zmian (ok. 5 PZ, w ręce zostaje 3–4 niespełnionych).
+
+Czego w 6.1 próbowano bez skutku:
+
+- trzy razy głębszego przeszukiwania (+0,2 PZ, 64 partie) – ogranicza ocena stołu, nie szukanie;
+- liczenia kroków do celu z ręki, w dwóch wersjach (−0,1, −0,5 i −0,4 PZ); w pierwszej cel o krok od spełnienia bywał
+  wart więcej niż spełniony;
+- zniesienia zasady gracza o trzecim mieście (+0,4 PZ, w granicy błędu) – zasada zostaje, nic nie kosztuje;
+- samego postępu ku cudowi przed strojeniem: cuda 2,1 PZ, ale o tyle mniejsze miasta;
+- strojenia mnożników grup wag (`BotArena breed`, 14 pokoleń, 20 zestawów po 10 partii): na mapach spoza strojenia
+  z +0,8 PZ zostało +0,2. Dziesięć partii na zestaw to za mało wobec rozrzutu ok. 6 PZ na parę.
 
 Kolejne kroki:
 
-1. Zagrożenia i „akcje do celu” jako składniki oceny stołu – i pomiar wobec myślącego.
+1. Plan na kilka tur: to, czego ocena jednego stołu nie widzi (cel z kilku kroków, cud, kolejne miasto).
 2. Ministrowie zgłaszają **cele** (wartość, koszt w akcjach i surowcach, termin), nie ruchy; król wybiera zestaw na
    2–3 tury, licząc wspólne kroki raz; ruchy wybiera dalej przeszukiwanie tury, z premią za postęp ku celom.
 3. Minister od miast (osadnicy, nastrój, odkrywanie), budżet w ocenionych stołach zamiast sekund, cele pamiętane między
@@ -125,7 +148,8 @@ Dotyczą bota myślącego (i dworskiego, który z niego wyrasta), mniej więcej 
 7. **Handel.** Bot sam niczego nie proponuje.
 8. **Więcej przeciwników.** Pomiary myślącego były dwuosobowe: zmierzyć go w trzy i cztery osoby i powtórzyć zestawienie
    z IBO.
-9. **Strojenie wag grą** (`BotArena tune`) zamiast dobierania ich pojedynczo.
+9. **Strojenie wag grą:** spróbowane raz (`BotArena breed`, patrz dworski 6.1); sensowne dopiero z wielokrotnie większą
+   liczbą partii na zestaw.
 
 ## Jak mierzyć
 

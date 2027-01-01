@@ -1105,8 +1105,8 @@ W kolumnie koloru przy tworzeniu mapy można wybrać **Bot** (obok **Gracz** i *
 
 - **szybki** – rusza się od razu: ocenia każdy ruch po tym, co daje (opisany niżej),
 - **myślący** – próbuje ruchów na kopii gry i planuje całą turę (też niżej); myśli zwykle do sekundy,
-- **dworski** – rusza się jak myślący, a do tego pokazuje swoje **rozeznanie** w położeniu (też niżej); początek
-  kolejnej generacji.
+- **dworski** – wyrósł z myślącego, ma wagi dobrane grą, mocniej pilnuje nastroju i pokazuje swoje **rozeznanie** w
+  położeniu (też niżej); początek kolejnej generacji.
 
 Nie mają wspólnego kodu. W jednej partii można postawić je przeciwko sobie i porównać; rodzaj widać na kaflu koloru i
 po najechaniu na ikonę robota na liście graczy. W przeciwieństwie do
@@ -1117,7 +1117,7 @@ graczy bot ma ikonę robota.
 
 Skąd się wzięły te trzy, jakie boty były wcześniej i co można w nich jeszcze zrobić, opisuje [Bots.md](Bots.md).
 
-Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.2.0` – myślący, `6.0.0` – dworski), więc nazwy można kiedyś zmienić bez
+Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.2.0` – myślący, `6.1.0` – dworski), więc nazwy można kiedyś zmienić bez
 psucia zapisów. O tym, który to bot, mówi pierwsza liczba (jego generacja); druga rośnie, gdy zmienia się jego gra.
 Bot, którego już nie ma, oddaje kolor szybkiemu.
 
@@ -1258,10 +1258,19 @@ Trzyma się też zasad gracza:
   Higieną i Mitami, z bezpieczną przewagą żetonów i czymś do zrobienia) gra ostatni także wcześniej, by potem wykonać
   6 akcji z rzędu.
 
-**Bot dworski** na razie rusza się tak samo jak myślący (ma własną kopię jego kodu). Różni się tym, że liczy o pozycji
-kilka rzeczy, na których mają się później opierać jego cele. Gdy przy stole jest taki bot, w prawym panelu, nad
-historią, stoi **Rozeznanie** dla koloru wybranego na dolnym panelu – także gracza, żeby dało się sprawdzić, czy liczy
-dobrze. Nagłówek je zwija; w wąskim oknie jest zwinięte od początku.
+**Bot dworski** planuje turę tak jak myślący (ma własną kopię jego kodu), a różni się tym:
+
+- **Wagi dobrane grą** (`BotArena breed`): wyżej ceni miasta, budynki, zbiory, spełnione cele i to, że sam wskazuje
+  pierwszego gracza, a niżej zapasy surowców i wojsko.
+- **Nastrój:** żadnego miasta, nie tylko największego, nie aktywuje drugi raz w turze – chyba że werbuje żołnierzy
+  albo stawia Fortecę w mieście zagrożonym utratą, albo to ostatnia tura gry; cud wolno postawić kosztem nastroju
+  mniejszego miasta. Na kartę gniewa miasto tylko, gdy nie ma innej odpowiedzi, a największe w ostateczności.
+- **Desanty:** za zagrożenie miasta uważa też wojsko, które mogą pod nie podwieźć cudze statki.
+- **Dalsze zyski:** widzi wartość swoich szlaków handlowych i z góry gromadzi surowce na cud z karty.
+
+Liczy też o pozycji kilka rzeczy, na których mają się później opierać jego cele. Gdy przy stole jest taki bot, w
+prawym panelu, nad historią, stoi **Rozeznanie** dla koloru wybranego na dolnym panelu – także
+gracza, żeby dało się sprawdzić, czy liczy dobrze. Nagłówek je zwija; w wąskim oknie jest zwinięte od początku.
 
 - **Tempo:** tury do końca (z tą, która trwa), akcje ekstra za żeton (ile z nich opłacają posiadane żetony i ile ich
   jest) i surowce ze szlaków co turę.
@@ -1277,8 +1286,10 @@ dobrze. Nagłówek je zwija; w wąskim oknie jest zwinięte od początku.
 - **Najlepszy podbój:** cudze miasto dające najwięcej punktów (z uwzględnieniem szansy) na akcję: akcje, werbunek,
   szansa, straty i złoto, punkty.
 
-To szacunki, raczej **zaniżone**: wojsko idzie tylko po lądzie, o pole na ruch (bez statków, dróg i terenu, który
-zatrzymuje marsz), nieodkryte pola uchodzą za ląd, a te same surowce mogą być policzone dwa razy.
+Wojsko idzie lądem (o pole na ruch) albo morzem: wsiada na statki swojego morza, płynie i wysiada (z Nawigacją także
+dookoła mapy); bez statków liczy się port, w którym da się je zwerbować. Morzem dojdzie tylko tyle jednostek, ile
+mieszczą statki, i taka droga jest oznaczona `⚓`. To szacunki: pomijają drogi i teren, który zatrzymuje marsz,
+nieodkryte pola uchodzą za ląd, a te same surowce mogą być policzone dwa razy.
 
 ## Zapis gry
 

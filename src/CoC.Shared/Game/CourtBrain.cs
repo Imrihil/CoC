@@ -208,7 +208,8 @@ public sealed partial class CourtBrain : IAppraisingBrain
             if (game.ActionsTaken == 0)
             {
                 work.AddRange(ordered.Skip(end + 1).Concat(moves.Where(move => !ordered.Contains(move))).ToList()
-                    .Where(move => !work.Contains(move) && !Rash(game, color, move) && Takes(game, move)));
+                    .Where(move => !work.Contains(move) && !Rash(game, color, move) && !Sours(game, color, move)
+                                   && Takes(game, move)));
             }
 
             if (work.Count > 0)
