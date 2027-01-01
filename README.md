@@ -1124,7 +1124,7 @@ graczy bot ma ikonę robota.
 
 Skąd się wzięły te trzy, jakie boty były wcześniej i co można w nich jeszcze zrobić, opisuje [Bots.md](Bots.md).
 
-Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.2.0` – myślący, `6.1.0` – dworski), więc nazwy można kiedyś zmienić bez
+Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.2.0` – myślący, `6.2.0` – dworski), więc nazwy można kiedyś zmienić bez
 psucia zapisów. O tym, który to bot, mówi pierwsza liczba (jego generacja); druga rośnie, gdy zmienia się jego gra.
 Bot, którego już nie ma, oddaje kolor szybkiemu.
 
@@ -1274,6 +1274,8 @@ Trzyma się też zasad gracza:
   mniejszego miasta. Na kartę gniewa miasto tylko, gdy nie ma innej odpowiedzi, a największe w ostateczności.
 - **Desanty:** za zagrożenie miasta uważa też wojsko, które mogą pod nie podwieźć cudze statki.
 - **Dalsze zyski:** widzi wartość swoich szlaków handlowych i z góry gromadzi surowce na cud z karty.
+- **Tura naprzód:** sześć najlepszych planów rozgrywa jeszcze o swoją następną turę (pozostali w niej nic nie robią) i
+  dolicza to, co by mu przyniosła. Gdy kończy mu się czas na myślenie, pomija ten krok.
 
 Liczy też o pozycji kilka rzeczy, na których mają się później opierać jego cele. Gdy przy stole jest taki bot, w
 prawym panelu, nad historią, stoi **Rozeznanie** dla koloru wybranego na dolnym panelu – także

@@ -16,7 +16,7 @@ to partie dwuosobowe, a „+5 PZ” to średnia różnica punktów na partię.
 | 3 | planujący | planuje całą turę na wycenach 2 | ok. +4 PZ wobec 1 | usunięta |
 | 4 | strategiczny | jak 3, z celem na koniec tury i zasadami gracza | ok. +5 PZ wobec 1 | usunięta |
 | 5 | mistrzowski, dziś **myślący** | planuje turę, oceniając stoły na kopii gry | ok. +6 PZ wobec 1 już w wersji 5.0 | została |
-| 6 | **dworski** | jak 5, z wagami dobranymi grą i ostrzejszym nastrojem; liczy statystyki położenia | ok. +2 PZ na partię wobec 1 więcej niż 5, wprost z 5 na równi | w budowie |
+| 6 | **dworski** | jak 5, z wagami dobranymi grą, ostrzejszym nastrojem i turą naprzód; liczy statystyki położenia | ok. +2 PZ na partię wobec 1 więcej niż 5 (6.1), wprost z 5 na równi; 6.2 ma o ok. 1 PZ więcej niż 6.1 | w budowie |
 
 ## Generacje
 
@@ -85,6 +85,7 @@ punktem odniesienia, a jeśli dworski okaże się lepszy, zastąpi go.
 |---|---|---|
 | 6.0 | liczy i pokazuje rozeznanie: tempo, gospodarkę, drogę do celów i cudów, zagrożenia, podbój; ruchy jak 5.2 | nie mierzona |
 | 6.1 | wojsko liczone też przez wodę, desanty jako zagrożenie; nastroju nie traci żadne miasto; wartość szlaków handlowych i gromadzenia na cud; wagi dobrane grą | poniżej |
+| 6.2 | sześć najlepszych planów rozgrywa jeszcze o turę dalej i dolicza to, co by przyniosła | +0,9 PZ wobec 6.1 (±0,7; 384 partie) |
 
 **Pomiar 6.1 (01.01, dwie osoby, zwykła mapa, losowe cywilizacje).** Celem było ok. 40 PZ na partię – nie osiągnięty.
 
@@ -107,6 +108,17 @@ Czego w 6.1 próbowano bez skutku:
 - samego postępu ku cudowi przed strojeniem: cuda 2,1 PZ, ale o tyle mniejsze miasta;
 - strojenia mnożników grup wag (`BotArena breed`, 14 pokoleń, 20 zestawów po 10 partii): na mapach spoza strojenia
   z +0,8 PZ zostało +0,2. Dziesięć partii na zestaw to za mało wobec rozrzutu ok. 6 PZ na parę.
+
+**Pomiar 6.2 (01.01).** Obie wersje grały te same 384 partie z myślącym: 6.2 zdobywa 36,3 PZ, 6.1 – 35,4 (różnica w
+parach +0,93 ±0,73, w dwóch osobnych seriach po 192 partie +0,95 i +0,90). Przewaga nad przeciwnikiem rośnie mniej i
+niepewnie (+0,7 ±1,0), bo myślący też zdobywa wtedy trochę więcej. Koszt: ok. 6% czasu partii. Do 40 PZ dalej daleko.
+
+Czego przy 6.2 próbowano bez skutku (po 192 partie, różnica do 6.1 w PZ):
+
+- pełniejszej wyceny celów z ręki (obie połówki karty, cele z rozwinięć od pierwszego kroku): −0,1 ±0,5, a z dwa razy
+  mocniejszym dążeniem do celu −0,3 ±0,8;
+- trzy razy wyższej premii za otwieranie grup rozwinięć: +0,3 ±1,1;
+- częstszego próbowania tego, co zależy od losu (bitwy, wpływ): −0,1 ±0,9.
 
 Kolejne kroki:
 

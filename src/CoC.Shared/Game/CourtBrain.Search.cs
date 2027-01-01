@@ -22,9 +22,9 @@ public sealed partial class CourtBrain
     internal int Chancers { get; init; } = 3;
 
     // of the best plans those played a turn further, and how much what that turn brings counts
-    internal int Rollouts { get; init; }
+    internal int Rollouts { get; init; } = 6;
 
-    internal double Foresight { get; init; } = 0.5;
+    internal double Foresight { get; init; } = 1;
 
     internal int Horizon { get; init; } = 1;
 
