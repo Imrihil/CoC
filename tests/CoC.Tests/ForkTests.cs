@@ -55,7 +55,7 @@ public sealed class ForkTests : IDisposable
         foreach (var seed in new[] { 3, 11 })
         {
             var game = Table(seed);
-            var brains = game.Players.ToDictionary(p => p, _ => (IBotBrain)new HeuristicBrain2());
+            var brains = game.Players.ToDictionary(p => p, _ => (IBotBrain)new QuickBrain());
             var dice = new Random(seed * 13);
             for (var step = 0; step < 500 && game.Stage != GameStage.Over && game.BotDue is { } due; step++)
             {
@@ -98,8 +98,8 @@ public sealed class ForkTests : IDisposable
     {
         var game = GameState.Standard();
         game.TileDraw = new Random(1);
-        Assert.True(game.SetBot(PlayerColor.Blue, BotKind.New));
-        Assert.True(game.SetBot(PlayerColor.Red, BotKind.New));
+        Assert.True(game.SetBot(PlayerColor.Blue, BotKind.Quick));
+        Assert.True(game.SetBot(PlayerColor.Red, BotKind.Quick));
         game.AcceptMap();
 
         var seen = game.Sight(PlayerColor.Blue, new Random(5));
@@ -118,7 +118,7 @@ public sealed class ForkTests : IDisposable
     public void A_sight_gives_the_others_as_many_cards_as_they_still_hold()
     {
         var game = Table(3);
-        var brains = game.Players.ToDictionary(p => p, _ => (IBotBrain)new HeuristicBrain2());
+        var brains = game.Players.ToDictionary(p => p, _ => (IBotBrain)new QuickBrain());
         var dice = new Random(3);
         var withPlayed = 0;
         for (var step = 0; step < 500 && game.Stage != GameStage.Over && game.BotDue is { } due; step++)
@@ -147,7 +147,7 @@ public sealed class ForkTests : IDisposable
         game.IboDice = lots;
         foreach (var color in game.Seating.Where(c => game.StartFields(c).Count > 0))
         {
-            game.SetBot(color, BotKind.New);
+            game.SetBot(color, BotKind.Quick);
         }
 
         game.SetCivilizationMode(CivilizationMode.Random);

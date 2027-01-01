@@ -3,7 +3,7 @@ using System.Text;
 namespace CoC.Game;
 
 /// <summary>
-/// The master bot. It does not score moves; it scores tables: every move it may make it makes on a copy of the game,
+/// The thinking bot. It does not score moves; it scores tables: every move it may make it makes on a copy of the game,
 /// with the hidden fields shuffled and of the others' cards only the backs, and weighs what it then has
 /// (<see cref="Value"/>). On its own turn it looks for the best way to spend all the actions at once, by a beam search
 /// over its moves; what the dice, the deck or the fog decides is tried several times and averaged, and planned no
@@ -12,7 +12,7 @@ namespace CoC.Game;
 /// it short where the machine is very slow, and it then still has a whole turn planned. It never ends its turn with an
 /// action in hand while there is something the action can bring.
 /// </summary>
-public sealed partial class HeuristicBrain5 : IAppraisingBrain
+public sealed partial class ThinkingBrain : IAppraisingBrain
 {
     // the weights of the features and the number of tables weighed to plan a turn
     internal static int StandardBudget = 5000;

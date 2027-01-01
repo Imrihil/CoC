@@ -30,7 +30,7 @@ public class BotCardTests
     }
 
     private static List<BotMove> Order(GameState game, params BotMove[] moves) =>
-        [.. new HeuristicBrain().Order(game, Blue, moves, new Random(1))];
+        [.. new QuickBrain().Order(game, Blue, moves, new Random(1))];
 
     private static BotMove Play(CardEffect effect, bool asAction = false, PlayerColor? on = null) =>
         new OtherMove(Choice.Card, (_, _) => true, new CardUse(

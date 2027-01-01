@@ -3,18 +3,18 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CoC.Tests;
 
-/// <summary>The master bot: it spends its turns, and goes by the player's rules.</summary>
-public sealed class BotMasterTests : IDisposable
+/// <summary>The thinking bot: it spends its turns, and goes by the player's rules.</summary>
+public sealed class BotThinkingTests : IDisposable
 {
     private const PlayerColor Blue = PlayerColor.Blue;
     private const PlayerColor Red = PlayerColor.Red;
     private static readonly HexCoord Home = new(2, 2);
     private static readonly HexCoord Away = new(8, 2);
 
-    private readonly string _folder = Directory.CreateTempSubdirectory("coc-master").FullName;
+    private readonly string _folder = Directory.CreateTempSubdirectory("coc-thinking").FullName;
     private readonly CardStore _cards;
 
-    public BotMasterTests()
+    public BotThinkingTests()
     {
         var at = new DirectoryInfo(AppContext.BaseDirectory);
         while (!Directory.Exists(Path.Combine(at.FullName, "src", "CoC.Web", "Decks")))
@@ -43,7 +43,7 @@ public sealed class BotMasterTests : IDisposable
 
         Assert.True(game.ToggleStartField(Home, Blue));
         Assert.True(game.ToggleStartField(Away, Red));
-        Assert.True(game.SetBot(Blue, BotKind.Master));
+        Assert.True(game.SetBot(Blue, BotKind.Thinking));
         Assert.True(game.AcceptMap());
         foreach (var hex in game.Hexes)
         {
@@ -57,9 +57,9 @@ public sealed class BotMasterTests : IDisposable
         Assert.True(game.ToggleCityElement(field, CityElement.Settlement, color));
 
     // Blue's turn played from where the table stands
-    private static List<BotMove> Play(GameState game, HeuristicBrain5? brain = null)
+    private static List<BotMove> Play(GameState game, ThinkingBrain? brain = null)
     {
-        brain ??= new HeuristicBrain5();
+        brain ??= new ThinkingBrain();
         var random = new Random(3);
         List<BotMove> made = [];
         for (var i = 0; i < 40 && game.CurrentPlayer == Blue && game.Stage == GameStage.Turns; i++)
@@ -80,7 +80,7 @@ public sealed class BotMasterTests : IDisposable
     {
         var game = Start();
         City(game, new HexCoord(4, 2), Blue);
-        var brain = new HeuristicBrain5 { Budget = budget, Patience = patience };
+        var brain = new ThinkingBrain { Budget = budget, Patience = patience };
         var random = new Random(3);
 
         var first = Bot.Step(game, brain, random);
@@ -104,13 +104,13 @@ public sealed class BotMasterTests : IDisposable
         game.IboDice = dice;
         foreach (var color in game.Seating.Where(c => game.StartFields(c).Count > 0))
         {
-            game.SetBot(color, BotKind.Master);
+            game.SetBot(color, BotKind.Thinking);
         }
 
         game.SetCivilizationMode(CivilizationMode.Random);
-        game.Cards = _cards.For($"master{seed}-{budget}", dice);
+        game.Cards = _cards.For($"thinking{seed}-{budget}", dice);
         Assert.True(game.AcceptMap(dice));
-        var brains = game.Players.ToDictionary(color => color, _ => new HeuristicBrain5 { Budget = budget });
+        var brains = game.Players.ToDictionary(color => color, _ => new ThinkingBrain { Budget = budget });
 
         var turns = 0;
         for (var at = 0; at < 3000 && game.Stage != GameStage.Over; at++)
@@ -127,14 +127,14 @@ public sealed class BotMasterTests : IDisposable
                 if (before is not null)
                 {
                     var left = BotMoves.For(before, due, new Random(at))
-                        .Where(move => HeuristicBrain5.Due(before, due, move))
+                        .Where(move => ThinkingBrain.Due(before, due, move))
                         .FirstOrDefault(move => move.Run(before.Twin(new Random(at)), new Random(at)));
                     Assert.True(left is null, $"age {game.Age}: ended with {left} still to be made");
                     // and a turn is never let pass whole while anything can take an action
                     var any = before.ActionsTaken > 0
                         ? null
                         : BotMoves.For(before, due, new Random(at))
-                            .Where(move => HeuristicBrain5.Takes(before, move) && !HeuristicBrain5.Rash(before, due, move))
+                            .Where(move => ThinkingBrain.Takes(before, move) && !ThinkingBrain.Rash(before, due, move))
                             .FirstOrDefault(move => move.Run(before.Twin(new Random(at)), new Random(at)));
                     Assert.True(any is null, $"age {game.Age}: a turn let pass with {any} to be made");
                 }
@@ -189,7 +189,7 @@ public sealed class BotMasterTests : IDisposable
         }
 
         Assert.Contains(town, game.RazableCities());
-        var brain = new HeuristicBrain5();
+        var brain = new ThinkingBrain();
 
         var first = brain.Order(game, Blue, BotMoves.For(game, Blue, new Random(1)), new Random(1)).First();
 
@@ -232,9 +232,9 @@ public sealed class BotMasterTests : IDisposable
         double Reach(int culture)
         {
             Set(game, Resource.CultureToken, culture);
-            var parts = new double[HeuristicBrain5.Features];
-            HeuristicBrain5.Weigh(game, Blue, parts);
-            return parts[(int)HeuristicBrain5.Feature.WonderInReach];
+            var parts = new double[ThinkingBrain.Features];
+            ThinkingBrain.Weigh(game, Blue, parts);
+            return parts[(int)ThinkingBrain.Feature.WonderInReach];
         }
 
         // all paid for but the culture, which nothing collects
@@ -270,7 +270,7 @@ public sealed class BotMasterTests : IDisposable
         Put(game, field, Blue, UnitType.Infantry, 1);
         Put(game, Away, Red, UnitType.Infantry);
 
-        var appraisal = new HeuristicBrain5().Appraise(game, Blue, BotMoves.For(game, Blue, new Random(1)));
+        var appraisal = new ThinkingBrain().Appraise(game, Blue, BotMoves.For(game, Blue, new Random(1)));
 
         Assert.All(appraisal.Where(one => one.Move is MarchMove march && march.To == Away),
             one => Assert.Null(one.Value));
@@ -287,7 +287,7 @@ public sealed class BotMasterTests : IDisposable
         var joining = BotMoves.For(game, Blue, new Random(1)).OfType<MarchMove>()
             .First(march => march.To == field && march.Group.ContainsKey(UnitType.Settler));
 
-        Assert.True(HeuristicBrain5.Forbidden(game, Blue, joining));
+        Assert.True(ThinkingBrain.Forbidden(game, Blue, joining));
     }
 
     [Fact]
@@ -306,9 +306,9 @@ public sealed class BotMasterTests : IDisposable
 
         var again = From(smaller);
 
-        Assert.True(HeuristicBrain5.Spoils(game, Blue, again));
-        Assert.False(HeuristicBrain5.Due(game, Blue, again));
-        Assert.True(HeuristicBrain5.Due(game, Blue, From(Home)));
+        Assert.True(ThinkingBrain.Spoils(game, Blue, again));
+        Assert.False(ThinkingBrain.Due(game, Blue, again));
+        Assert.True(ThinkingBrain.Due(game, Blue, From(Home)));
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public sealed class BotMasterTests : IDisposable
         Set(game, Resource.Food, 0);
         var saved = GameSave.Serialize(game);
 
-        var appraisal = new HeuristicBrain5().Appraise(game, Blue, BotMoves.For(game, Blue, new Random(1)));
+        var appraisal = new ThinkingBrain().Appraise(game, Blue, BotMoves.For(game, Blue, new Random(1)));
 
         Assert.Contains(appraisal, one => one.Move is CollectMove && one.Value > 0);
         Assert.Equal(saved, GameSave.Serialize(game));
@@ -331,9 +331,9 @@ public sealed class BotMasterTests : IDisposable
         City(game, new HexCoord(4, 2), Blue);
         var moves = BotMoves.For(game, Blue, new Random(7));
 
-        var once = new HeuristicBrain5().Order(game, Blue, moves, new Random(7)).First();
-        var again = new HeuristicBrain5().Order(game, Blue, moves, new Random(7)).First();
+        var once = new ThinkingBrain().Order(game, Blue, moves, new Random(7)).First();
+        var again = new ThinkingBrain().Order(game, Blue, moves, new Random(7)).First();
 
-        Assert.Equal(HeuristicBrain5.Signature(once), HeuristicBrain5.Signature(again));
+        Assert.Equal(ThinkingBrain.Signature(once), ThinkingBrain.Signature(again));
     }
 }

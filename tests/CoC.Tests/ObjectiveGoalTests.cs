@@ -238,6 +238,26 @@ public partial class ObjectiveGoalTests
         Assert.Equal(SummaryStep.FreeAdvance, game.Step);
     }
 
+    [Theory]
+    [InlineData(BotKind.Quick)]
+    [InlineData(BotKind.Thinking)]
+    public void Every_bot_pays_for_a_goal_it_meets(BotKind kind)
+    {
+        var (game, hands) = Table();
+        hands.Give(Blue, Objective(ObjectiveGoal.Ideas));
+        Have(game, Resource.Ideas, 5);
+        EndAge(game);
+        Assert.Single(game.PaidOffers());
+
+        var random = new Random(1);
+        var brain = BotBrains.Create(kind);
+        var made = brain.Order(game, Blue, BotMoves.For(game, Blue, random), random)
+            .FirstOrDefault(move => move.Run(game, random));
+
+        Assert.NotNull(made);
+        Assert.True(Met(game, Blue, ObjectiveGoal.Ideas), $"it chose {made}");
+    }
+
     [Fact]
     public void A_paid_goal_turned_down_costs_nothing_and_is_asked_about_again_next_age()
     {
@@ -395,18 +415,18 @@ public partial class ObjectiveGoalTests
     }
 }
 
-/// <summary>The master bot takes a goal offered for its price.</summary>
+/// <summary>The thinking bot takes a goal offered for its price.</summary>
 public partial class ObjectiveGoalTests
 {
     [Fact]
-    public void The_master_bot_pays_for_a_goal_it_is_offered()
+    public void The_thinking_bot_pays_for_a_goal_it_is_offered()
     {
         var (game, hands) = Table();
         hands.Give(Blue, Objective(ObjectiveGoal.Timber));
         Have(game, Resource.Wood, 5);
         EndAge(game);
         Assert.Single(game.PaidOffers());
-        var brain = new HeuristicBrain5();
+        var brain = new ThinkingBrain();
 
         var first = brain.Order(game, Blue, BotMoves.For(game, Blue, new Random(1)), new Random(1)).First();
         Assert.True(first.Run(game, new Random(1)));

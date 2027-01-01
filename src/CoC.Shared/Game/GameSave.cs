@@ -19,7 +19,7 @@ public static class GameSave
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
-        Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) },
+        Converters = { new BotKindConverter(), new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) },
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
     };
@@ -115,10 +115,7 @@ public static class GameSave
             game.Ibos.Count > 0 ? [.. game.Ibos] : null,
             IboLevels: game.Levels.Count > 0 ? new Dictionary<PlayerColor, IboDifficulty>(game.Levels) : null,
             Bots: game.Bots.Count > 0 ? [.. game.Bots] : null,
-            // only a bot that is not the classic one needs its kind said
-            BotKinds: game.BotKinds.Any(bot => bot.Value != BotKind.Classic)
-                ? new Dictionary<PlayerColor, BotKind>(game.BotKinds)
-                : null,
+            BotKinds: game.BotKinds.Count > 0 ? new Dictionary<PlayerColor, BotKind>(game.BotKinds) : null,
             Scenario: game.Scenario);
         return JsonSerializer.Serialize(data, Options);
     }
@@ -398,7 +395,7 @@ public static class GameSave
         IboDifficulty? Difficulty = null,
         Dictionary<PlayerColor, IboDifficulty>? IboLevels = null,
         List<PlayerColor>? Bots = null,
-        // which bot plays a color, where it is not the classic one an older save knows
+        // which bot plays each color a bot plays, by the version of the bot
         Dictionary<PlayerColor, BotKind>? BotKinds = null,
         // the scenario the table is, if it is one; an older save has none
         Scenario? Scenario = null);

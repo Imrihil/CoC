@@ -2,22 +2,22 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using CoC.Game;
 
-// The master bot with some of it changed, as written in brackets after its name.
+// The thinking bot with some of it changed, as written in brackets after its name.
 static class Variant
 {
-    private static readonly ConcurrentDictionary<string, Func<HeuristicBrain5>> Made = new();
+    private static readonly ConcurrentDictionary<string, Func<ThinkingBrain>> Made = new();
 
-    public static HeuristicBrain5 Of(string changes) => Made.GetOrAdd(changes, Parsed)();
+    public static ThinkingBrain Of(string changes) => Made.GetOrAdd(changes, Parsed)();
 
-    private static Func<HeuristicBrain5> Parsed(string changes)
+    private static Func<ThinkingBrain> Parsed(string changes)
     {
-        var standard = HeuristicBrain5.Weights.Standard;
+        var standard = ThinkingBrain.Weights.Standard;
         var (early, late, action) = ((double[])standard.Early.Clone(), (double[])standard.Late.Clone(),
             standard.ActionLeft);
         var search = new Dictionary<string, int>
         {
-            ["Budget"] = HeuristicBrain5.StandardBudget,
-            ["Patience"] = HeuristicBrain5.StandardPatience,
+            ["Budget"] = ThinkingBrain.StandardBudget,
+            ["Patience"] = ThinkingBrain.StandardPatience,
             ["Width"] = 14,
             ["AlikeKept"] = 5,
             ["Samples"] = 4,
@@ -55,7 +55,7 @@ static class Variant
             {
                 search[name] = int.Parse(value);
             }
-            else if (Enum.TryParse<HeuristicBrain5.Feature>(name, out var feature))
+            else if (Enum.TryParse<ThinkingBrain.Feature>(name, out var feature))
             {
                 var two = value.Split('/');
                 var i = (int)feature;
@@ -69,8 +69,8 @@ static class Variant
             }
         }
 
-        var weights = new HeuristicBrain5.Weights(early, late, action);
-        return () => new HeuristicBrain5
+        var weights = new ThinkingBrain.Weights(early, late, action);
+        return () => new ThinkingBrain
         {
             Held = weights,
             Budget = search["Budget"],

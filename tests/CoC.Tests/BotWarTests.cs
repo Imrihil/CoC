@@ -69,7 +69,7 @@ public class BotWarTests
         new(from, to, new Dictionary<UnitType, int> { [UnitType.Infantry] = infantry });
 
     private static BotMove First(GameState game, params BotMove[] moves) =>
-        new HeuristicBrain().Order(game, Blue, moves, new Random(1)).First();
+        new QuickBrain().Order(game, Blue, moves, new Random(1)).First();
 
     [Fact]
     public void An_empty_city_is_taken_and_a_fortified_one_full_of_troops_is_left_alone()

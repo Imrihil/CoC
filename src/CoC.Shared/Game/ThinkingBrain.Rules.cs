@@ -1,105 +1,90 @@
+using System.Collections.Concurrent;
+
 namespace CoC.Game;
 
-// The player's rules of play, laid over what the new bot weighs and the planning finds. Everything here is read off
-// the table as a player sees it, and only this bot goes by it.
+// The player's rules of play, held here as they were given:
 //
 // 1. A threatened city is held by one unit more than the army that threatens it, a fortress standing for one; and an
 //    attack is made with one unit more than it faces, with more where more can be spared.
 // 2. Exploring weighs more. A third city, and any after it, is founded only where it reaches ground turned over in
 //    the game, and the biggest city keeps at least two fields beside it that it can collect from.
 // 3. The mood of the biggest city is not given up, but to keep that city from being lost.
-// 4. What one collecting can bring is counted as a measure of strength of its own.
+// 4. What one collecting can bring is a measure of strength of its own.
 // 5. The most mood and culture tokens name the first player: the bot names itself in every age but the last, where
 //    it goes last, and sometimes earlier too, to take the last turn of one age and the first of the next.
-public sealed partial class HeuristicBrain4
+public sealed partial class ThinkingBrain
 {
-    // rule 4: a resource more in one collecting of the best city, in points
-    internal static double EconomyWeight = 0.5;
-
-    // rule 1: a defender short of the margin, in points, for a city of size one with the enemy next to it
-    internal static double MarginWeight = 1.2;
-
-    // rule 1: an attacker short of one more than it faces, in points
-    internal static double AttackShort = 0.8;
-
-    // rule 2: what turning a new tile over is worth beside what the new bot gives it
-    internal static double ExploreWeight = 0.7;
-
-    // rule 2: a settler next to the unknown, a step from turning it over
-    internal static double FrontierWeight = 0.15;
-
-    // rule 2: with no explored field two steps from a city the barbarians settle right next to one
-    internal static double BarbarianRoom = 0.4;
-
-    // rule 5: the say over who starts the next age, in points, as the age ends
-    internal static double ChooserWeight = 0.6;
-
     // free fields the biggest city keeps beside it
     private const int FieldsLeft = 2;
 
     // the lead in tokens that lets the bot count on the say an age later
     private const int SafeLead = 2;
 
-    private static int TurnsLeft(GameState game) =>
-        Math.Max(0, (game.LastAge - game.Age) * 3 + 3 - game.Round);
-
-    private static double Fade(GameState game) => Math.Min(1, TurnsLeft(game) / 6.0);
-
-    /// <summary>What the rules add to the position, beside what the new bot counts.</summary>
-    internal static double Rules(GameState game, PlayerColor color) =>
-        EconomyWeight * Fade(game) * Potential(game, color)
-        - Shortfall(game, color)
-        - (BarbariansAtTheGate(game, color) ? BarbarianRoom : 0)
-        + FrontierWeight * Fade(game) * Math.Min(2, Frontier(game, color))
-        + Say(game, color);
-
-    private static double Standing(GameState game, PlayerColor color) =>
-        HeuristicBrain2.Position(game, color) + Rules(game, color);
-
     // ----- rule 4: what one collecting brings -----
-
-    /// <summary>The most resources a single collecting of one of the color's cities can bring as the table stands.</summary>
-    internal static int Potential(GameState game, PlayerColor color) =>
-        game.Cities(color).Select(city => Harvest(game, color, city)).DefaultIfEmpty(0).Max();
 
     private static int Harvest(GameState game, PlayerColor color, HexCoord city)
     {
         var range = game.Uses(color, Advance.Husbandry) ? 2 : 1;
         var far = range < 2 ? 0 : game.Uses(color, Advance.Roads) ? 2 : 1;
         int near = 0, sea = 0, beyond = 0;
-        foreach (var hex in game.Hexes)
+        for (var apart = 0; apart <= range; apart++)
         {
-            var apart = hex.Coord.Apart(city);
-            if (apart > range || !Gives(game, color, city, hex))
+            foreach (var coord in Ring(city, apart))
             {
-                continue;
-            }
+                if (!game.Contains(coord) || game[coord] is var hex && !Gives(game, color, city, hex))
+                {
+                    continue;
+                }
 
-            if (apart == 2)
-            {
-                beyond += hex.IsLand ? 1 : 0;
-            }
-            else if (hex.IsLand)
-            {
-                near++;
-            }
-            else
-            {
-                sea = 1;
+                var land = game[coord].IsLand;
+                if (apart == 2)
+                {
+                    beyond += land ? 1 : 0;
+                }
+                else if (land)
+                {
+                    near++;
+                }
+                else
+                {
+                    sea = 1;
+                }
             }
         }
 
         return Math.Min(game.Capacity(city), near + sea + Math.Min(far, beyond));
     }
 
+    // the fields so many steps from one, worked out once
+    private static readonly ConcurrentDictionary<(HexCoord, int), HexCoord[]> Rings = new();
+
+    private static HexCoord[] Ring(HexCoord center, int apart) => Rings.GetOrAdd((center, apart), static key =>
+    {
+        var (at, steps) = key;
+        return steps switch
+        {
+            0 => [at],
+            1 => [.. at.Neighbours()],
+            _ => [.. Ring(at, steps - 1).SelectMany(next => next.Neighbours())
+                .Where(next => next.Apart(at) == steps).Distinct()],
+        };
+    });
+
     // whether the city could collect something from the field: explored, not barren, nobody else's and without another
     // city on it
     private static bool Gives(GameState game, PlayerColor color, HexCoord city, Hex hex)
     {
-        if (!hex.IsField || hex.IsFaceDown || hex.IsBarren || (hex.Coord != city && hex.HasSettlement)
-            || hex.Units.Keys.Any(unit => unit.Color != color))
+        if (!hex.IsField || hex.IsFaceDown || hex.IsBarren || (hex.Coord != city && hex.HasSettlement))
         {
             return false;
+        }
+
+        foreach (var unit in hex.Units.Keys)
+        {
+            if (unit.Color != color)
+            {
+                return false;
+            }
         }
 
         return hex.Terrain switch
@@ -114,8 +99,19 @@ public sealed partial class HeuristicBrain4
 
     // ----- rule 1: one unit more -----
 
-    private static int Soldiers(Hex hex, PlayerColor color) =>
-        hex.Units.Where(u => u.Key.Color == color && u.Key.Type.IsMilitary()).Sum(u => u.Value);
+    private static int Soldiers(Hex hex, PlayerColor color)
+    {
+        var found = 0;
+        foreach (var (unit, count) in hex.Units)
+        {
+            if (unit.Color == color && unit.Type.IsMilitary())
+            {
+                found += count;
+            }
+        }
+
+        return found;
+    }
 
     /// <summary>
     /// The strongest army that could attack the field before the color moves again: of a player with tactics two
@@ -124,18 +120,22 @@ public sealed partial class HeuristicBrain4
     internal static (int Army, int Apart, PlayerColor Color) Threat(GameState game, PlayerColor color, HexCoord field)
     {
         (int Army, int Apart, PlayerColor Color) worst = (0, 0, PlayerColor.Barbarians);
-        var order = game.TurnOrder.ToList();
-        var mine = order.IndexOf(color);
-        foreach (var hex in game.Hexes.Where(hex => hex.IsLand))
+        foreach (var coord in Ring(field, 1).Concat(Ring(field, 2)))
         {
-            var apart = hex.Coord.Apart(field);
-            if (apart is 0 or > 2)
+            if (!game.Contains(coord) || game[coord] is var hex && (hex.Units.Count == 0 || !hex.IsLand))
             {
                 continue;
             }
 
-            foreach (var enemy in hex.Units.Keys.Where(u => u.Color != color).Select(u => u.Color).Distinct())
+            var apart = hex.Coord.Apart(field);
+
+            foreach (var (enemy, _) in hex.Units.Keys)
             {
+                if (enemy == color)
+                {
+                    continue;
+                }
+
                 var army = Soldiers(hex, enemy);
                 if (army <= worst.Army)
                 {
@@ -152,7 +152,7 @@ public sealed partial class HeuristicBrain4
                 }
                 else if (!(game.IsIbo(enemy) || game.Uses(enemy, Advance.Tactics))
                          // in the last round of the game who has had their turn gets no other
-                         || game.Age >= game.LastAge && game.Round >= 3 && order.IndexOf(enemy) < mine
+                         || game.Age >= game.LastAge && game.Round >= 3 && Before(game, enemy, color)
                          || apart == 2 && !hex.Coord.Neighbours().Any(mid => mid.Apart(field) == 1
                              && game.Contains(mid) && (game[mid].IsLand || game[mid].IsFaceDown)))
                 {
@@ -164,6 +164,19 @@ public sealed partial class HeuristicBrain4
         }
 
         return worst;
+    }
+
+    private static bool Before(GameState game, PlayerColor one, PlayerColor other)
+    {
+        foreach (var color in game.TurnOrder)
+        {
+            if (color == one || color == other)
+            {
+                return color == one;
+            }
+        }
+
+        return false;
     }
 
     // the defenders a threatened field should have: one more than come, as far as there is room
@@ -183,21 +196,15 @@ public sealed partial class HeuristicBrain4
                            - (Soldiers(game[city], color) - gone) - Walls(game, color, city));
     }
 
-    // the recruit among the moves that brings the most defenders a city short of its margin still wants, the first
-    // of those that bring as many
-    private static BotMove? Reinforcement(GameState game, PlayerColor color, IReadOnlyList<BotMove> moves) => moves
-        .OfType<RecruitMove>()
-        .Select(recruit => (Move: recruit, Brings: Math.Min(Short(game, color, recruit.City),
-            recruit.Order.Units.Where(u => u.Key.IsMilitary()).Sum(u => u.Value))))
-        .Where(one => one.Brings > 0)
-        .OrderByDescending(one => one.Brings)
-        .Select(one => one.Move)
-        .FirstOrDefault();
-
     // what the cities short of their margin weigh: more for a greater city and for a nearer enemy
     private static double Shortfall(GameState game, PlayerColor color, HexCoord? left = null, int gone = 0)
     {
         double total = 0;
+        if (!game.Hexes.Any(hex => hex.Units.Keys.Any(unit => unit.Color != color && unit.Type.IsMilitary())))
+        {
+            return 0;
+        }
+
         foreach (var city in game.Cities(color))
         {
             var threat = Threat(game, color, city);
@@ -210,7 +217,7 @@ public sealed partial class HeuristicBrain4
 
             var near = (threat.Apart <= 1 ? 1 : 0.75) * (threat.Color == PlayerColor.Barbarians ? 0.6 : 1);
             var stake = 1 + 0.25 * (game[city].CitySize - 1) + game[city].Wonders.Count;
-            total += MarginWeight * Math.Min(missing, 3) * near * stake;
+            total += Math.Min(missing, 3) * near * stake;
         }
 
         return total;
@@ -234,24 +241,6 @@ public sealed partial class HeuristicBrain4
         return Math.Min(faced + 1 + walls, GameState.ArmyLimit);
     }
 
-    // what an attack short of its margin weighs, and a march that leaves a threatened city short
-    private static double Exposed(GameState game, PlayerColor color, BotMove move)
-    {
-        if (move is not MarchMove march || !game.IsAttack(march.To))
-        {
-            return 0;
-        }
-
-        var missing = Strength(game, march) is > 0 and var strength
-            ? Math.Max(0, Needed(game, color, march.To) - strength)
-            : 0;
-        var gone = march.Group.Where(u => u.Key.IsMilitary()).Sum(u => u.Value);
-        var bared = game[march.From].CityOwner == color && gone > 0
-            ? Shortfall(game, color, march.From, gone) - Shortfall(game, color)
-            : 0;
-        return AttackShort * missing + bared;
-    }
-
     // whether the field still has its margin with the group gone
     private static bool Spares(GameState game, PlayerColor color, MarchMove march) =>
         game[march.From].CityOwner != color
@@ -261,9 +250,13 @@ public sealed partial class HeuristicBrain4
     /// The attacks without those that another, with more of the same units and more, makes needless: one unit more
     /// goes wherever it can be spared.
     /// </summary>
-    internal static List<BotMove> Reinforced(GameState game, PlayerColor color, IReadOnlyList<BotMove> moves)
+    internal static List<BotMove> Reinforced(GameState game, PlayerColor color, List<BotMove> moves)
     {
         var attacks = moves.OfType<MarchMove>().Where(march => game.IsAttack(march.To)).ToList();
+        if (attacks.Count == 0)
+        {
+            return moves;
+        }
 
         static int Count(MarchMove march, UnitType type) => march.Group.GetValueOrDefault(type);
         static bool SameWay(MarchMove a, MarchMove b) =>
@@ -290,8 +283,13 @@ public sealed partial class HeuristicBrain4
             return found;
         }
 
-        foreach (var hex in game.Hexes.Where(hex => hex.IsLand && Soldiers(hex, color) > 0))
+        foreach (var hex in game.Hexes)
         {
+            if (hex.Units.Count == 0 || !hex.IsLand || Soldiers(hex, color) == 0)
+            {
+                continue;
+            }
+
             var targets = hex.Coord.Neighbours().Where(game.IsAttack).ToList();
             if (targets.Count == 0)
             {
@@ -327,46 +325,34 @@ public sealed partial class HeuristicBrain4
         return found;
     }
 
-    // ----- rule 2: exploring, and where to found -----
-
-    private static bool Explores(GameState game, BotMove move) =>
-        move is MarchMove march && game[march.To].IsFaceDown;
-
-    // what turning over the tile is worth: most early, and most of all before the first new one
-    private static double Discovering(GameState game, BotMove move)
-    {
-        if (!Explores(game, move) || TurnsLeft(game) == 0)
-        {
-            return 0;
-        }
-
-        var early = game.Age <= 3 ? 1 : 0.6;
-        var first = game.Turn.Laid.Count == 0 ? 1.3 : 1;
-        var who = ((MarchMove)move).Group.ContainsKey(UnitType.Settler) ? 1 : 0.7;
-        return ExploreWeight * early * first * who * Fade(game);
-    }
-
-    // settlers out of the cities with the unknown beside them
-    private static int Frontier(GameState game, PlayerColor color) => game.Hexes
-        .Where(hex => hex.CityOwner != color && hex.Units.ContainsKey((color, UnitType.Settler))
-                      && hex.Coord.Neighbours().Any(next => game.Contains(next) && game[next].IsFaceDown))
-        .Sum(hex => hex.Units[(color, UnitType.Settler)]);
+    // ----- rule 2: where to found -----
 
     // barbarians settle two fields from a city where there is such a field, and only otherwise next to one
-    private static bool BarbariansAtTheGate(GameState game, PlayerColor color)
+    private static bool BarbariansAtTheGate(Table table)
     {
-        var mine = game.Cities(color);
-        if (mine.Count == 0 || TurnsLeft(game) == 0)
+        var (game, color) = (table.Game, table.Color);
+        if (table.Cities.Count == 0 || TurnsLeft(game) == 0)
         {
             return false;
         }
 
-        return !game.Hexes.Any(hex => hex is { IsLand: true, IsFaceDown: false, IsBarren: false }
-                                      && hex.Terrain != Terrain.Wasteland && hex.CityElements.Count == 0
-                                      && hex.Units.Count == 0
-                                      && mine.Min(city => city.Apart(hex.Coord)) == 2
-                                      && !hex.Coord.Neighbours().Any(next => game.Contains(next)
-                                          && game[next].CityOwner is { } owner && owner != color));
+        foreach (var city in table.Cities)
+        {
+            foreach (var coord in Ring(city.Coord, 2))
+            {
+                if (game.Contains(coord)
+                    && game[coord] is { IsLand: true, IsFaceDown: false, IsBarren: false } hex
+                    && hex.Terrain != Terrain.Wasteland && hex.CityElements.Count == 0 && hex.Units.Count == 0
+                    && table.Cities.All(other => other.Coord.Apart(coord) >= 2)
+                    && !Ring(coord, 1).Any(next => game.Contains(next)
+                                                   && game[next].CityOwner is { } owner && owner != color))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -388,8 +374,52 @@ public sealed partial class HeuristicBrain4
             && cities.All(city => city.Apart(at) > 1));
     }
 
+    // a choice for the dice already made is not made over: taken back and made again, the dice would never be thrown
+    private static bool Remade(GameState game, BotMove move) =>
+        move is OtherMove { Kind: Choice.Battle, About: BattlePress press } && game.Turn.Battle is { } battle
+        && press.What switch
+        {
+            "immortals" => battle.Side(press.Attacker).Immortals > 0,
+            "siege" => battle.NoFortressDie || battle.NoFortressCancel,
+            "steel" => battle.Side(press.Attacker).SteelWeapons,
+            "akbar" => battle.Side(press.Attacker).Akbar,
+            "gotoba" => battle.Side(press.Attacker).GoToba,
+            "breaksiege" => battle.Side(press.Attacker).BreakSiege,
+            _ => false,
+        };
+
+    // ----- no turn is let pass whole -----
+
+    /// <summary>Whether the move is of a kind that takes one of the turn's actions.</summary>
+    internal static bool Acts(BotMove move) => Work(move) || move is MarchMove or InfluenceMove;
+
+    /// <summary>Whether the move takes an action: one of those kinds, or a card or an ability that does.</summary>
+    internal static bool Takes(GameState game, BotMove move)
+    {
+        if (Acts(move))
+        {
+            return true;
+        }
+
+        if (move is not OtherMove)
+        {
+            return false;
+        }
+
+        var after = game.Twin(new Random(1));
+        return move.Run(after, new Random(1)) && after.ActionsTaken > game.ActionsTaken;
+    }
+
+    /// <summary>An attack without its margin: not made even where there is nothing else to do.</summary>
+    internal static bool Rash(GameState game, PlayerColor color, BotMove move) =>
+        move is MarchMove march && game.IsAttack(march.To) && Strength(game, march) < Needed(game, color, march.To);
+
+    // the color's turn with no action taken in it yet: it is not ended while anything can take one
+    private static bool Untouched(GameState game, PlayerColor color) =>
+        game.CurrentPlayer == color && game.Stage == GameStage.Turns && game.ActionsTaken == 0 && game.ActionLimit > 0;
+
     /// <summary>The biggest city of the color, the first founded of those of one size.</summary>
-    internal static HexCoord? Capital(GameState game, PlayerColor color) =>
+    private static HexCoord? Capital(GameState game, PlayerColor color) =>
         game.Cities(color)
             .OrderByDescending(city => game[city].CitySize)
             .ThenBy(city => game[city].CityNumber)
@@ -416,11 +446,8 @@ public sealed partial class HeuristicBrain4
         game[city].CityOwner == color
         && game[city].CitySize == game.Cities(color).Max(one => game[one].CitySize);
 
-    /// <summary>
-    /// Whether the move costs the biggest city a step of its mood, with no army about to take it that the move would
-    /// help to hold off.
-    /// </summary>
-    internal static bool Sours(GameState game, PlayerColor color, BotMove move)
+    // the city whose mood the move would take a step off, being activated a second time in the turn
+    private static HexCoord? Soured(GameState game, PlayerColor color, BotMove move)
     {
         HexCoord? worked = move switch
         {
@@ -437,15 +464,37 @@ public sealed partial class HeuristicBrain4
             _ => null,
         };
         if (worked is not { } city || TurnsLeft(game) == 0 || game.TimesActivated(city) == 0
-            || game[city].Mood == Mood.Angry || !Biggest(game, color, city))
+            || game[city].Mood == Mood.Angry || game[city].CityOwner != color)
         {
-            return false;
+            return null;
         }
 
+        // an army about to take it, and the move helps to hold it off
         var holds = move is RecruitMove raised && raised.City == city
                     || move is BuildMove { Element: CityElement.Fortress } wall && wall.City == city;
-        return !(holds && Short(game, color, city) > 0);
+        return holds && Short(game, color, city) > 0 ? null : city;
     }
+
+    /// <summary>
+    /// Whether the move costs the biggest city a step of its mood, with no army about to take it that the move would
+    /// help to hold off.
+    /// </summary>
+    internal static bool Sours(GameState game, PlayerColor color, BotMove move) =>
+        Soured(game, color, move) is { } city && Biggest(game, color, city);
+
+    /// <summary>
+    /// Whether the move costs another city a step of its mood. That is not ruled out, but it has to bring much more
+    /// than anything else would, and the turn may be ended rather than make it.
+    /// </summary>
+    internal static bool Spoils(GameState game, PlayerColor color, BotMove move) =>
+        move is not WonderMove && Soured(game, color, move) is { } city && !Biggest(game, color, city);
+
+    /// <summary>
+    /// Whether the move is one the turn must not be ended without: it brings something and the rules have nothing
+    /// against it. A turn in which nothing was done yet is not ended for a mood either.
+    /// </summary>
+    internal static bool Due(GameState game, PlayerColor color, BotMove move) =>
+        Work(move) && !Forbidden(game, color, move) && (game.ActionsTaken == 0 || !Spoils(game, color, move));
 
     // an answer to a card that takes a step of mood off the biggest city
     private static bool Angers(GameState game, PlayerColor color, BotMove move) =>
@@ -456,11 +505,32 @@ public sealed partial class HeuristicBrain4
             || answer.Kind == ChoreKind.CivilWar
             && !game[city].Units.ContainsKey((color, UnitType.Infantry)));
 
+    // settlers walk apart: together they see the same ground and found one city between them. Past the start of the
+    // game two may share a field all the same, with soldiers along
+    private static bool Bunches(GameState game, PlayerColor color, MarchMove march)
+    {
+        var settlers = march.Group.GetValueOrDefault(UnitType.Settler);
+        if (settlers == 0)
+        {
+            return false;
+        }
+
+        var there = game[march.To].CityOwner == color
+            ? 0
+            : game[march.To].Units.GetValueOrDefault((color, UnitType.Settler));
+        return settlers + there > 1
+               && (game.Age <= 3 || !march.Group.Keys.Any(type => type.IsMilitary()) && Soldiers(game[march.To], color) == 0);
+    }
+
     /// <summary>Whether the rules tell the bot to leave the move be.</summary>
-    private static bool Forbidden(GameState game, PlayerColor color, BotMove move) => move switch
+    internal static bool Forbidden(GameState game, PlayerColor color, BotMove move) => move switch
     {
         FoundMove found => Barren(game, color, found.Field) || Crowds(game, color, found.Field),
-        _ => Sours(game, color, move),
+        MarchMove march => Bunches(game, color, march)
+                           || game.IsAttack(march.To) && Strength(game, march) < Needed(game, color, march.To),
+        // a city is never given up for a gold: weighed, one under threat looked better gone than defended
+        OtherMove { Kind: Choice.Summary, About: HexCoord } => true,
+        _ => Remade(game, move) || Sours(game, color, move),
     };
 
     // ----- rule 5: who starts the next age -----
@@ -481,7 +551,7 @@ public sealed partial class HeuristicBrain4
         var held = game.Chooser == color ? 1
             : game.Bid(color) >= TopRival(game, color) - 1 ? 0.3
             : 0;
-        return ChooserWeight * urgency * held;
+        return urgency * held;
     }
 
     /// <summary>
@@ -512,8 +582,4 @@ public sealed partial class HeuristicBrain4
         || game.Uses(color, Advance.Tactics) && game.Hexes.Any(hex =>
             hex.CityOwner is { } owner && owner != color && game.Hexes.Any(from =>
                 from.Coord.Apart(hex.Coord) <= 2 && Soldiers(from, color) >= Needed(game, color, hex.Coord)));
-
-    // the answers naming the first player, the chosen one ahead
-    private static bool Names(BotMove move, PlayerColor first) =>
-        move is OtherMove { Kind: Choice.Summary, About: PlayerColor named } && named == first;
 }

@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace CoC.Game;
 
 // The looking ahead: copies of the game, the moves made on them, and the tables that come of it weighed.
-public sealed partial class HeuristicBrain5
+public sealed partial class ThinkingBrain
 {
     // the plans kept at each step of the search, and of those how many may end in the same kind of move
     internal int Width { get; init; } = 14;

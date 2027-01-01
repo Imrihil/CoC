@@ -4,7 +4,7 @@ namespace CoC.Game;
 // become points, each thing counted by a weight of its own. There is a weight for the start of a game and one for
 // its end, with every turn between them a blend of the two, and what only pays off later fades out in the last
 // turns. The weights are set by play: see tools/BotArena, mode "tune".
-public sealed partial class HeuristicBrain5
+public sealed partial class ThinkingBrain
 {
     /// <summary>The things a table is weighed by; the order is that of the weights.</summary>
     internal enum Feature

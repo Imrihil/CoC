@@ -33,7 +33,7 @@ dotnet run --project src/CoC.WebAssembly
 
 Następnie otwórz <http://localhost:5293>. Różni ją to, gdzie leżą zapisy ([Zapis gry](#zapis-gry)), i szybkość
 botów: przeglądarka liczy na jednym wątku i kilka razy wolniej niż serwer, więc ruch potrafi trwać sekundy
-(strona w tym czasie działa), a bot planujący i strategiczny w swoim limicie czasu przeglądają mniej możliwości.
+(strona w tym czasie działa).
 Jak ją wystawić w sieci, opisuje [Publikacja na GitHub Pages](#publikacja-na-github-pages). Tylko w niej można grać
 we dwóch na dwóch urządzeniach: [Gra we dwóch przez Google Drive](#gra-we-dwóch-przez-google-drive).
 
@@ -1102,22 +1102,23 @@ karty nie można użyć ponownie do końca tury. Rzutu kością nie da się cofn
 ## Bot – komputerowy gracz
 
 W kolumnie koloru przy tworzeniu mapy można wybrać **Bot** (obok **Gracz** i **IBO**), a z listy jego rodzaj:
-**klasyczny**, **nowy**, **planujący**, **strategiczny** albo **mistrzowski**. Nowy jest kopią klasycznego, na której wprowadzane są
-poprawki, a planujący na początku tury planuje wszystkie jej akcje naraz na wycenach nowego, z bezpieczeństwem miast
-na koniec tury w ocenie planu; po ruchu losowym (bitwa, dobrana karta, odkryty kafel) planuje resztę tury od nowa.
-Jak strategiczny (zob. niżej), nie kończy tury z akcją, z której coś wynika, także gdy zabraknie mu czasu na myślenie.
-Strategiczny to kopia planującego, której planowanie dostaje cel na koniec tury i zgrubny rachunek tego, co dadzą
-następne tury, i która trzyma się kilku dodatkowych zasad (opisanych niżej). Mistrzowski nie bierze nic z pozostałych:
-zamiast wyceniać ruchy, robi je na kopii gry i ocenia stół, jaki z nich wychodzi (też niżej). W jednej partii można postawić je przeciwko
-sobie i porównać; rodzaj widać na kaflu koloru i po najechaniu na ikonę robota na liście graczy. W przeciwieństwie do
+
+- **szybki** – rusza się od razu: ocenia każdy ruch po tym, co daje (opisany niżej),
+- **myślący** – próbuje ruchów na kopii gry i planuje całą turę (też niżej); myśli zwykle do sekundy.
+
+Nie mają wspólnego kodu. W jednej partii można postawić je przeciwko sobie i porównać; rodzaj widać na kaflu koloru i
+po najechaniu na ikonę robota na liście graczy. W przeciwieństwie do
 IBO bot gra na tych samych zasadach i ma te same możliwości co człowiek: te same akcje, karty, cele i wydarzenia, własne
 surowce i rękę. Wie tylko to, co wiedziałby człowiek przy stole – nie zagląda w cudze karty, w kolejność talii ani w
 nieodkryty teren. Kolorów botów może być dowolnie wiele, także same boty, i można je mieszać z ludźmi i IBO. Na liście
 graczy bot ma ikonę robota.
 
-Boty planujący i strategiczny myślą nad turą do 4 sekund, a mistrzowski zwykle do sekundy – przez ten czas strona
-uruchomiona na komputerze, która kazała im się ruszyć, nie reaguje na kliknięcia. W przeglądarce mistrzowski oddaje
-stronie sterowanie w trakcie myślenia.
+Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.0.0` – myślący), więc nazwy można kiedyś zmienić bez
+psucia zapisów. O tym, który to bot, mówi pierwsza liczba (jego generacja); druga rośnie, gdy zmienia się jego gra.
+Bot, którego już nie ma, oddaje kolor szybkiemu.
+
+Na czas myślenia bota myślącego strona uruchomiona na komputerze, która kazała mu się ruszyć, nie reaguje na
+kliknięcia. W przeglądarce oddaje on stronie sterowanie w trakcie myślenia.
 
 **Kiedy się rusza:** zawsze, gdy stół czeka na bota – w jego turze, w Fazie Podsumowania, a w cudzej turze w bitwie,
 przy wymianie czy pytaniu karty. W miejscu **Zakończ turę** pojawiają się wtedy przyciski jak przy IBO:
@@ -1149,7 +1150,7 @@ jeszcze tego nie liczy, bo najpierw czeka co innego (np. karta Wydarzenia). Dop�
 rozwijać i wskazywać miasta na mapie, żeby obejrzeć wartości, ale nic nie da się w ten sposób zrobić za bota:
 zatwierdzenie po prostu nie działa. Stan gry poprawia się jak zawsze w Administracji.
 
-**Jak gra** (klasyczny i nowy): nie przeszukuje drzewa gry, tylko ocenia każdy możliwy ruch po tym, co daje od razu, według rad z
+**Jak gra bot szybki:** nie przeszukuje drzewa gry, tylko ocenia każdy możliwy ruch po tym, co daje od razu, według rad z
 [Strategy.md](Strategy.md): zakłada kolejne miasta i szuka dla nich dobrych pól, buduje, rozwija się, podnosi nastrój,
 werbuje obrońców, gdy zagraża mu cudze wojsko, atakuje, gdy to się opłaca, zbiera to, czego mu brakuje. Za
 najcenniejsze uważa akcje, bo tych jest najmniej, a surowce liczy jako akcje potrzebne, żeby je zebrać. Dlatego
@@ -1209,28 +1210,7 @@ ile oddaje.
 co najmniej 4 żetony kultury. Jeśli bot dobrał kartę, której nie zatrzymuje, a może to zrobić człowiek, czeka na jego
 decyzję: przycisk zatrzymania albo **Rozpatrz**.
 
-**Bot strategiczny** gra dodatkowo według zasad, których pozostałe boty nie mają:
-
-- **Nie przeczekuje tur:** nie kończy tury, póki ma akcję, z której coś wynika (Zbieranie, werbunek, miasto,
-  budynek, Rozwój, nastrój, cud), także wtedy, gdy na wolnym urządzeniu zabraknie czasu na myślenie.
-- **Zapas w obronie i w ataku:** gdy do miasta może dojść cudze wojsko (gracza z Taktyką z odległości do 2 pól,
-  Barbarzyńców z sąsiedniego), chce mieć w nim o 1 obrońcę więcej, niż ono liczy (Forteca liczy się za jednego), i nie
-  osłabiać go dla ataku. Atakować chce co najmniej o 1 jednostką więcej, niż stoi na polu (o 2 przy Fortecy), i wysyła
-  tylu, ilu może odejść bez osłabiania miasta.
-- **Eksploracja:** odkrycie kafla waży więcej, najmocniej na początku. Liczą się też wolne odkryte pola o 2 od miast,
-  bo wtedy Barbarzyńcy osiadają tam, a nie tuż obok. Trzecie i każde następne miasto zakłada tylko tam, gdzie sięga
-  lądu spoza kafli startowych, przy którym nie ma jeszcze jego miasta, a największemu miastu zostawia obok co najmniej
-  2 wolne pola do zbierania. W ostatniej turze gry obu ograniczeń nie ma, a pierwszego nie ma też na mapie, na której
-  od początku nie było czego odkrywać.
-- **Nastrój największego miasta:** nie obniża go drugą aktywacją (także postawieniem cudu) ani odpowiedzią na kartę,
-  gdy ma inną możliwość – chyba że miasto jest zagrożone utratą, a ruch je broni, albo to ostatnia tura gry.
-- **Potencjał gospodarczy:** liczba zasobów, które jedno Zbieranie może przynieść w jego najlepszym mieście, jest
-  osobną miarą siły. Zależy od nastroju, wielkości miasta i wolnych pól dokoła.
-- **Pierwszy gracz:** pilnuje sumy żetonów nastroju i kultury pod koniec Wieku. Mając wybór, wskazuje siebie, a przed
-  ostatnim Wiekiem – tak, żeby grać jako ostatni. Czasem (z Irygacją, Higieną i Mitami, z bezpieczną przewagą żetonów i
-  czymś do zrobienia) gra ostatni także wcześniej, by potem wykonać 6 akcji z rzędu.
-
-**Bot mistrzowski** działa inaczej niż pozostałe i nie ma z nimi wspólnego kodu:
+**Bot myślący** działa inaczej:
 
 - **Ocenia stoły, nie ruchy:** każdy ruch, jaki może wykonać, robi na kopii gry i ocenia, co z niego wyszło – punkty
   na stole plus to, co jeszcze może je przynieść (zbiory, miasta, rozwinięcia, wojsko, karty, bliskość celów i cudów),
@@ -1250,9 +1230,25 @@ decyzję: przycisk zatrzymania albo **Rozpatrz**.
 - **Cud w zasięgu:** cud z karty, który da się wznieść akcjami tej i następnej tury (brakujące rozwinięcia, nastrój,
   zbiory, sama budowa; żetonów kultury musi już starczać), jest coś wart już teraz – tym więcej, im mniej akcji brakuje
   – więc bot robi pierwsze kroki do niego.
-- **Zasady gracza:** te, które ma bot strategiczny (zapas w obronie i w ataku, eksploracja, nastrój największego
-  miasta, potencjał gospodarczy, pierwszy gracz), oraz osadnicy osobno. Drugą aktywację mniejszego miasta robi tylko
-  wtedy, gdy daje ona wyraźnie więcej niż cokolwiek innego, albo gdy w turze nie zrobił jeszcze nic.
+
+Trzyma się też zasad gracza:
+
+- **Zapas w obronie i w ataku:** gdy do miasta może dojść cudze wojsko (gracza z Taktyką z odległości do 2 pól,
+  Barbarzyńców z sąsiedniego), chce mieć w nim o 1 obrońcę więcej, niż ono liczy (Forteca liczy się za jednego), i nie
+  osłabiać go dla ataku. Atakować chce co najmniej o 1 jednostką więcej, niż stoi na polu (o 2 przy Fortecy), i wysyła
+  tylu, ilu może odejść bez osłabiania miasta.
+- **Miejsce na nowe miasta:** trzecie i każde następne zakłada tylko tam, gdzie sięga lądu spoza kafli startowych, przy
+  którym nie ma jeszcze jego miasta, a największemu miastu zostawia obok co najmniej 2 wolne pola do zbierania. W
+  ostatniej turze gry obu ograniczeń nie ma, a pierwszego nie ma też na mapie, na której od początku nie było czego
+  odkrywać.
+- **Nastrój:** nie obniża nastroju największego miasta drugą aktywacją (także postawieniem cudu) ani odpowiedzią na
+  kartę, gdy ma inną możliwość – chyba że miasto jest zagrożone utratą, a ruch je broni, albo to ostatnia tura gry.
+  Drugą aktywację mniejszego miasta robi tylko wtedy, gdy daje ona wyraźnie więcej niż cokolwiek innego, albo gdy w
+  turze nie zrobił jeszcze nic.
+- **Osadników** prowadzi osobno: w pierwszych Wiekach nigdy dwóch na to samo pole, później tylko z eskortą.
+- **Pierwszy gracz:** wskazuje siebie, a przed ostatnim Wiekiem – tak, żeby grać jako ostatni. Czasem (z Irygacją,
+  Higieną i Mitami, z bezpieczną przewagą żetonów i czymś do zrobienia) gra ostatni także wcześniej, by potem wykonać
+  6 akcji z rzędu.
 
 ## Zapis gry
 

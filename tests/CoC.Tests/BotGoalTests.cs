@@ -44,7 +44,7 @@ public class BotGoalTests
     }
 
     private static BotMove First(GameState game, params BotMove[] moves) =>
-        new HeuristicBrain().Order(game, Blue, moves, new Random(1)).First();
+        new QuickBrain().Order(game, Blue, moves, new Random(1)).First();
 
     [Fact]
     public void A_free_advance_that_completes_a_goal_goes_before_a_better_one()

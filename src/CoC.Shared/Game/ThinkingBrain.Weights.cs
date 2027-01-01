@@ -1,7 +1,7 @@
 namespace CoC.Game;
 
 // The weights of the features: what one of each is worth, in victory points, at the start of a game and at its end.
-public sealed partial class HeuristicBrain5
+public sealed partial class ThinkingBrain
 {
     /// <summary>
     /// What each feature weighs at the start and at the end of a game, and what an action still in hand is taken to

@@ -1,18 +1,19 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace CoC.Game;
 
 /// <summary>
-/// Which bot plays a color: the classic one, the new one being improved against it, the planning one that
-/// plans its whole turn on the new one's weighings, or the strategic one that plans towards a target state
-/// for the end of the turn with an abstract horizon beyond it, or the master one that weighs the table each of its
-/// moves leaves.
+/// Which bot plays a color. The number is the bot's generation, the first of its version and the one thing a save
+/// knows it by: names may change at will, and a number once used is not given to another bot.
 /// </summary>
 public enum BotKind
 {
-    Classic,
-    New,
-    Planning,
-    Strategic,
-    Master,
+    // decides at once, one move at a time
+    Quick = 1,
+
+    // weighs the table each of its moves leaves and plans the whole turn
+    Thinking = 5,
 }
 
 /// <summary>The brain of each kind of bot, a fresh one for every color.</summary>
@@ -20,12 +21,33 @@ public static class BotBrains
 {
     public static IBotBrain Create(BotKind kind) => kind switch
     {
-        BotKind.New => new HeuristicBrain2(),
-        BotKind.Planning => new HeuristicBrain3(),
-        BotKind.Strategic => new HeuristicBrain4(),
-        BotKind.Master => new HeuristicBrain5(),
-        _ => new HeuristicBrain(),
+        BotKind.Thinking => new ThinkingBrain(),
+        _ => new QuickBrain(),
     };
+
+    /// <summary>
+    /// The version of each bot, as a save keeps it. The second number goes up when the bot's play changes.
+    /// </summary>
+    public static string Version(BotKind kind) => kind switch
+    {
+        BotKind.Thinking => "5.0.0",
+        _ => "1.0.0",
+    };
+}
+
+/// <summary>
+/// A save keeps a bot as its version. Only the first number says which bot it is, so a game saved with an older play
+/// of a bot goes on with the one there is now; a bot no longer there gives its color to the quick one.
+/// </summary>
+internal sealed class BotKindConverter : JsonConverter<BotKind>
+{
+    public override BotKind Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+        int.TryParse(reader.GetString()?.Split('.')[0], out var number) && Enum.IsDefined((BotKind)number)
+            ? (BotKind)number
+            : BotKind.Quick;
+
+    public override void Write(Utf8JsonWriter writer, BotKind value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(BotBrains.Version(value));
 }
 
 /// <summary>Chooses among the moves of a bot.</summary>

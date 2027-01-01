@@ -9,8 +9,8 @@ public sealed partial class GameState
     /// that nothing looking at the view knows what lies under the fog, and the cards held in a copy of their own,
     /// of another's hand only how many of each kind there are. A bot given this view does not have to avoid
     /// looking at what it may not see; there is nothing of it here. Nothing done on the view touches the real
-    /// game. The classic and the new bot still play on the real game and keep to what they may see by
-    /// convention, as they always have; the planning bot, which needs copies to plan on anyway, plans on views.
+    /// game. The quick bot plays on the real game and keeps to what it may see by convention; the thinking one,
+    /// which needs copies to try its moves on anyway, plans on views.
     /// </summary>
     internal GameState? BotView(PlayerColor color, Random dice) =>
         BotView(GameSave.Serialize(this, history: false), this, color, dice);

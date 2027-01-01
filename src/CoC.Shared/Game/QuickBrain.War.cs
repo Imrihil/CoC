@@ -3,7 +3,7 @@ namespace CoC.Game;
 // Armies: what an attack is likely to bring and to cost, what a city left behind stands to lose, and influence. Units
 // lost count as the goods and the actions it takes to raise them again, and a point taken from a rival counts beside the
 // one gained.
-public sealed partial class HeuristicBrain
+public sealed partial class QuickBrain
 {
     // of an action spent recruiting, the part that falls to each unit
     private const double RecruitShare = 0.35;

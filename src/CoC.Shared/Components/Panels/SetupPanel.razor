@@ -579,15 +579,9 @@
 
     private static string BotExplain(BotKind kind) => kind switch
     {
-        BotKind.New => Tr("Bot nowy – poprawiana kopia klasycznego",
-            "Bot: new – a reworked copy of the classic one"),
-        BotKind.Planning => Tr("Bot planujący – planuje całą turę na wycenach nowego",
-            "Bot: planning – plans the whole turn with the new one's valuations"),
-        BotKind.Strategic => Tr("Bot strategiczny – cel-stan na koniec tury i horyzont poza nią",
-            "Bot: strategic – a target state for the end of the turn and a horizon beyond it"),
-        BotKind.Master => Tr("Bot mistrzowski – próbuje każdego ruchu na kopii gry i planuje całą turę",
-            "Bot: master – tries every move on a copy of the game and plans the whole turn"),
-        _ => Tr("Bot klasyczny – dotychczasowy bot", "Bot: classic – the original bot"),
+        BotKind.Thinking => Tr("Bot myślący – próbuje każdego ruchu na kopii gry i planuje całą turę",
+            "Thinking bot – tries every move on a copy of the game and plans the whole turn"),
+        _ => Tr("Bot szybki – decyduje od razu, ruch po ruchu", "Quick bot – decides at once, one move at a time"),
     };
 
     private Task SetBot(PlayerColor color, object? value)

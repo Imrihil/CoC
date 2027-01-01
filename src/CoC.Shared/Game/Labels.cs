@@ -232,11 +232,8 @@ public static class Labels
     /// <summary>The kind of a bot, as the tiles and tooltips say it.</summary>
     public static string Of(BotKind kind) => kind switch
     {
-        BotKind.New => Tr("nowy", "new"),
-        BotKind.Planning => Tr("planujący", "planning"),
-        BotKind.Strategic => Tr("strategiczny", "strategic"),
-        BotKind.Master => Tr("mistrzowski", "master"),
-        _ => Tr("klasyczny", "classic"),
+        BotKind.Thinking => Tr("myślący", "thinking"),
+        _ => Tr("szybki", "quick"),
     };
 
     public static string Of(PlayerColor color) => color switch

@@ -1,12 +1,12 @@
 namespace CoC.Game;
 
 /// <summary>
-/// A bot that weighs each move by what it brings, after the advice of Strategy.md: points first, then what they are
+/// The quick bot. It weighs each move by what it brings, after the advice of Strategy.md: points first, then what they are
 /// made of, and what brings a goal or a wonder nearer by some actions. Ending the turn is worth nothing, and a move
 /// that brings no more than that is made only where the table asks for an answer. It looks at no more than a player at
 /// the table sees.
 /// </summary>
-public sealed partial class HeuristicBrain : IAppraisingBrain
+public sealed partial class QuickBrain : IAppraisingBrain
 {
     // a move that only takes back another
     private const double Never = -100;

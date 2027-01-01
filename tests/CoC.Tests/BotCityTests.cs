@@ -37,7 +37,7 @@ public class BotCityTests
     }
 
     private static List<BotMove> Order(GameState game, params BotMove[] moves) =>
-        [.. new HeuristicBrain().Order(game, Blue, moves, new Random(1))];
+        [.. new QuickBrain().Order(game, Blue, moves, new Random(1))];
 
     private static IReadOnlyList<BotMove> Offered(GameState game) => BotMoves.For(game, Blue, new Random(1));
 
@@ -78,7 +78,7 @@ public class BotCityTests
         // however the dice fall
         for (var seed = 0; seed < 50; seed++)
         {
-            var order = new HeuristicBrain()
+            var order = new QuickBrain()
                 .Order(game, Blue, [nothing, gold, new EndTurnMove()], new Random(seed)).ToList();
 
             Assert.DoesNotContain(nothing, order);
@@ -199,7 +199,7 @@ public class BotCityTests
         });
         var random = new Random(1);
 
-        Assert.Contains(new HeuristicBrain().Order(game, Blue, Offered(game), random), move => move.Run(game, random));
+        Assert.Contains(new QuickBrain().Order(game, Blue, Offered(game), random), move => move.Run(game, random));
 
         Assert.Equal(Mood.Happy, game[BlueCity].Mood);
     }

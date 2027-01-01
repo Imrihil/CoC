@@ -15,7 +15,7 @@ public sealed partial class BotTests
         var dice = new Random(7);
         var game = Table(2, new Variants(), dice, "watched");
         game.GuardsBots = true;
-        var brain = new HeuristicBrain();
+        var brain = new QuickBrain();
         var tried = 0;
         var cardsOnTable = 0;
         for (var at = 0; at < 200 && game.Stage != GameStage.Over; at++)
@@ -107,7 +107,7 @@ public sealed partial class BotTests
         Assert.NotEmpty(targets);
         Assert.All(targets, mark => Assert.NotNull(mark.Worth));
         // what the brain makes of the same march
-        var thought = new HeuristicBrain().Appraise(game, color, BotMoves.For(game, color, new Random(0)));
+        var thought = new QuickBrain().Appraise(game, color, BotMoves.For(game, color, new Random(0)));
         foreach (var mark in targets)
         {
             var same = thought.Single(one => one.Move is MarchMove march && march.From == city
@@ -129,7 +129,7 @@ public sealed partial class BotTests
         Attach(game, dice, "beside");
         Assert.True(game.AcceptMap(dice));
         game.GuardsBots = true;
-        var brain = new HeuristicBrain();
+        var brain = new QuickBrain();
         var steps = 0;
         for (var at = 0; at < 300 && game.Stage != GameStage.Over; at++)
         {

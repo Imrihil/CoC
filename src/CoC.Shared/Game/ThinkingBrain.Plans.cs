@@ -4,7 +4,7 @@ namespace CoC.Game;
 // in this turn and the next can see through is worth something on the table already, the more the fewer they are, so
 // that its first steps are not looked at as steps that bring nothing. Plans of the same kind for a city farther than a
 // field away and for an objective were tried and brought nothing: see Review.md.
-public sealed partial class HeuristicBrain5
+public sealed partial class ThinkingBrain
 {
     // what an action yet to be spent takes off the worth of a plan
     private const double Delay = 0.85;

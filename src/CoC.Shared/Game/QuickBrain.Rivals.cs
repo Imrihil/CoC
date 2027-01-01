@@ -3,7 +3,7 @@ namespace CoC.Game;
 // Who is worth taking points from. A point a rival loses counts in full against a single one; with more of them only the
 // one likely to win matters as much, as the others do not lose by it. How likely is judged by what the table shows: the
 // points, the number of objective cards held, and how near the rival is to what the cards not yet seen ask.
-public sealed partial class HeuristicBrain
+public sealed partial class QuickBrain
 {
     private sealed partial class View
     {

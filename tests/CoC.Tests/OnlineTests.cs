@@ -320,7 +320,7 @@ public sealed class OnlineTests : IDisposable
         game.Lots = dice;
         Assert.True(game.AcceptMap(dice));
         var here = GameState.Standard();
-        var brain = new HeuristicBrain();
+        var brain = new QuickBrain();
         for (var at = 0; at < 300 && game.Stage != GameStage.Over; at++)
         {
             Assert.NotNull(Bot.Step(game, brain, dice));

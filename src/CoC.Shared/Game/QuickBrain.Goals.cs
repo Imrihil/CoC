@@ -4,7 +4,7 @@ namespace CoC.Game;
 // wonder or the goal of a card gives more for each than anything else, the more so as some give actions or goods back.
 // Goods count as the actions it takes to collect them. A move is worth the actions it saves on the way to such a thing,
 // and costs those it adds, as by paying out what would have to be collected again.
-public sealed partial class HeuristicBrain2
+public sealed partial class QuickBrain
 {
     // what a point is worth beside the scores of the other moves, set by games against the bot without goals
     private const double PointScore = 14;
@@ -276,19 +276,6 @@ public sealed partial class HeuristicBrain2
             ObjectiveGoal.Granary => Stock(Resource.Food, 5),
             ObjectiveGoal.WellSupplied => mine => Stock(Resource.Food, 3)(mine) + Stock(Resource.Ore, 3)(mine)
                                                   + Stock(Resource.Wood, 3)(mine),
-            ObjectiveGoal.Legacy => Most(CityElement.Obelisk),
-            // in three armies, which one more of the kind is most of the way to
-            ObjectiveGoal.Ivory => mine => 0.8 * Math.Max(0, 3 - mine[UnitType.Elephant]),
-            ObjectiveGoal.Horsemen => mine => 0.8 * Math.Max(0, 3 - mine[UnitType.Cavalry]),
-            ObjectiveGoal.ArmyInReadiness => mine =>
-                0.5 * Math.Max(0, 4 - Math.Min(mine.Cities.Count, mine.Military))
-                + PerCity * Math.Max(0, 4 - mine.Cities.Count),
-            ObjectiveGoal.TacticalVariety => mine => 0.7 * new[]
-                {
-                    UnitType.Ship, UnitType.Infantry, UnitType.Cavalry, UnitType.Elephant, UnitType.Leader,
-                    UnitType.Settler,
-                }
-                .Count(type => mine[type] == 0),
             _ => null,
         };
     }

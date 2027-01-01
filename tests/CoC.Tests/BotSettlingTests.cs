@@ -32,7 +32,7 @@ public class BotSettlingTests
     }
 
     private static IEnumerable<BotMove> Order(GameState game, params BotMove[] moves) =>
-        new HeuristicBrain().Order(game, Blue, moves, new Random(1));
+        new QuickBrain().Order(game, Blue, moves, new Random(1));
 
     private static MarchMove Walk(HexCoord from, HexCoord to, int settlers = 1) =>
         new(from, to, new Dictionary<UnitType, int> { [UnitType.Settler] = settlers });
@@ -94,7 +94,7 @@ public class BotSettlingTests
         {
             Player = Blue, Kind = ChoreKind.Quake, Source = LogText.Verbatim("quake"), Left = 3,
         });
-        var brain = new HeuristicBrain();
+        var brain = new QuickBrain();
         var random = new Random(1);
         for (var i = 0; game.Chore is not null && i < 5; i++)
         {
@@ -130,7 +130,7 @@ public class BotSettlingTests
         {
             Player = Blue, Kind = ChoreKind.Quake, Source = LogText.Verbatim("quake"), Left = 3,
         });
-        var brain = new HeuristicBrain();
+        var brain = new QuickBrain();
         var random = new Random(1);
         for (var i = 0; game.Chore is not null && i < 5; i++)
         {
@@ -158,7 +158,7 @@ public class BotSettlingTests
         {
             Player = Blue, Kind = ChoreKind.Volcano, Source = LogText.Verbatim("volcano"), Left = 1,
         });
-        var brain = new HeuristicBrain();
+        var brain = new QuickBrain();
         var random = new Random(1);
         var moves = BotMoves.For(game, Blue, random);
         Assert.Contains(brain.Order(game, Blue, moves, random), move => move.Run(game, random));
@@ -217,7 +217,7 @@ public class BotSettlingTests
         }
 
         BotMove[] moves = [.. city.Neighbours().Where(game.Contains).Select(to => Walk(city, to))];
-        var first = (MarchMove)new HeuristicBrain().Order(game, color, moves, new Random(1)).First();
+        var first = (MarchMove)new QuickBrain().Order(game, color, moves, new Random(1)).First();
 
         Assert.Equal(!paid, game[first.To].IsFaceDown);
     }

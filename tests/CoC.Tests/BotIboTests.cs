@@ -46,7 +46,7 @@ public sealed class BotIboTests : IDisposable
         Assert.True(game.UseStandardMap(players));
         var seated = game.Seating.Where(c => game.StartFields(c).Count > 0).ToList();
         var bot = seated[seed % seated.Count];
-        var brains = seated.ToDictionary(color => color, _ => (IBotBrain)new HeuristicBrain());
+        var brains = seated.ToDictionary(color => color, _ => (IBotBrain)new QuickBrain());
         foreach (var color in seated)
         {
             Assert.True(color == bot ? game.SetBot(color, true) : game.SetIbo(color, true));

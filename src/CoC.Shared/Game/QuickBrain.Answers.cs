@@ -1,7 +1,7 @@
 namespace CoC.Game;
 
 // the answers to what the table asks, and the moves beside the actions
-public sealed partial class HeuristicBrain
+public sealed partial class QuickBrain
 {
     private static double Answering(View view, OtherMove move) => move.Kind switch
     {

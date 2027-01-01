@@ -1,6 +1,6 @@
 namespace CoC.Game;
 
-public sealed partial class HeuristicBrain2
+public sealed partial class QuickBrain
 {
     // cities a bot means to have before it stops raising settlers
     private const int WantedCities = 5;

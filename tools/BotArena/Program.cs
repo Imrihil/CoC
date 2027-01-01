@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using CoC.Game;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -9,14 +8,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 //
 // Each pair plays the same seed twice with the brains swapped between the
 // first two seated colors, so map and civilization luck cancel out. With
-// more than two players the remaining colors play the classic brain.
-// Brains are named by class: HeuristicBrain (classic), HeuristicBrain2
-// (new), HeuristicBrain3 (planning), HeuristicBrain4 (strategic),
-// HeuristicBrain5 (master).
+// more than two players the remaining colors play the quick brain.
+// Brains are named by class: QuickBrain (the quick bot) and ThinkingBrain (the
+// thinking one).
 //
-// The TUNE environment variable overrides static numeric fields of
-// HeuristicBrain2/3/4/5 for one run, e.g.
-//   TUNE="PosPressure=0.6;PosDiversity=1" dotnet run --project tools/BotArena -- ...
 // PARALLEL says how many games are played at once (1 where not set). A brain
 // that stops thinking by the clock is weaker on a loaded machine, so compare
 // such brains with few games at once.
@@ -35,7 +30,7 @@ if (args.Length < 4)
 {
     Console.WriteLine("usage: BotArena <brainA> <brainB> <pairs> <seed0> [players]");
     Console.WriteLine("       BotArena tune <iterations> <file> (see README.md)");
-    Console.WriteLine("brains: HeuristicBrain, HeuristicBrain2, HeuristicBrain3, HeuristicBrain4, HeuristicBrain5");
+    Console.WriteLine("brains: QuickBrain, ThinkingBrain");
     return 1;
 }
 
@@ -44,35 +39,6 @@ var pairs = int.Parse(args[2]);
 var seed0 = int.Parse(args[3]);
 var players = args.Length > 4 ? int.Parse(args[4]) : 2;
 var parallel = int.TryParse(Environment.GetEnvironmentVariable("PARALLEL"), out var at) ? at : 1;
-
-foreach (var pair in (Environment.GetEnvironmentVariable("TUNE") ?? "")
-             .Split(';', StringSplitOptions.RemoveEmptyEntries))
-{
-    var parts = pair.Split('=');
-    var tuned = false;
-    foreach (var typeName in new[] { "HeuristicBrain5", "HeuristicBrain4", "HeuristicBrain3", "HeuristicBrain2" })
-    {
-        var field = typeof(GameState).Assembly.GetType($"CoC.Game.{typeName}")
-            ?.GetField(parts[0],
-                System.Reflection.BindingFlags.Static
-                | System.Reflection.BindingFlags.NonPublic
-                | System.Reflection.BindingFlags.Public);
-        if (field is { IsLiteral: false })
-        {
-            field.SetValue(null, Convert.ChangeType(
-                double.Parse(parts[1], CultureInfo.InvariantCulture), field.FieldType));
-            Console.WriteLine($"tune {typeName}.{parts[0]} = {parts[1]}");
-            tuned = true;
-        }
-    }
-
-    // a name that matched nothing would give a run that compares nothing
-    if (!tuned)
-    {
-        Console.WriteLine($"TUNE: no static field {parts[0]} to set");
-        return 1;
-    }
-}
 
 using var table = new Arena();
 var results = new Arena.Result?[2 * pairs];
@@ -171,8 +137,8 @@ sealed class Arena : IDisposable
         public double Margin => A.Points - B.Points;
     }
 
-    // a brain by the name of its class; the master bot also with changes to try, in brackets:
-    //   HeuristicBrain5[Cities*1.5,ActionLeft=1.2,Budget=2000,file=weights.txt]
+    // a brain by the name of its class; the thinking bot also with changes to try, in brackets:
+    //   ThinkingBrain[Cities*1.5,ActionLeft=1.2,Budget=2000,file=weights.txt]
     // a feature times a factor or set to early/late, a setting of the search, or a file the tuner wrote
     public static IBotBrain Brain(string spec)
     {
@@ -216,7 +182,7 @@ sealed class Arena : IDisposable
         var colorB = seated[swapped ? 0 : 1];
         var brains = seated.ToDictionary(
             color => color,
-            color => color == colorA ? brainA() : color == colorB ? brainB() : new HeuristicBrain());
+            color => color == colorA ? brainA() : color == colorB ? brainB() : new QuickBrain());
         var seats = seated.ToDictionary(color => color, _ => new Seat());
 
         // TRACE=1 writes out every move and, at the start of each age, what each color has
@@ -248,7 +214,7 @@ sealed class Arena : IDisposable
             var thought = watch.Elapsed.TotalMilliseconds;
             if (trace)
             {
-                Console.WriteLine($"  {due} {turn} a{taken} {HeuristicBrain5.Signature(made)}");
+                Console.WriteLine($"  {due} {turn} a{taken} {ThinkingBrain.Signature(made)}");
             }
 
             lately.Enqueue($"{due} {game.Age}.{game.Round} {made}");
@@ -275,8 +241,8 @@ sealed class Arena : IDisposable
 
             seat.Turns++;
             seat.Idle += taken == 0 ? 1 : 0;
-            // every turn the master bot lets pass whole is written out with what it could have done
-            if (taken == 0 && brains[due] is HeuristicBrain5)
+            // every turn the thinking bot lets pass whole is written out with what it could have done
+            if (taken == 0 && brains[due] is ThinkingBrain)
             {
                 var (said, could) = before is null ? ("no actions given", false) : Possible(before, due, move);
                 seat.Skipped += could ? 1 : 0;
@@ -286,9 +252,9 @@ sealed class Arena : IDisposable
             if (before is not null)
             {
                 var work = BotMoves.For(before, due, new Random(move))
-                    .Where(one => HeuristicBrain5.Work(one) && one.Run(before.Twin(new Random(move)), new Random(move)))
+                    .Where(one => ThinkingBrain.Work(one) && one.Run(before.Twin(new Random(move)), new Random(move)))
                     .ToList();
-                if (work.Any(one => HeuristicBrain5.Due(before, due, one)))
+                if (work.Any(one => ThinkingBrain.Due(before, due, one)))
                 {
                     seat.Passed++;
                 }
@@ -364,12 +330,12 @@ sealed class Arena : IDisposable
                 continue;
             }
 
-            var rash = HeuristicBrain5.Rash(before, color, one);
+            var rash = ThinkingBrain.Rash(before, color, one);
             could |= !rash;
             // a card or an ability is named, to be told from another
-            var kind = (one is OtherMove ? HeuristicBrain5.Signature(one) : one.GetType().Name.Replace("Move", ""))
+            var kind = (one is OtherMove ? ThinkingBrain.Signature(one) : one.GetType().Name.Replace("Move", ""))
                        + (rash ? " (attack without margin)"
-                           : HeuristicBrain5.Forbidden(before, color, one) ? " (forbidden)" : "");
+                           : ThinkingBrain.Forbidden(before, color, one) ? " (forbidden)" : "");
             found[kind] = found.GetValueOrDefault(kind) + 1;
         }
 

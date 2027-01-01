@@ -11,19 +11,19 @@ public sealed partial class BotTests
     [InlineData(3, 4)]
     public void A_game_between_heuristic_bots_goes_to_the_end(int seed, int players)
     {
-        var brain = new HeuristicBrain();
+        var brain = new QuickBrain();
 
         Play(seed, players, brains: _ => brain);
     }
 
     [Fact]
-    public void The_planning_bots_play_a_short_game_to_its_end()
+    public void Both_bots_play_a_short_game_to_its_end()
     {
-        var strategic = new HeuristicBrain4();
-        var planning = new HeuristicBrain3();
+        var quick = new QuickBrain();
+        var thinking = new ThinkingBrain();
 
         Play(7, 2, new Variants(Length: GameLength.Short),
-            brains: color => color == Blue ? strategic : planning);
+            brains: color => color == Blue ? thinking : quick);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed partial class BotTests
         var wins = 0;
         for (var seed = 1; seed <= 8; seed++)
         {
-            var heuristic = new HeuristicBrain();
+            var heuristic = new QuickBrain();
             var random = new Anything();
             // the seat of each changes from game to game
             var mine = seed % 2 == 0 ? Blue : Red;
@@ -63,7 +63,7 @@ public sealed partial class BotTests
     [Fact]
     public void What_a_heuristic_bot_does_does_not_depend_on_the_cards_of_the_others()
     {
-        var brain = new HeuristicBrain();
+        var brain = new QuickBrain();
         var at = 0;
         var looked = 0;
         Play(3, 3, brains: _ => brain, watch: game =>
@@ -89,7 +89,7 @@ public sealed partial class BotTests
 
     // the moves in the order the bot would try them
     private static List<string> Choices(GameState game, PlayerColor color, int seed) =>
-        new HeuristicBrain()
+        new QuickBrain()
             .Order(game, color, BotMoves.For(game, color, new Random(seed)), new Random(seed))
             .Select(Told)
             .ToList();

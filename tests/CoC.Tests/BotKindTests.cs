@@ -4,7 +4,7 @@ using CoC.Game;
 namespace CoC.Tests;
 
 /// <summary>
-/// Which bot plays a color: the classic one, the new copy being improved against it, or the planning one. The
+/// Which bot plays a color: the quick one or the thinking one. The
 /// kind is said with the map, kept in the save, and each color is played by a brain of its own.
 /// </summary>
 public sealed class BotKindTests
@@ -18,65 +18,78 @@ public sealed class BotKindTests
         var game = GameState.Standard();
 
         Assert.Null(game.BotKindOf(Red));
-        Assert.True(game.SetBot(Red, BotKind.New));
+        Assert.True(game.SetBot(Red, BotKind.Thinking));
         Assert.True(game.IsBot(Red));
-        Assert.Equal(BotKind.New, game.BotKindOf(Red));
+        Assert.Equal(BotKind.Thinking, game.BotKindOf(Red));
 
         // saying so again changes nothing, and the plain yes keeps the kind
-        Assert.False(game.SetBot(Red, BotKind.New));
+        Assert.False(game.SetBot(Red, BotKind.Thinking));
         Assert.False(game.SetBot(Red, true));
-        Assert.Equal(BotKind.New, game.BotKindOf(Red));
+        Assert.Equal(BotKind.Thinking, game.BotKindOf(Red));
 
-        Assert.True(game.SetBot(Red, BotKind.Classic));
-        Assert.Equal(BotKind.Classic, game.BotKindOf(Red));
+        Assert.True(game.SetBot(Red, BotKind.Quick));
+        Assert.Equal(BotKind.Quick, game.BotKindOf(Red));
 
         // a bot and an IBO are still one or the other, whichever kind
-        Assert.True(game.SetBot(Red, BotKind.New));
+        Assert.True(game.SetBot(Red, BotKind.Thinking));
         Assert.True(game.SetIbo(Red, true));
         Assert.False(game.IsBot(Red));
         Assert.Null(game.BotKindOf(Red));
-        Assert.True(game.SetBot(Red, BotKind.New));
+        Assert.True(game.SetBot(Red, BotKind.Thinking));
         Assert.False(game.IsIbo(Red));
 
-        Assert.False(game.SetBot(PlayerColor.Barbarians, BotKind.New));
+        Assert.False(game.SetBot(PlayerColor.Barbarians, BotKind.Thinking));
         Assert.True(game.SetBot(Red, false));
         Assert.False(game.IsBot(Red));
     }
 
     [Fact]
-    public void A_save_keeps_which_bot_plays_a_color()
+    public void A_save_keeps_which_bot_plays_a_color_by_its_version()
     {
         var game = GameState.Standard();
-        Assert.True(game.SetBot(Blue, BotKind.Classic));
-        Assert.True(game.SetBot(Red, BotKind.New));
+        Assert.True(game.SetBot(Blue, BotKind.Quick));
+        Assert.True(game.SetBot(Red, BotKind.Thinking));
 
-        var loaded = GameSave.TryDeserialize(GameSave.Serialize(game))!;
+        var saved = GameSave.Serialize(game);
+        var loaded = GameSave.TryDeserialize(saved)!;
 
-        Assert.Equal(BotKind.Classic, loaded.BotKindOf(Blue));
-        Assert.Equal(BotKind.New, loaded.BotKindOf(Red));
+        var kinds = JsonNode.Parse(saved)!["botKinds"]!;
+        Assert.Equal("1.0.0", (string?)kinds["Blue"]);
+        Assert.Equal("5.0.0", (string?)kinds["Red"]);
+        Assert.Equal(BotKind.Quick, loaded.BotKindOf(Blue));
+        Assert.Equal(BotKind.Thinking, loaded.BotKindOf(Red));
+    }
+
+    // only the first number says which bot: the play of one changes, and one may be taken out
+    [Theory]
+    [InlineData("5.7.2", BotKind.Thinking)]
+    [InlineData("1.4.0", BotKind.Quick)]
+    [InlineData("4.0.0", BotKind.Quick)]
+    [InlineData("Master", BotKind.Quick)]
+    public void A_saved_version_loads_as_the_bot_of_its_first_number(string version, BotKind kind)
+    {
+        var game = GameState.Standard();
+        Assert.True(game.SetBot(Red, true));
+        var saved = JsonNode.Parse(GameSave.Serialize(game))!;
+        saved["botKinds"]!["Red"] = version;
+
+        var loaded = GameSave.TryDeserialize(saved.ToJsonString())!;
+
+        Assert.Equal(kind, loaded.BotKindOf(Red));
     }
 
     [Fact]
-    public void A_save_from_before_kinds_loads_as_the_classic_bot()
+    public void A_bot_saved_without_its_version_loads_as_the_quick_one()
     {
         var game = GameState.Standard();
-        Assert.True(game.SetBot(Red, BotKind.New));
+        Assert.True(game.SetBot(Red, BotKind.Thinking));
         var saved = JsonNode.Parse(GameSave.Serialize(game))!.AsObject();
         Assert.True(saved.Remove("botKinds"));
 
         var loaded = GameSave.TryDeserialize(saved.ToJsonString())!;
 
         Assert.True(loaded.IsBot(Red));
-        Assert.Equal(BotKind.Classic, loaded.BotKindOf(Red));
-    }
-
-    [Fact]
-    public void A_classic_bot_needs_no_kind_in_the_save()
-    {
-        var game = GameState.Standard();
-        Assert.True(game.SetBot(Red, true));
-
-        Assert.Contains("\"botKinds\":null", GameSave.Serialize(game));
+        Assert.Equal(BotKind.Quick, loaded.BotKindOf(Red));
     }
 
     // Blue is a bot of the kind and begins, Red is a player
@@ -96,11 +109,8 @@ public sealed class BotKindTests
     }
 
     [Theory]
-    [InlineData(BotKind.Classic)]
-    [InlineData(BotKind.New)]
-    [InlineData(BotKind.Planning)]
-    [InlineData(BotKind.Strategic)]
-    [InlineData(BotKind.Master)]
+    [InlineData(BotKind.Quick)]
+    [InlineData(BotKind.Thinking)]
     public void A_bot_of_each_kind_moves_and_says_what_its_moves_are_worth(BotKind kind)
     {
         var game = Start(kind);
@@ -115,9 +125,7 @@ public sealed class BotKindTests
 
     // a host with a single thread thinks in pieces between other work, and must come to the same move
     [Theory]
-    [InlineData(BotKind.Planning)]
-    [InlineData(BotKind.Strategic)]
-    [InlineData(BotKind.Master)]
+    [InlineData(BotKind.Thinking)]
     public void A_plan_thought_out_in_pieces_is_the_one_thought_out_at_once(BotKind kind)
     {
         var game = Start(kind);
@@ -133,15 +141,5 @@ public sealed class BotKindTests
         var after = inPieces.Order(game, Blue, moves, new Random(7)).First();
 
         Assert.Equal(atOnce.ToString(), after.ToString());
-    }
-}
-
-/// <summary>The new bot against the classic one, on whole games.</summary>
-public sealed partial class BotTests
-{
-    [Fact]
-    public void A_game_between_the_classic_and_the_new_bot_goes_to_the_end()
-    {
-        Play(5, 2, brains: color => BotBrains.Create(color == Blue ? BotKind.Classic : BotKind.New));
     }
 }

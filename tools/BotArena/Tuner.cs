@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using CoC.Game;
 
-// The weights of the master bot set by play (simultaneous perturbation): each round all of them are nudged up or
+// The weights of the thinking bot set by play (simultaneous perturbation): each round all of them are nudged up or
 // down at random, the two sets of weights play each other, and every weight moves a little the way of the set that
 // came out ahead. The weights are kept in a file after every round, to go on from.
 //
@@ -32,9 +32,9 @@ static class Tuner
         var parallel = int.TryParse(Environment.GetEnvironmentVariable("PARALLEL"), out var at) ? at : 8;
 
         // the size of each weight, by which it is nudged and moved; the last is what an action in hand is worth
-        var scale = Flat(HeuristicBrain5.Weights.Standard)
+        var scale = Flat(ThinkingBrain.Weights.Standard)
             .Select(weight => Math.Max(Math.Abs(weight), 0.15)).ToArray();
-        var (weights, done) = File.Exists(file) ? Read(file) : (Flat(HeuristicBrain5.Weights.Standard), 0);
+        var (weights, done) = File.Exists(file) ? Read(file) : (Flat(ThinkingBrain.Weights.Standard), 0);
 
         using var table = new Arena();
         var random = new Random(seed + done);
@@ -52,8 +52,8 @@ static class Tuner
                 try
                 {
                     var result = table.Play(from + game / 2, 2,
-                        () => new HeuristicBrain5 { Held = up, Budget = budget },
-                        () => new HeuristicBrain5 { Held = down, Budget = budget },
+                        () => new ThinkingBrain { Held = up, Budget = budget },
+                        () => new ThinkingBrain { Held = down, Budget = budget },
                         game % 2 == 1);
                     margins[game] = result.Margin;
                 }
@@ -89,20 +89,20 @@ static class Tuner
         return 0;
     }
 
-    private static double[] Flat(HeuristicBrain5.Weights weights) =>
+    private static double[] Flat(ThinkingBrain.Weights weights) =>
         [.. weights.Early, .. weights.Late, weights.ActionLeft];
 
-    public static HeuristicBrain5.Weights Of(double[] flat)
+    public static ThinkingBrain.Weights Of(double[] flat)
     {
-        var features = HeuristicBrain5.Features;
+        var features = ThinkingBrain.Features;
         return new(flat[..features], flat[features..(2 * features)], flat[2 * features]);
     }
 
     public static (double[] Weights, int Rounds) Read(string file)
     {
         var lines = File.ReadAllLines(file);
-        var weights = Flat(HeuristicBrain5.Weights.Standard);
-        var features = HeuristicBrain5.Features;
+        var weights = Flat(ThinkingBrain.Weights.Standard);
+        var features = ThinkingBrain.Features;
         var rounds = int.Parse(lines[0].Split(' ')[1]);
         foreach (var line in lines.Skip(1))
         {
@@ -111,7 +111,7 @@ static class Tuner
             {
                 weights[2 * features] = double.Parse(parts[1], CultureInfo.InvariantCulture);
             }
-            else if (Enum.TryParse<HeuristicBrain5.Feature>(parts[0], out var feature))
+            else if (Enum.TryParse<ThinkingBrain.Feature>(parts[0], out var feature))
             {
                 weights[(int)feature] = double.Parse(parts[1], CultureInfo.InvariantCulture);
                 weights[features + (int)feature] = double.Parse(parts[2], CultureInfo.InvariantCulture);
@@ -123,9 +123,9 @@ static class Tuner
 
     private static void Write(string file, double[] weights, int rounds)
     {
-        var features = HeuristicBrain5.Features;
+        var features = ThinkingBrain.Features;
         var lines = new List<string> { $"rounds {rounds}" };
-        lines.AddRange(Enum.GetValues<HeuristicBrain5.Feature>().Select(feature => string.Create(
+        lines.AddRange(Enum.GetValues<ThinkingBrain.Feature>().Select(feature => string.Create(
             CultureInfo.InvariantCulture,
             $"{feature} {weights[(int)feature]:F3} {weights[features + (int)feature]:F3}")));
         lines.Add(string.Create(CultureInfo.InvariantCulture, $"ActionLeft {weights[2 * features]:F3}"));

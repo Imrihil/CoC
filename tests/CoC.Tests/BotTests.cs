@@ -135,10 +135,7 @@ public sealed partial class BotTests : IDisposable
 
     // the panel of the battle is closed for as long as a bot is due, so the bot has to let go of the table
     [Theory]
-    [InlineData(BotKind.Classic)]
-    [InlineData(BotKind.New)]
-    [InlineData(BotKind.Planning)]
-    [InlineData(BotKind.Strategic)]
+    [InlineData(BotKind.Quick)]
     public void An_attacking_bot_leaves_the_table_to_a_defender_who_is_a_player(BotKind kind)
     {
         var game = Skirmish(Blue);

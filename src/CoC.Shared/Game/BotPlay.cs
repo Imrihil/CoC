@@ -30,7 +30,7 @@ public sealed class BotPlay(
     // the brain of the bot that plays the color, made when first asked for and kept for the game
     private IBotBrain BrainFor(PlayerColor color)
     {
-        var kind = game.BotKindOf(color) ?? BotKind.Classic;
+        var kind = game.BotKindOf(color) ?? BotKind.Quick;
         if (!_brains.TryGetValue((color, kind), out var brain))
         {
             brain = brains?.Invoke(color) ?? BotBrains.Create(kind);

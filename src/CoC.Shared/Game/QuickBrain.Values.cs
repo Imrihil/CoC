@@ -2,7 +2,7 @@ namespace CoC.Game;
 
 // Ordinary moves in points: what they add to the score now and later, less what they pay out, counted as the actions it
 // takes to get it back. Actions are what there is least of; goods and tokens are worth the part of one that brings them.
-public sealed partial class HeuristicBrain
+public sealed partial class QuickBrain
 {
     // the score of one point
     private const double PerPoint = 14;

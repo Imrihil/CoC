@@ -259,7 +259,7 @@ public static partial class BotMoves
         var cards = new List<string>();
         // an objective least likely to be met goes first
         var hand = game.BarterCards(color)
-            .OrderBy(card => card.Kind == CardKind.Objective ? HeuristicBrain.Keeping(game, color, card) : 0)
+            .OrderBy(card => card.Kind == CardKind.Objective ? QuickBrain.Keeping(game, color, card) : 0)
             .ThenBy(_ => random.Next())
             .ToList();
         foreach (var (kind, count) in offer.AskCards)

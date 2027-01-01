@@ -2,7 +2,7 @@ namespace CoC.Game;
 
 // What a card, the taxes or the power of a leader is worth: the points of what it brings, less what it costs. One that
 // brings nothing is worth nothing or less, and so is not used just because it may be.
-public sealed partial class HeuristicBrain2
+public sealed partial class QuickBrain
 {
     // what is drawn unseen: an action card with two uses, an objective with points still to earn
     private const double UnseenCard = 0.2;
@@ -15,6 +15,9 @@ public sealed partial class HeuristicBrain2
     private const double CardAdvance = 0.7;
     private const double CardPair = 0.4;
     private const double CardBuilding = 0.5;
+
+    // what a bot holds, as far as it is worth keeping: asked for the cards it would give away
+    internal static double Keeping(GameState game, PlayerColor color, Card card) => new View(game, color).Held(card);
 
     // a captive is good for a sacrifice or half a building besides
     private const double CaptiveKept = 0.04;

@@ -22,10 +22,10 @@ public sealed partial class GameState
 
     /// <summary>
     /// Said with the map: whether a color is played by the players or by the app as a bot. A bot newly said so is the
-    /// classic one; one already a bot keeps its kind.
+    /// quick one; one already a bot keeps its kind.
     /// </summary>
     public bool SetBot(PlayerColor color, bool bot) =>
-        bot ? !IsBot(color) && SetBot(color, BotKind.Classic)
+        bot ? !IsBot(color) && SetBot(color, BotKind.Quick)
         : Phase == GamePhase.MapSetup && _bots.Remove(color) && Told();
 
     /// <summary>Said with the map: which bot plays the color.</summary>
@@ -56,7 +56,7 @@ public sealed partial class GameState
         _bots.Clear();
         foreach (var color in bots ?? [])
         {
-            _bots[color] = kinds?.GetValueOrDefault(color) ?? BotKind.Classic;
+            _bots[color] = kinds is not null && kinds.TryGetValue(color, out var kind) ? kind : BotKind.Quick;
         }
     }
 

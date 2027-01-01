@@ -3,7 +3,7 @@ namespace CoC.Game;
 // the cities of the bot. Two of them are grown and kept happy before anything else: a happy city does one more at every
 // activation, an angry one does one however big it is, and raising a mood takes a token for each of its size. And
 // barbarians next door are met with a city that can hold them
-public sealed partial class HeuristicBrain2
+public sealed partial class QuickBrain
 {
     // of what a city does more or less for its mood, how much counts: for the two main cities and for the rest
     private const double CoreShare = 1.5;
@@ -85,15 +85,7 @@ public sealed partial class HeuristicBrain2
                 return 0;
             }
 
-            return price?.Suggest(resource => Game.Amount(Color, resource)) is { } payment
-                ? Reserved(move, payment)
-                : 0;
-        }
-
-        /// <summary>What it costs to spend mood tokens a main city is going to need, paid this way.</summary>
-        public double Reserved(BotMove move, IReadOnlyDictionary<Resource, int> payment)
-        {
-            if (move is HappinessMove happy && happy.Levels.Keys.All(CoreCities.Contains))
+            if (price?.Suggest(resource => Game.Amount(Color, resource)) is not { } payment)
             {
                 return 0;
             }
@@ -101,43 +93,6 @@ public sealed partial class HeuristicBrain2
             var spent = payment.GetValueOrDefault(Resource.MoodToken);
             var left = Game.Amount(Color, Resource.MoodToken) - spent;
             return TokenKept * Fade * Math.Clamp(TokensWanted - left, 0, spent);
-        }
-
-        /// <summary>
-        /// What mood tokens held are worth beyond their face where a form of government turns them into
-        /// actions of their own: a token spent on a discount saves a good, a token kept buys most of an
-        /// action, and only early in the game, when the good saved weighs more, is the discount close.
-        /// The planning bot ends its turn on this, so it keeps tokens for the actions they will buy.
-        /// </summary>
-        public double MoodPremium()
-        {
-            var government = new[]
-            {
-                Advance.FreeEconomy, Advance.Arts, Advance.Voting, Advance.AbsolutePower,
-                Advance.Theatre, Advance.Bartering, Advance.ForcedLabor,
-            }.Any(advance => Game.Uses(Color, advance));
-            if (!government)
-            {
-                return 0;
-            }
-
-            var rate = Game.Age <= 2 ? 0.1 : 0.25;
-            return Math.Min(3, Game.Amount(Color, Resource.MoodToken)) * rate * Fade;
-        }
-
-        /// <summary>
-        /// What the best city's output is worth: a happy city of size one already collects two, and grown
-        /// to two it collects three at every collecting for the rest of the game, where a building in a
-        /// new neutral city leaves the best collecting where it was. The planning bot ends its turn on
-        /// this, so early on it grows the happy city before it builds in the new one.
-        /// </summary>
-        public double IncomeCapacity()
-        {
-            var best = Game.Cities(Color)
-                .Select(city => Output(Game[city].CitySize, Game[city].Mood))
-                .DefaultIfEmpty(0).Max();
-            var rate = Game.Age <= 2 ? 0.9 : Game.Age == 3 ? 0.5 : 0.25;
-            return best * rate * Fade;
         }
 
         /// <summary>How much a token of the kind is wanted as an answer to a card.</summary>
