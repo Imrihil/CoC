@@ -8,7 +8,8 @@ public static partial class BotMoves
     {
         var side = battle.Side(attacker).Color;
         return side == color || game.CardPlayerOf(attacker) == color
-               || ((side == PlayerColor.Barbarians || game.IsIbo(side)) && battle.Side(!attacker).Color == color);
+               || ((side == PlayerColor.Barbarians || game.IsIbo(side))
+                   && (battle.Side(!attacker).Color == color || game.StandIn == color));
     }
 
     private static void Battle(GameState game, PlayerColor color, List<BotMove> moves)

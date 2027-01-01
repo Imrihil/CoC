@@ -1136,6 +1136,9 @@ tempo nie przyspiesza przez to gry.
 Ręka bota leży zakryta, a tego, o co gra pyta bota, człowiek nie może kliknąć. Gdy w turze bota decyzję ma podjąć
 człowiek, bot czeka. Ruchy bota są w historii tak jak ruchy graczy.
 
+Gdy przy stole nie ma żadnego człowieka, to, co karta IBO każe komuś rozstawić (najazd Barbarzyńców), i rzuty w bitwie
+Barbarzyńców z IBO wykonuje bot: ten, którego jest tura, a w turze IBO pierwszy w kolejce.
+
 **Gdy grają same boty** (przy stole nie ma człowieka, IBO może być), nie ma przed kim niczego ukrywać, więc w turze
 bota jego panel wygląda jak panel gracza: akcje, miasta, budynki, plansza rozwinięć, a jego karty leżą odkryte (karty
 pozostałych botów zakryte). W lewym górnym rogu akcji, zdolności, czynności miasta, budynku, Cudu i rozwinięcia stoi

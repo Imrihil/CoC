@@ -108,11 +108,33 @@ public sealed partial class GameState
         }
     }
 
-    // the bot asked, or in a battle the one that presses for the barbarians or the IBO it fights, as a player would
-    private PlayerColor? BotFor(PlayerColor asked) =>
-        IsBot(asked) ? asked
-        : Turn.Battle is { } battle && (asked == PlayerColor.Barbarians || IsIbo(asked))
-            ? new[] { battle.Attacker.Color, battle.Defender.Color }
-                .Where(IsBot).Cast<PlayerColor?>().FirstOrDefault()
+    // the bot asked, or in a battle the one that presses for the barbarians or the IBO it fights, as a player would;
+    // what else is asked of the barbarians or an IBO falls to the stand-in
+    private PlayerColor? BotFor(PlayerColor asked)
+    {
+        if (IsBot(asked))
+        {
+            return asked;
+        }
+
+        if (asked != PlayerColor.Barbarians && !IsIbo(asked))
+        {
+            return null;
+        }
+
+        var fighting = Turn.Battle is { } battle
+            ? new[] { battle.Attacker.Color, battle.Defender.Color }.Where(IsBot).Cast<PlayerColor?>().FirstOrDefault()
             : null;
+        return fighting ?? StandIn;
+    }
+
+    /// <summary>
+    /// The bot that does what is left to somebody at the table where no person plays: what an IBO's card or a battle of
+    /// the barbarians with an IBO leaves to be chosen, and the IBO's own step does not see to. The one whose turn it is,
+    /// or else the first; none where a person plays or the IBO can go on by itself.
+    /// </summary>
+    internal PlayerColor? StandIn =>
+        TurnOrder.Any(IsPerson) || CanIboStep ? null
+        : IsBot(Turn.Current) ? Turn.Current
+        : TurnOrder.Where(IsBot).Cast<PlayerColor?>().FirstOrDefault();
 }
