@@ -241,6 +241,7 @@ public partial class ObjectiveGoalTests
     [Theory]
     [InlineData(BotKind.Quick)]
     [InlineData(BotKind.Thinking)]
+    [InlineData(BotKind.Court)]
     public void Every_bot_pays_for_a_goal_it_meets(BotKind kind)
     {
         var (game, hands) = Table();

@@ -96,7 +96,17 @@ public static class Art
         "M6 0.5 L9 3.2 L12 0.5 L15 3.2 L18 0.5 L17 6 H7 Z M4 6 H20 A2 2 0 0 1 22 8 V19 A2 2 0 0 1 20 21 H4 A2 2 0 0 1 2 19 V8 A2 2 0 0 1 4 6 Z " +
         "M8 9.8 a2.2 2.2 0 1 0 0.01 0 Z M16 9.8 a2.2 2.2 0 1 0 0.01 0 Z M8 16 H16 V18 H8 Z";
 
-    public static string OfBot(BotKind? kind) => kind == BotKind.Thinking ? ThinkingBotIcon : BotIcon;
+    // the computer player with battlements, as of a castle, for its antenna: the court bot
+    public const string CourtBotIcon =
+        "M5 0.5 H8 V3 H10.5 V0.5 H13.5 V3 H16 V0.5 H19 V6 H5 Z M4 6 H20 A2 2 0 0 1 22 8 V19 A2 2 0 0 1 20 21 H4 A2 2 0 0 1 2 19 V8 A2 2 0 0 1 4 6 Z " +
+        "M8 9.8 a2.2 2.2 0 1 0 0.01 0 Z M16 9.8 a2.2 2.2 0 1 0 0.01 0 Z M8 16 H16 V18 H8 Z";
+
+    public static string OfBot(BotKind? kind) => kind switch
+    {
+        BotKind.Thinking => ThinkingBotIcon,
+        BotKind.Court => CourtBotIcon,
+        _ => BotIcon,
+    };
 
     // a cup on its foot: who has won
     public const string TrophyIcon =

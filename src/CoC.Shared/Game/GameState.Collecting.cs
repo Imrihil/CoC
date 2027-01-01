@@ -4,9 +4,11 @@ namespace CoC.Game;
 public sealed partial class GameState
 {
     /// <summary>How many fields two steps away the player can still collect from this turn.</summary>
-    public int FarFields =>
-        !Uses(Turn.Current, Advance.Husbandry) || Turn.Used.Contains(TurnPerk.Husbandry) ? 0
-        : Uses(Turn.Current, Advance.Roads) ? 2
+    public int FarFields => FarFieldsOf(Turn.Current);
+
+    internal int FarFieldsOf(PlayerColor player) =>
+        !Uses(player, Advance.Husbandry) || (player == Turn.Current && Turn.Used.Contains(TurnPerk.Husbandry)) ? 0
+        : Uses(player, Advance.Roads) ? 2
         : 1;
 
     internal static int Steps(HexCoord from, HexCoord to)
@@ -23,9 +25,11 @@ public sealed partial class GameState
     /// another city, a sea field by pirates, or one too far away. The tribute of the Aztecs takes from the cities of
     /// others too.
     /// </summary>
-    public IReadOnlyList<Resource> Yields(HexCoord city, HexCoord field)
+    public IReadOnlyList<Resource> Yields(HexCoord city, HexCoord field) => Yields(city, field, Turn.Current);
+
+    // the same for the city of any color, whether or not it is its turn
+    internal IReadOnlyList<Resource> Yields(HexCoord city, HexCoord field, PlayerColor player)
     {
-        var player = Turn.Current;
         if (!Contains(field))
         {
             return [];
@@ -53,7 +57,7 @@ public sealed partial class GameState
                 : tribute;
         }
 
-        return hex.Units.Keys.Any(unit => unit.Color != player) || (steps == 2 && (!hex.IsLand || FarFields == 0))
+        return hex.Units.Keys.Any(unit => unit.Color != player) || (steps == 2 && (!hex.IsLand || FarFieldsOf(player) == 0))
             ? []
             : Grows(city, field, player);
     }

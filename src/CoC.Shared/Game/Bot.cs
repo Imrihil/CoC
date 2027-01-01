@@ -14,6 +14,9 @@ public enum BotKind
 
     // weighs the table each of its moves leaves and plans the whole turn
     Thinking = 5,
+
+    // the thinking bot that also takes stock of its position: a king with ministers, as it grows
+    Court = 6,
 }
 
 /// <summary>The brain of each kind of bot, a fresh one for every color.</summary>
@@ -22,6 +25,7 @@ public static class BotBrains
     public static IBotBrain Create(BotKind kind) => kind switch
     {
         BotKind.Thinking => new ThinkingBrain(),
+        BotKind.Court => new CourtBrain(),
         _ => new QuickBrain(),
     };
 
@@ -31,6 +35,7 @@ public static class BotBrains
     public static string Version(BotKind kind) => kind switch
     {
         BotKind.Thinking => "5.2.0",
+        BotKind.Court => "6.0.0",
         _ => "1.0.0",
     };
 }

@@ -160,6 +160,10 @@
             {
                 <FieldContents Game="Game" Coord="looked" />
             }
+            @if (Game.Players.Any(color => Game.BotKindOf(color) == BotKind.Court))
+            {
+                <SurveyPanel Game="Game" Color="Color" />
+            }
             <HistoryPanel Game="Game" />
         </CollapsiblePanel>
     }

@@ -85,7 +85,8 @@ public class SaveSchemaTests
     {
         var names = JsonSerializer.Deserialize<Dictionary<string, string[]>>(Fixture("enum-names.json"))!;
         var enums = typeof(GameState).Assembly.GetTypes()
-            .Where(type => type.IsEnum && type.Namespace == "CoC.Game")
+            // what a bot keeps to itself, nested in it, is in no save
+            .Where(type => type.IsEnum && type.Namespace == "CoC.Game" && !type.IsNested)
             .ToDictionary(type => type.Name);
 
         Assert.All(names, saved =>

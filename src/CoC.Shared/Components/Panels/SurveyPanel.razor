@@ -1,0 +1,231 @@
+@* What the court bot makes of the position of the color picked in the bottom panel: there while such a bot sits at the
+   table, so that its reckoning can be checked against the board. The objectives and wonders show only where the hand of
+   the color may be seen. *@
+@implements IDisposable
+
+@if (_survey is { } seen)
+{
+    <section class="survey @(_flipped ? "flipped" : "")">
+        <button type="button" class="survey-head" @onclick="() => _flipped = !_flipped"
+                title="@Tr("Jak bot dworski ocenia położenie tego koloru. To szacunki.",
+                    "How the court bot reads the position of this color. Estimates.")">
+            <h2 class="keep">@Tr("Rozeznanie", "Survey")</h2>
+        </button>
+        <div class="survey-body">
+            <p class="survey-of" style="--player:@Art.Fill(Color)">@Game.Called(Color)</p>
+
+            <h3>@Tr("Tempo", "Tempo")</h3>
+            <ul>
+                <li>@Tr("Tury do końca", "Turns left") <b>@seen.Tempo.TurnsLeft</b></li>
+                <li>
+                    @Tr("Akcje ekstra za żeton", "Extra actions for a token")
+                    <b title="@string.Join(", ", seen.Tempo.Free.Select(Named))">
+                        @(seen.Tempo.Free.Count == 0 ? "0" : $"{seen.Tempo.Affordable} / {seen.Tempo.Free.Count}")
+                    </b>
+                </li>
+                <li>
+                    @Tr("Ze szlaków co turę", "From trade routes a turn")
+                    <b title="@Tr($"Bez opłaty za targi: {seen.Tempo.FreeRoutes}",
+                        $"With no market to pay: {seen.Tempo.FreeRoutes}")">@seen.Tempo.Routes</b>
+                </li>
+            </ul>
+
+            <h3>@Tr("Zbieranie", "Collecting")</h3>
+            <ul>
+                <li class="survey-goods" title="@Tr("Najwięcej z jednej akcji zbierania, każdego osobno",
+                    "The most one collecting brings, of each")">
+                    @foreach (var (resource, most) in seen.Economy.Best)
+                    {
+                        <span title="@Labels.Of(resource)">@most <ResourceIcon Resource="resource" /></span>
+                    }
+                </li>
+                <li>@Tr("Razem z jednej akcji", "In all, one action") <b>@seen.Economy.Action</b></li>
+                <li title="@Tr("Trzy akcje, żadne miasto dwa razy; Podatki liczone jako jedna z nich",
+                    "Three actions, no city twice; taxes counted as one of them")">
+                    @Tr("Razem w turze", "In all, one turn") <b>@seen.Economy.Turn</b>
+                </li>
+            </ul>
+
+            <h3>@Tr("Do celów i cudów", "To objectives and wonders")</h3>
+            @if (seen.Aims is not { } aims)
+            {
+                <p class="hint">@Tr("Karty tego koloru są zakryte.", "The cards of this color are face down.")</p>
+            }
+            else if (aims.Count == 0)
+            {
+                <p class="hint">@Tr("Brak na ręku.", "None in hand.")</p>
+            }
+            else
+            {
+                <ul>
+                    @foreach (var aim in aims)
+                    {
+                        <li>
+                            @aim.Name
+                            <b title="@About(aim)">@(aim.Actions switch
+                            {
+                                null => "?",
+                                0 => "✔",
+                                { } takes => (aim.Battle ? "⚔ " : "") + Actions(takes),
+                            })</b>
+                        </li>
+                    }
+                </ul>
+            }
+
+            <h3>@Tr("Państwo", "Realm")</h3>
+            <ul>
+                <li>
+                    @Tr("Miasta", "Cities")
+                    <b title="@Tr($"Zadowolone: {seen.Standing.Happy}, wściekłe: {seen.Standing.Angry}",
+                        $"Happy: {seen.Standing.Happy}, angry: {seen.Standing.Angry}")">
+                        @seen.Standing.Cities (☺ @seen.Standing.Happy · ☹ @seen.Standing.Angry)
+                    </b>
+                </li>
+                <li title="@Tr("Na odkrytych polach, do trzech od miast i osadników",
+                    "On explored spaces, up to three from cities and settlers")">
+                    @Tr("Dobre miejsca na miasto", "Good places for a city") <b>@seen.Standing.Sites</b>
+                </li>
+                <li title="@Tr("Żetony nastroju i kultury: swoje / najlepszego rywala",
+                    "Mood and culture tokens: own / best rival's")">
+                    @Tr("Głos o pierwszym graczu", "Say on who starts")
+                    <b>@seen.Standing.Tokens / @seen.Standing.RivalTokens</b>
+                </li>
+            </ul>
+
+            <h3>@Tr("Zagrożenia miast", "Threats to cities")</h3>
+            <ul>
+                @foreach (var peril in seen.Perils)
+                {
+                    <li title="@Tr($"Obrona: {peril.Defenders}", $"Defence: {peril.Defenders}")">
+                        @Game.CityName(peril.City)
+                        @if (peril.Enemy is not { } enemy)
+                        {
+                            <b class="calm">@Tr("spokój", "safe")</b>
+                        }
+                        else if (enemy == PlayerColor.Barbarians)
+                        {
+                            <b>@Labels.Of(enemy) (@peril.Army): @Fields(peril.Actions)</b>
+                        }
+                        else
+                        {
+                            <b class="@(peril.Actions <= GameState.ActionsPerTurn ? "near" : "")">
+                                @Labels.Of(enemy) (@peril.Army): @Actions(peril.Actions)
+                            </b>
+                        }
+                    </li>
+                }
+            </ul>
+
+            @if (seen.Removals.Count > 0)
+            {
+                <h3>@Tr("Armie w pobliżu", "Armies nearby")</h3>
+                <ul>
+                    @foreach (var removal in seen.Removals)
+                    {
+                        <li title="@Tr("Ile akcji, żeby pobić ją jedną jednostką więcej",
+                            "The actions to beat it with one unit more")">
+                            @Labels.Of(removal.Enemy) (@removal.Army) @Near(removal.Field)
+                            <b>@(removal.Actions is { } takes ? Actions(takes) : Tr("nie da się", "no way"))</b>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (seen.Conquest is { } target)
+            {
+                <h3>@Tr("Najlepszy podbój", "Best conquest")</h3>
+                <ul>
+                    <li>@Game.CityName(target.City) (@Labels.Of(target.Owner)) <b>@Actions(target.Actions)</b></li>
+                    @if (target.Recruits > 0)
+                    {
+                        <li>@Tr("Do zwerbowania", "To recruit") <b>@target.Recruits</b></li>
+                    }
+                    <li>@Tr("Szansa", "Chance") <b>@target.Win.ToString("P0")</b></li>
+                    <li title="@Tr("Wartość jednostek, które pewnie padną, w surowcach",
+                        "What the units likely to fall are worth, in goods")">
+                        @Tr("Straty / złoto", "Loss / gold")
+                        <b>@target.Loss.ToString("0.#") / @target.Gold</b>
+                    </li>
+                    <li>@Tr("Punkty z miasta", "Points from the city") <b>@target.Points</b></li>
+                </ul>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+
+    [Parameter] public PlayerColor Color { get; set; }
+
+    private GameState? _watched;
+    private (PlayerColor Color, bool Cards)? _read;
+    private CourtBrain.Survey? _survey;
+
+    // folded or unfolded against what the width gives: unfolded in a wide panel, folded in the narrow one
+    private bool _flipped;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_watched, Game))
+        {
+            Unwatch();
+            _watched = Game;
+            Game.Changed += Stale;
+            _read = null;
+        }
+
+        // taken anew after a change of the game only: the page is drawn far more often
+        var wanted = (Color, Cards: !Game.HandHidden(Color, false));
+        if (_read != wanted)
+        {
+            _survey = CourtBrain.Read(Game, wanted.Color, wanted.Cards);
+            _read = wanted;
+        }
+    }
+
+    private void Stale() => _read = null;
+
+    private void Unwatch()
+    {
+        if (_watched is { } game)
+        {
+            game.Changed -= Stale;
+        }
+    }
+
+    public void Dispose() => Unwatch();
+
+    private static string Named(Ability ability) => Labels.Of(ability);
+
+    private static string Actions(int count) => count == 1
+        ? Tr("1 akcja", "1 action")
+        : count % 10 is >= 2 and <= 4 && count % 100 is < 12 or > 14
+            ? Tr($"{count} akcje", $"{count} actions")
+            : Tr($"{count} akcji", $"{count} actions");
+
+    private static string Fields(int count) => count == 1
+        ? Tr("1 pole", "1 space")
+        : count % 10 is >= 2 and <= 4 && count % 100 is < 12 or > 14
+            ? Tr($"{count} pola", $"{count} spaces")
+            : Tr($"{count} pól", $"{count} spaces");
+
+    // where a field lies, told by the city of the color nearest to it
+    private string Near(HexCoord field)
+    {
+        var city = _survey!.Perils.OrderBy(peril => peril.City.Apart(field)).Select(peril => peril.City)
+            .Cast<HexCoord?>().FirstOrDefault();
+        return city is { } near ? Tr($"przy: {Game.CityName(near)}", $"by {Game.CityName(near)}") : "";
+    }
+
+    private static string About(CourtBrain.Aim aim) => aim.Actions switch
+    {
+        null => Tr("Nie da się tego policzyć albo zależy od innych", "Cannot be told, or hangs on others"),
+        0 => Tr("Spełnione", "Met"),
+        _ => aim.Battle
+            ? Tr("Tyle, żeby móc stoczyć bitwę – trzeba ją jeszcze wygrać", "Enough to fight – the battle is still to be won")
+            : Tr("Brakujące budowy, werbunki, ruchy i rozwinięcia oraz zbieranie na nie",
+                "Missing buildings, recruits, moves and advances, and the collecting for them"),
+    };
+}

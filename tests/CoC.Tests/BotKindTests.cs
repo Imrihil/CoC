@@ -63,6 +63,7 @@ public sealed class BotKindTests
     // only the first number says which bot: the play of one changes, and one may be taken out
     [Theory]
     [InlineData("5.7.2", BotKind.Thinking)]
+    [InlineData("6.1.0", BotKind.Court)]
     [InlineData("1.4.0", BotKind.Quick)]
     [InlineData("4.0.0", BotKind.Quick)]
     [InlineData("Master", BotKind.Quick)]
@@ -111,6 +112,7 @@ public sealed class BotKindTests
     [Theory]
     [InlineData(BotKind.Quick)]
     [InlineData(BotKind.Thinking)]
+    [InlineData(BotKind.Court)]
     public void A_bot_of_each_kind_moves_and_says_what_its_moves_are_worth(BotKind kind)
     {
         var game = Start(kind);
@@ -126,6 +128,7 @@ public sealed class BotKindTests
     // a host with a single thread thinks in pieces between other work, and must come to the same move
     [Theory]
     [InlineData(BotKind.Thinking)]
+    [InlineData(BotKind.Court)]
     public void A_plan_thought_out_in_pieces_is_the_one_thought_out_at_once(BotKind kind)
     {
         var game = Start(kind);

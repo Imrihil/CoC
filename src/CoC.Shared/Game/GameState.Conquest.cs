@@ -289,7 +289,7 @@ public sealed partial class GameState
 
     // what taking a city brings: a piece of gold for its size, one more for a happy one, and one alone from the
     // barbarians or an angry city
-    private static int CityGold(PlayerColor owner, Hex hex) =>
+    internal static int CityGold(PlayerColor owner, Hex hex) =>
         owner == PlayerColor.Barbarians || hex.Mood == Mood.Angry ? 1 : hex.CitySize + (hex.Mood == Mood.Happy ? 1 : 0);
 
     // the city goes over to who took it, and gold with it

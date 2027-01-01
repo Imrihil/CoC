@@ -16,6 +16,7 @@ to partie dwuosobowe, a „+5 PZ” to średnia różnica punktów na partię.
 | 3 | planujący | planuje całą turę na wycenach 2 | ok. +4 PZ wobec 1 | usunięta |
 | 4 | strategiczny | jak 3, z celem na koniec tury i zasadami gracza | ok. +5 PZ wobec 1 | usunięta |
 | 5 | mistrzowski, dziś **myślący** | planuje turę, oceniając stoły na kopii gry | ok. +6 PZ wobec 1 już w wersji 5.0 | została |
+| 6 | **dworski** | na razie jak 5, do tego statystyki położenia | nie mierzona (gra jak 5.2) | w budowie |
 
 ## Generacje
 
@@ -74,6 +75,24 @@ podniesienia wartości wszystkich rozwinięć (+1,0 i +0,8 PZ, za mało, by to u
 **Został**, bo jest najsilniejszy i ma osobny kod, na którym da się budować dalej. Nazwę „mistrzowski” stracił, bo do
 oczekiwanej gry wciąż mu daleko.
 
+### 6. Dworski (`CourtBrain`, od 01.01) – w budowie
+
+Pomysł: ze stanu stołu policzyć kilka statystyk, dać ministrom (generał, ekonomista, planista, badacz) wyznaczać cele
+z priorytetami, a królowi wybierać między nimi. Zaczął jako kopia myślącego, bez wspólnego kodu; myślący zostaje
+punktem odniesienia, a jeśli dworski okaże się lepszy, zastąpi go.
+
+| Wersja | Co się zmieniło | Wynik |
+|---|---|---|
+| 6.0 | liczy i pokazuje rozeznanie: tempo, gospodarkę, drogę do celów i cudów, zagrożenia, podbój; ruchy jak 5.2 | nie mierzona |
+
+Kolejne kroki:
+
+1. Zagrożenia i „akcje do celu” jako składniki oceny stołu – i pomiar wobec myślącego.
+2. Ministrowie zgłaszają **cele** (wartość, koszt w akcjach i surowcach, termin), nie ruchy; król wybiera zestaw na
+   2–3 tury, licząc wspólne kroki raz; ruchy wybiera dalej przeszukiwanie tury, z premią za postęp ku celom.
+3. Minister od miast (osadnicy, nastrój, odkrywanie), budżet w ocenionych stołach zamiast sekund, cele pamiętane między
+   ruchami także po przeładowaniu, garnizon według zagrożenia.
+
 ## Dlaczego usunięto generacje 2–4
 
 Grały bardzo podobnie: 3 i 4 stały na wycenach 2, a 2 na wycenach 1. Żadna nie miała niczego, czego nie daje 1
@@ -89,7 +108,7 @@ powtórzono.
 
 ## Pomysły na rozwój
 
-Dotyczą bota myślącego, mniej więcej w kolejności spodziewanego zysku:
+Dotyczą bota myślącego (i dworskiego, który z niego wyrasta), mniej więcej w kolejności spodziewanego zysku:
 
 1. **Plan na kilka tur.** Cud (17 surowców), cel „Rządy” (sześć rozwinięć), dalekie miejsce na miasto czy Barbarzyńcy o
    kilka pól nie mieszczą się w jednej turze. Proste plany na dwie tury pomogły tylko przy cudzie.

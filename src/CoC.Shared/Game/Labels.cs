@@ -233,6 +233,7 @@ public static class Labels
     public static string Of(BotKind kind) => kind switch
     {
         BotKind.Thinking => Tr("myślący", "thinking"),
+        BotKind.Court => Tr("dworski", "court"),
         _ => Tr("szybki", "quick"),
     };
 

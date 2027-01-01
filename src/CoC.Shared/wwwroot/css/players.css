@@ -738,3 +738,114 @@
 .waiting-other {
     margin: 4px 0;
 }
+
+/* what the court bot makes of a color: a list of figures above the history, folded by its heading */
+.survey-head {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.survey-head h2 {
+    margin: 0;
+}
+
+.survey-head h2::before {
+    content: "▾ ";
+}
+
+.survey.flipped .survey-head h2::before {
+    content: "▸ ";
+}
+
+.survey.flipped .survey-body {
+    display: none;
+}
+
+.survey-body {
+    /* the history stays within reach below, and the bar says there is more of the survey */
+    max-height: 55vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #5a6270 transparent;
+    font-size: .85rem;
+}
+
+.survey-of {
+    margin: 4px 0 0;
+    padding-left: 6px;
+    border-left: 4px solid var(--player);
+}
+
+.survey h3 {
+    margin: 8px 0 2px;
+    font-size: .75rem;
+    text-transform: uppercase;
+    color: #9aa3b2;
+}
+
+.survey ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.survey li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 8px;
+    padding: 1px 0;
+}
+
+.survey li b {
+    margin-left: auto;
+    text-align: right;
+}
+
+.survey li b.near {
+    color: #ff9b8a;
+}
+
+.survey li b.calm {
+    color: #8fd19e;
+}
+
+.survey-goods span {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+/* the narrow panel is a low strip shared with the history: folded until asked for, and scrolled with the panel */
+@container (max-width: 150px) {
+    .survey .survey-body {
+        display: none;
+        max-height: none;
+        font-size: .72rem;
+    }
+
+    .survey.flipped .survey-body {
+        display: block;
+    }
+
+    .survey-head h2.keep {
+        font-size: .68rem;
+        letter-spacing: 0;
+        text-align: left;
+    }
+
+    .survey .survey-head h2::before {
+        content: "▸";
+    }
+
+    .survey.flipped .survey-head h2::before {
+        content: "▾";
+    }
+}

@@ -1104,7 +1104,9 @@ karty nie można użyć ponownie do końca tury. Rzutu kością nie da się cofn
 W kolumnie koloru przy tworzeniu mapy można wybrać **Bot** (obok **Gracz** i **IBO**), a z listy jego rodzaj:
 
 - **szybki** – rusza się od razu: ocenia każdy ruch po tym, co daje (opisany niżej),
-- **myślący** – próbuje ruchów na kopii gry i planuje całą turę (też niżej); myśli zwykle do sekundy.
+- **myślący** – próbuje ruchów na kopii gry i planuje całą turę (też niżej); myśli zwykle do sekundy,
+- **dworski** – rusza się jak myślący, a do tego pokazuje swoje **rozeznanie** w położeniu (też niżej); początek
+  kolejnej generacji.
 
 Nie mają wspólnego kodu. W jednej partii można postawić je przeciwko sobie i porównać; rodzaj widać na kaflu koloru i
 po najechaniu na ikonę robota na liście graczy. W przeciwieństwie do
@@ -1113,9 +1115,9 @@ surowce i rękę. Wie tylko to, co wiedziałby człowiek przy stole – nie zagl
 nieodkryty teren. Kolorów botów może być dowolnie wiele, także same boty, i można je mieszać z ludźmi i IBO. Na liście
 graczy bot ma ikonę robota.
 
-Skąd się wzięły te dwa, jakie boty były wcześniej i co można w nich jeszcze zrobić, opisuje [Bots.md](Bots.md).
+Skąd się wzięły te trzy, jakie boty były wcześniej i co można w nich jeszcze zrobić, opisuje [Bots.md](Bots.md).
 
-Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.2.0` – myślący), więc nazwy można kiedyś zmienić bez
+Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.2.0` – myślący, `6.0.0` – dworski), więc nazwy można kiedyś zmienić bez
 psucia zapisów. O tym, który to bot, mówi pierwsza liczba (jego generacja); druga rośnie, gdy zmienia się jego gra.
 Bot, którego już nie ma, oddaje kolor szybkiemu.
 
@@ -1255,6 +1257,28 @@ Trzyma się też zasad gracza:
 - **Pierwszy gracz:** wskazuje siebie, a przed ostatnim Wiekiem – tak, żeby grać jako ostatni. Czasem (z Irygacją,
   Higieną i Mitami, z bezpieczną przewagą żetonów i czymś do zrobienia) gra ostatni także wcześniej, by potem wykonać
   6 akcji z rzędu.
+
+**Bot dworski** na razie rusza się tak samo jak myślący (ma własną kopię jego kodu). Różni się tym, że liczy o pozycji
+kilka rzeczy, na których mają się później opierać jego cele. Gdy przy stole jest taki bot, w prawym panelu, nad
+historią, stoi **Rozeznanie** dla koloru wybranego na dolnym panelu – także gracza, żeby dało się sprawdzić, czy liczy
+dobrze. Nagłówek je zwija; w wąskim oknie jest zwinięte od początku.
+
+- **Tempo:** tury do końca (z tą, która trwa), akcje ekstra za żeton (ile z nich opłacają posiadane żetony i ile ich
+  jest) i surowce ze szlaków co turę.
+- **Zbieranie:** najwięcej każdego surowca z jednej akcji, najwięcej w sumie z jednej akcji i z całej tury (trzy akcje,
+  żadne miasto dwa razy, Podatki jako jedna z nich).
+- **Do celów i cudów:** ile akcji brakuje – budowy, werbunki, ruchy, rozwinięcia i zbiory na nie. `✔` – spełnione,
+  `?` – nie da się policzyć, `⚔` – tyle, żeby móc stoczyć bitwę. Tylko dla kart, które wolno widzieć.
+- **Państwo:** miasta i ich nastroje, dobre miejsca na miasto (na odkrytych polach, do 3 od miast i osadników) i żetony
+  do wskazania pierwszego gracza wobec najlepszego rywala.
+- **Zagrożenia miast:** kto i za ile akcji może podejść z co najmniej równą siłą (Barbarzyńcy: z ilu pól).
+- **Armie w pobliżu:** cudze wojska poza miastami, do 2 pól od jego miast, i ile akcji trzeba, żeby pobić je jedną
+  jednostką więcej.
+- **Najlepszy podbój:** cudze miasto dające najwięcej punktów (z uwzględnieniem szansy) na akcję: akcje, werbunek,
+  szansa, straty i złoto, punkty.
+
+To szacunki, raczej **zaniżone**: wojsko idzie tylko po lądzie, o pole na ruch (bez statków, dróg i terenu, który
+zatrzymuje marsz), nieodkryte pola uchodzą za ląd, a te same surowce mogą być policzone dwa razy.
 
 ## Zapis gry
 
