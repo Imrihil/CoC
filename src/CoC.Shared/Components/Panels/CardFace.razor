@@ -1,0 +1,268 @@
+@* What a card says, each of its two parts under its own name. From the hand a part that can be played is a button
+   as large as its text. *@
+<div class="card-face @(Card.Bottom is null ? null : "two-part") @Look">
+    @if (Card.Icon is { } icon)
+    {
+        <p class="card-note">@Tr("Ikona:", "Icon:") @Signs(Labels.Of(icon))</p>
+    }
+    <div class="card-half upper">
+        @if (OnTurn is { } turn)
+        {
+            <button type="button" class="card-part" data-play disabled="@(turn.Why is not null)"
+                    title="@Hint(turn.Why ?? turn.Label ?? Tr("Zagraj", "Play"))" @onclick="turn.Play">
+                @Upper
+            </button>
+        }
+        else
+        {
+            <div class="card-text">@Upper</div>
+        }
+    </div>
+    @if (Card.Bottom is { } bottom)
+    {
+        <div class="card-split">
+            @if (Card.Kind == CardKind.Objective)
+            {
+                @* between the two objectives, as on the printed card: the shield with the points either is worth *@
+                <svg class="shield" viewBox="0 0 20 22" width="22" height="24" role="img"
+                     aria-label="@Tr($"albo – cel daje {GameState.ObjectivePoints} punkty",
+                         $"or – an objective is worth {GameState.ObjectivePoints} points")">
+                    <title>@Tr($"Jeden z dwóch celów: {GameState.ObjectivePoints} punkty",
+                        $"One of two objectives: {GameState.ObjectivePoints} points")</title>
+                    <path d="M10 0.9 L18.6 3.8 V11 C18.6 16 14.6 19.4 10 21.2 C5.4 19.4 1.4 16 1.4 11 V3.8 Z" />
+                    <text x="10" y="14.6">@GameState.ObjectivePoints</text>
+                </svg>
+            }
+            else
+            {
+                <text>@Tr("Taktyka", "Tactic")</text>
+            }
+        </div>
+        <div class="card-half lower">
+            @if (InBattle is { } fight)
+            {
+                <button type="button" class="card-part" data-play-battle disabled="@(fight.Why is not null)"
+                        title="@Hint(fight.Why ?? fight.Label ?? Tr("Zagraj", "Play"))" @onclick="fight.Play">
+                    @Lower(bottom)
+                </button>
+            }
+            else
+            {
+                <div class="card-text card-bottom">@Lower(bottom)</div>
+            }
+        </div>
+    }
+    @if (Card.Raises is { } built)
+    {
+        @* what raising it is worth, in the lower corner, where it stays in sight *@
+        <WorthShield Points="@(built == Wonder.Pyramid ? GameState.PyramidValue : GameState.WonderValue)" Width="24" />
+    }
+</div>
+
+@code {
+    /// <summary>A part of a card that can be played: what keeps it from being played now, and the playing of it.</summary>
+    public sealed record Playing(string? Why, EventCallback Play, string? Label = null);
+
+    [Parameter, EditorRequired] public Card Card { get; set; } = null!;
+
+    /// <summary>
+    /// For a wonder's card: whether whoever looks at it has the advance it asks for; null where there is nobody to say
+    /// it of.
+    /// </summary>
+    [Parameter] public bool? HasRequirement { get; set; }
+
+    /// <summary>Whether the upper part is headed by its name; not where the name already stands above.</summary>
+    [Parameter] public bool Titled { get; set; }
+
+    /// <summary>For an objective's card: what to say of its upper goal where it is met and waits to be counted.</summary>
+    [Parameter] public string? Met { get; set; }
+
+    /// <summary>The same of the lower one.</summary>
+    [Parameter] public string? MetBelow { get; set; }
+
+    /// <summary>The upper part, played on one's own turn; null where it is only read.</summary>
+    [Parameter] public Playing? OnTurn { get; set; }
+
+    /// <summary>The lower part, played in a battle; null where it is only read.</summary>
+    [Parameter] public Playing? InBattle { get; set; }
+
+    // the text as the deck marks it up; nothing is added between the pieces, as line breaks show here. On a goal the
+    // moment it is met at is bold; on a tactic the condition it opens with is in italics.
+    public static RenderFragment Words(string text, bool goal = false, bool openings = true) => builder =>
+    {
+        foreach (var piece in CardMarkup.Read(text, openings))
+        {
+            if (piece.Mark == CardMark.Plain)
+            {
+                builder.AddContent(0, piece.Text);
+            }
+            else if (piece.Mark == CardMark.Icon)
+            {
+                // with what touches it, so that no bracket or number is left on another line
+                builder.OpenElement(1, "span");
+                builder.AddAttribute(2, "class", "icon-word");
+                builder.AddContent(3, piece.Before);
+                builder.OpenComponent<TextIcon>(4);
+                builder.AddComponentParameter(5, nameof(TextIcon.Name), piece.Text);
+                builder.CloseComponent();
+                builder.AddContent(6, piece.After);
+                builder.CloseElement();
+            }
+            else
+            {
+                var bold = piece.Mark is CardMark.Keyword or CardMark.ActionKind
+                    || (goal && piece.Mark == CardMark.Condition);
+                builder.OpenElement(7, bold ? "strong" : "em");
+                if (piece.Mark == CardMark.ActionKind)
+                {
+                    builder.AddAttribute(8, "class", "card-as");
+                }
+
+                builder.AddContent(9, piece.Text);
+                builder.CloseElement();
+            }
+        }
+    };
+
+    /// <summary>A line of the panels written the way the decks are, with signs in place of words.</summary>
+    public static RenderFragment Signs(string text) => Words(GameTerms.Bold(text), openings: false);
+
+    // an event on the table is not played yet, and a card that says itself when it is an action is not told twice
+    private bool SaysAction(string top) =>
+        Card is { AsAction: true, Kind: CardKind.Action } && !top.Contains(CardPhrases.Current.ActionWords);
+
+    // the fields the text of a card stands on: a wonder's, an event's, and a great person's among the events
+    private string? Look =>
+        Card.Raises is not null ? "wonder"
+        : Card.Kind != CardKind.Event && !Card.FromEvent ? null
+        : Card.Keepable ? "event great"
+        : "event";
+
+    // "MO" for the siege engines; the word that only joins two is left out
+    private static string Initials(Advance advance) => string.Concat(
+        Labels.Of(advance).Split(' ').Where(word => word.Length > 1 && word is not ("and" or "of"))
+            .Select(word => char.ToUpper(word[0])));
+
+    private string Needed(Advance advance) => HasRequirement switch
+    {
+        true => Tr($"{Labels.Of(advance)} – wykupione", $"{Labels.Of(advance)} – owned"),
+        false => Tr($"{Labels.Of(advance)} – brakuje", $"{Labels.Of(advance)} – missing"),
+        _ => Labels.Of(advance),
+    };
+
+    // a sign beside a name, not a button: nothing of it is there to press
+    private static RenderFragment Tick(string? said) => __builder =>
+    {
+        if (said is not null)
+        {
+            <span class="goal-met" role="img" title="@said" aria-label="@said">✓</span>
+        }
+    };
+
+    // a button's own hint takes the place of the card's, so it says the number too
+    private string Hint(string what) => $"{what} · {Tr("karta", "card")} {Card.Id}";
+
+    private RenderFragment Lower(string text) => __builder =>
+    {
+        if (Card.BottomName is { } name)
+        {
+            var (users, rest) = CardMarkup.SplitUsers(text);
+            text = rest;
+            <h3>
+                @($"{name} ")
+                @Tick(MetBelow)
+                @if (users is not null)
+                {
+                    <small class="card-users">@users</small>
+                }
+            </h3>
+        }
+        <span class="card-body"><span class="card-line">@Words(text, Card.Kind == CardKind.Objective)</span></span>
+    };
+
+    private RenderFragment Upper => __builder =>
+    {
+        // what it takes to play an action card stands on its own, above what the card does
+        string? terms = null;
+        var top = Card.Top;
+        if (Card.Kind == CardKind.Action && top is not null)
+        {
+            (terms, top) = CardMarkup.SplitTerms(top);
+        }
+
+        // the line of an event that stands on a color of its own
+        string? band = null;
+        Advance? spares = null;
+        if (top is not null && (Card.Kind == CardKind.Event || Card.FromEvent))
+        {
+            (band, spares, top) = CardMarkup.SplitBand(top);
+        }
+
+        @if (Titled || Card.Raises is not null)
+        {
+            <h3>
+                @(Card.IsBlank ? Card.Title : Card.Name)
+                @Tick(Met)
+                @if (Card.Raises is { } raised)
+                {
+                    @* the advance it asks for, by its initials beside the name, so that the text gets the room *@
+                    var needed = raised.Requirement();
+                    <span class="advance-needed @(HasRequirement == true ? "owned" : "")" style="@Art.Tint(needed.Group())"
+                          title="@Needed(needed)" aria-label="@Needed(needed)">@Initials(needed)</span>
+                }
+            </h3>
+        }
+        @if (terms is not null)
+        {
+            <span class="card-line card-terms">@Words(terms)</span>
+        }
+        else if (Card.Cost is { } cost)
+        {
+            <span class="card-line card-cost card-terms">
+                @* a wonder's row of resources says by itself that it is the cost *@
+                @if (Card.Raises is null)
+                {
+                    @:@Tr("Koszt:", "Cost:")
+                }
+                @foreach (var (resource, amount) in cost.OrderBy(c => c.Key))
+                {
+                    <span title="@Labels.Of(resource)" aria-label="@($"{amount} × {Labels.Of(resource)}")">
+                        @amount <ResourceIcon Resource="resource" />
+                    </span>
+                    @* the room between them, which gives way first on a narrow card *@
+                    <i></i>
+                }
+            </span>
+        }
+
+        <span class="card-body">
+        @if (band is not null)
+        {
+            <span class="card-line card-band @(spares is null ? "keep" : null)"
+                  style="@(spares is { } advance ? Art.Tint(advance.Group()) : null)">@Words(band)</span>
+        }
+        @if (Card.Raises is { } drawn)
+        {
+            @* the wonder as the map draws it, faintly behind what it does *@
+            <svg class="card-mark wonder-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="@Art.Glyph(drawn)" /></svg>
+        }
+        else if (Card.Keepable)
+        {
+            @* the sun behind a great person, as on the printed card *@
+            <svg class="card-mark sun-mark" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="5" />
+                <path d="@Art.Rays(12, 12, 6.4, 11.8)" />
+            </svg>
+        }
+        @if (Card.Raises == Wonder.Lighthouse)
+        {
+            <span class="card-line"><em>@Signs(Tr("Musi być wzniesiona w **Mieście** z {Port}.",
+                "Must be built in a **City** with a {Port}."))</em></span>
+        }
+        @if (top is not null)
+        {
+            <span class="card-line">@Words(SaysAction(top) ? CardPhrases.Current.AsAction + top : top, Card.Kind == CardKind.Objective)</span>
+        }
+        </span>
+    };
+}

@@ -1,0 +1,495 @@
+@* Activating a city: which one, what it does and what that costs. *@
+@inherits FlowPanel
+
+@if (Flow.City is not { } active)
+{
+    <p class="hint">
+        @Signs(Flow.Task == CityTask.Collect
+            ? Tr("Wskaż na mapie miasto, które ma zbierać surowce.", "Point to the city on the map that is to collect.")
+            : Tr("Wskaż swoje miasto na mapie.", "Point to your city on the map."))
+    </p>
+}
+else
+{
+    <p class="chosen">@CityHeading(active)</p>
+    @if (Flow.ActivationProblem(active) is var activation && activation != TurnRefusal.None)
+    {
+        <p class="hint problem">@Signs(Labels.Of(activation) ?? "")</p>
+    }
+    else if (Game.TimesActivated(active) > 0)
+    {
+        <p class="hint problem">@Signs(Tr("Kolejna aktywacja w tej turze obniży nastrój.",
+            "Another activation this turn will lower the mood."))</p>
+    }
+
+    <div class="city-tasks picks tiles" role="group" aria-label="@Tr("Co robi miasto", "What the city does")">
+        @foreach (var (task, name, icon) in CityTasks)
+        {
+            // what cannot come to anything is not offered
+            var problem = Labels.Of(Flow.TaskProblem(active, task));
+            <button type="button" class="@(Flow.Task == task ? "active" : "")" aria-label="@name"
+                    title="@(problem is null ? name : $"{name} – {problem}")"
+                    aria-pressed="@(Flow.Task == task ? "true" : "false")" disabled="@(problem is not null)"
+                    data-task="@task" @onclick="() => Do(() => Flow.ChooseTask(task))">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                    <path d="@icon" fill-rule="evenodd" />
+                </svg>
+                <span class="only-full">@name</span>
+                <BotValue Game="Game" Of="move => Does(move, active, task)" Open="problem is null" />
+            </button>
+        }
+    </div>
+    @if (Flow.Task is null && activation == TurnRefusal.None)
+    {
+        <p class="hint problem">@Signs(Tr("To miasto nic teraz nie zrobi: powody są w podpowiedziach przycisków.",
+            "This city can do nothing now: the button tooltips say why."))</p>
+    }
+
+    @if (Flow.RoyalFee is { } fee)
+    {
+        <label class="option">
+            <input type="checkbox" data-royal checked="@Flow.Royal"
+                   @onchange="e => Do(() => Flow.Royal = e.Value is true)" />
+            @Tr("Przywódca, 1×: bez akcji, dodatkowo", "Leader, 1×: no action, plus") @Signs(fee.Signs)
+        </label>
+    }
+    @if (Flow.MayEnlarge)
+    {
+        <label class="option">
+            <input type="checkbox" data-enlarge checked="@Flow.Enlarge"
+                   @onchange="e => Do(() => Flow.Enlarge = e.Value is true)" />
+            @Tr("Boiska: miasto o 1 większe za", "Ballcourts: city 1 larger for") @Signs("1 {MoodToken}")
+        </label>
+    }
+    @if (Game.PolisChoices(active) is { Count: > 0 } others)
+    {
+        <div class="token-choice">
+            <span>@Tr("Polis, 1×: aktywowane zamiast niego", "City-States, 1×: activated instead")</span>
+            @foreach (var other in others)
+            {
+                <button type="button" class="@(Flow.StandIn == other ? "active" : "")" title="@CityTitle(other)"
+                        aria-pressed="@(Flow.StandIn == other ? "true" : "false")"
+                        @onclick="() => Do(() => Flow.StandIn = Flow.StandIn == other ? null : other)">
+                    @Game.CityName(other)
+                </button>
+            }
+        </div>
+    }
+
+    @switch (Flow.Task)
+    {
+        case CityTask.Collect:
+            var picked = Tr($"Wybrane: {Flow.Harvests().Count} z " +
+                $"{Game.HarvestLimit(active, Flow.How, Flow.CardInPlay)}",
+                $"Picked: {Flow.Harvests().Count} of {Game.HarvestLimit(active, Flow.How, Flow.CardInPlay)}");
+            @* a narrow panel folds the instruction away, not how much is picked *@
+            <p class="only-compact tally">@picked</p>
+            <Help>
+                <Short>@picked.</Short>
+                <ChildContent>@Signs(Tr("Dodawaj „+” – pola dobierają się same. Możesz też klikać pola na mapie albo " +
+                    "ikony zasobów u dołu; pole kliknięte ponownie zmienia zasób albo z niego rezygnuje.",
+                    "Add with “+” – the spaces are picked for you. You can also click spaces on the map or the " +
+                    "resource icons at the bottom; clicking a space again changes its resource or drops " +
+                    "it."))</ChildContent>
+            </Help>
+            @* what the fields around give, counted as a payment is *@
+            <div class="payment" role="group" aria-label="@Tr("Zbierane surowce", "Resources collected")">
+                <ul>
+                    @* the gold of metallurgy comes from no field, so it is listed while there can be any *@
+                    @foreach (var resource in Game.Gatherable(active)
+                                 .Union(Game.CanSmelt(Flow.Harvests()) ? [Resource.Gold] : []).Order())
+                    {
+                        var taken = Flow.Taking(resource);
+                        <li data-take="@resource" title="@Labels.Of(resource)">
+                            @Stepper(Picture(resource), Labels.Of(resource), taken, taken > 0, Flow.CanTake(resource),
+                                by => Gather(resource, by))
+                        </li>
+                    }
+                    @* what comes on its own stands among what is taken *@
+                    <GainTiles Bonuses="Flow.CollectBonuses()" />
+                </ul>
+            </div>
+            @* why "+" stays grey and the fields are not marked: there is nowhere to keep more of it *@
+            @foreach (var full in Game.Gatherable(active)
+                         .Where(r => Game.Limit(Player, r) is { } max && Game.Amount(Player, r) >= max))
+            {
+                var without = Game.OnlyAdvanceMissing(Player, full) is { } needed
+                    ? $" {Tr("bez Rozwinięcia", "without the advance")}: {Labels.Of(needed)}" : "";
+                <p class="hint keep" data-full="@full">
+                    @Signs(Tr($"{{{full}}}: masz {Game.Amount(Player, full)} z {Game.Limit(Player, full)}, więcej " +
+                        $"się nie zmieści{without}.", $"{{{full}}}: you have {Game.Amount(Player, full)} of " +
+                        $"{Game.Limit(Player, full)}, no more will fit{without}."))
+                </p>
+            }
+            @if (Flow.CardInPlay?.Effect == CardEffect.SeasonalHarvest)
+            {
+                <p class="asked">@Tr("Jeszcze raz:", "Once more:")</p>
+                <div class="picks tiles four" data-again>
+                    @foreach (var (field, resource) in Flow.Picks.Where(p => Game[p.Key].IsLand))
+                    {
+                        var at = field;
+                        var times = 1 + Flow.Again.Count(a => a.Field == at);
+                        var again = Tr($"Jeszcze raz: {Labels.Of(resource)}, pole {Game.Place(at)} (teraz {times})",
+                            $"Once more: {Labels.Of(resource)}, space {Game.Place(at)} (now {times})");
+                        <button type="button" data-repeat="@($"{at.Column},{at.Row}")" title="@again" aria-label="@again"
+                                @onclick="() => Do(() => Flow.Repeat(at))">
+                            <ResourceIcon Resource="resource" />
+                            <span>×@times</span>
+                        </button>
+                    }
+                </div>
+            }
+            @if (Game.CanSmelt(Flow.Harvests()))
+            {
+                // where only one of the two has room, there is nothing to choose
+                var stuck = Labels.Of(Game.CheckSmeltChoice(Flow.Harvests()));
+                <label class="option" title="@stuck">
+                    <input type="checkbox" data-smelt checked="@Flow.Smelt" disabled="@(stuck is not null)"
+                           @onchange="e => Do(() => Flow.Smelt = e.Value is true)" />
+                    @Labels.Of(Advance.Metallurgy): @Signs(Tr("1 {Ore} jako 1 {Gold}", "1 {Ore} as 1 {Gold}"))
+                </label>
+            }
+            @Confirm(Tr("Zbierz", "Collect"),
+                Game.CheckCollect(active, Flow.Harvests(), Flow.Extra is not null, Flow.How,
+                Flow.Smelt, Flow.CardInPlay), null, Flow.Collect, activation)
+            break;
+
+        case CityTask.Build:
+            // what an advance is missing for makes way for what can be had: it waits in low tiles of its own
+            var waiting = Buildings.Where(element => Game.MissingBuildingAdvance(element) is not null
+                                                     && !Game[active].CityElements.ContainsKey(element)).ToList();
+            <div class="grid tiles">
+                @foreach (var element in Buildings.Except(waiting))
+                {
+                    var refusal = Game.CheckBuild(active, element, Flow.How, Flow.CardInPlay);
+                    var raised = Game[active].CityElements.ContainsKey(element);
+                    var why = raised ? Tr("już stoi w tym mieście", "already stands in this city") : Labels.Of(refusal);
+                    var gives = Game.BuildingGives(element, Player);
+                    <button type="button" data-element="@element"
+                            class="option stacked @(Flow.Element == element ? "active" : "") @(raised ? "raised" : "")"
+                            aria-pressed="@(Flow.Element == element ? "true" : "false")"
+                            disabled="@(refusal != TurnRefusal.None)"
+                            title="@((why is null ? Labels.Of(element) : $"{Labels.Of(element)} – {why}") + $"\n{gives}")"
+                            @onclick="() => Do(() => Flow.ChooseElement(element))">
+                        <span class="costed">
+                            <PieceIcon Color="Player" Glyph="@Art.Glyph(element)" Shape="Art.Shape(element)" />
+                            @if (!raised)
+                            {
+                                <Costs Price="Game.BuildPrice(active, element, Flow.CardInPlay)" />
+                            }
+                        </span>
+                        <span class="only-full">@Labels.Of(element)</span>
+                        @if (raised)
+                        {
+                            <span class="tick" aria-hidden="true">✓</span>
+                        }
+                        <BotValue Game="Game" Open="refusal == TurnRefusal.None"
+                                  Of="move => move is BuildMove built && built.City == active && built.Element == element" />
+                    </button>
+                }
+            </div>
+            @* with something chosen to raise, the room goes to its price *@
+            @if (waiting.Count > 0 && Flow.Element is null && Flow.WonderCard is null)
+            {
+                <div class="waiting tiles" role="group"
+                     aria-label="@Tr("Budowle czekające na rozwinięcie", "Buildings waiting for an advance")">
+                    <span class="only-full">@Tr("Bez rozwinięcia:", "No advance:")</span>
+                    @foreach (var element in waiting)
+                    {
+                        var wanted = Game.MissingBuildingAdvance(element)!.Value;
+                        var told = $"{Labels.Of(element)} – {Tr("wymaga rozwinięcia", "requires the advance")}: "
+                                   + $"{Labels.Of(wanted)}\n{Game.BuildingGives(element, Player)}";
+                        <span class="piece-waiting" data-waiting="@element" role="img" style="@Art.Tint(wanted.Group())"
+                              title="@told" aria-label="@told">
+                            <PieceIcon Color="Player" Glyph="@Art.Glyph(element)" Shape="Art.Shape(element)" />
+                        </span>
+                    }
+                </div>
+            }
+            @if (Flow.Element is { } building)
+            {
+                @if (building == CityElement.Temple)
+                {
+                    @TokenChoice(Tr("Świątynia daje", "The temple gives"), Flow.TempleToken,
+                        token => Flow.TempleToken = token)
+                }
+                if (building == CityElement.Port && Flow.PortChoice is { } sea)
+                {
+                    <PortSidePicker Game="Game" City="active" Chosen="sea"
+                                    OnPick="picked => Do(() => Flow.ChooseSea(picked))" />
+                }
+                var price = Game.BuildPrice(active, building, Flow.CardInPlay);
+                <PaymentPicker Flow="Flow" Price="price" OnChanged="OnChanged" />
+                @Gains(Game.BuildBonuses(active, building), price)
+                @Confirm(Tr("Wznieś", "Build"), Game.CheckBuild(active, building, Flow.How, Flow.CardInPlay), price,
+                    Flow.Build)
+            }
+            @if (Flow.CardInPlay is null)
+            {
+                @Wonders(active)
+            }
+            break;
+
+        case CityTask.Recruit:
+            @Recruiting(active)
+            break;
+    }
+}
+
+@code {
+    private static readonly (CityTask Task, Bilingual Name, string Icon)[] CityTasks =
+    [
+        (CityTask.Collect, Both("Zbierz Surowce", "Collect Resources"), Art.BoxIcon),
+        (CityTask.Build, Both("Wznieś Budynek", "Build a Building"), Art.Glyph(CityElement.Settlement)),
+        (CityTask.Recruit, Both("Zwerbuj Jednostki", "Recruit Units"), Art.Glyph(UnitType.Infantry)),
+    ];
+
+    private static readonly CityElement[] Buildings =
+    [
+        CityElement.Port, CityElement.Academy, CityElement.Fortress, CityElement.Temple, CityElement.Market,
+        CityElement.Obelisk, CityElement.Observatory,
+    ];
+
+    // whether the move of a bot has the city do that
+    private static bool Does(BotMove move, HexCoord city, CityTask task) => task switch
+    {
+        CityTask.Collect => move is CollectMove collect && collect.City == city,
+        CityTask.Build => (move is BuildMove build && build.City == city)
+                          || (move is WonderMove wonder && wonder.City == city),
+        _ => move is RecruitMove recruit && recruit.City == city,
+    };
+
+    // what one more of the kind is charged: the first one may go for a mood token
+    private Price NextPrice(HexCoord city, UnitType type) =>
+        Flow.Units.GetValueOrDefault(type) > 0
+            ? Game.UnitPrice(city, type)
+            : Game.RecruitPrice(city, One(type, mood: false));
+
+    // a single unit of the type, paid one way or the other
+    private static RecruitOrder One(UnitType type, bool mood) =>
+        new(new Dictionary<UnitType, int> { [type] = 1 },
+            SettlerForMood: mood && type == UnitType.Settler,
+            InfantryForMood: mood && type == UnitType.Infantry,
+            ShipForMood: mood && type == UnitType.Ship);
+
+    // the two ways one of the units ordered can be paid for
+    private RenderFragment PaidAs(HexCoord city, RecruitOrder order, UnitType type) => __builder =>
+    {
+        <p class="asked">@Signs(Tr($"Za 1 {{{type}}} płacisz:", $"For 1 {{{type}}} you pay:"))</p>
+        <div class="picks tiles two paid-as" role="group"
+             aria-label="@Tr("Czym zapłacić", "How to pay"): @Labels.Of(type)" data-paid-as="@type">
+            @foreach (var mood in new[] { false, true })
+            {
+                var price = Game.RecruitPrice(city, One(type, mood));
+                var chosen = ActionFlow.ForMood(order, type) == mood;
+                <button type="button" class="@(chosen ? "active" : "")" aria-pressed="@(chosen ? "true" : "false")"
+                        disabled="@(!chosen && !Flow.CanPayWith(type, mood))" title="@price.ToString()"
+                        aria-label="@price.ToString()" @onclick="() => Do(() => Flow.PayWith(type, mood))">
+                    @foreach (var (resource, count) in price.Asked)
+                    {
+                        <span class="priced">
+                            <ResourceIcon Resource="resource" />
+                            <span class="amount spent">−@count</span>
+                        </span>
+                    }
+                </button>
+            }
+        </div>
+    };
+
+    private static bool Recruitable(TurnRefusal refusal) =>
+        refusal is TurnRefusal.None or TurnRefusal.PickPiece or TurnRefusal.PickLeader;
+
+    private static RenderFragment Costed(RenderFragment icon, Price price) => __builder =>
+    {
+        @icon
+        <Costs Price="price" />
+    };
+
+    // the field for it is picked, or let go, by the flow
+    private void Gather(Resource resource, int by)
+    {
+        if (by > 0)
+        {
+            Flow.Take(resource);
+        }
+        else
+        {
+            Flow.Give(resource);
+        }
+    }
+
+    // the wonders of the cards in hand, raised like a building
+    private RenderFragment Wonders(HexCoord city) => __builder =>
+    {
+        var cards = Game.WonderCards();
+        if (cards.Count == 0)
+        {
+            <p class="hint">@Signs(Tr("Cud wznosi się z karty – dostajesz ją za Inżynierię i Pomniki.",
+                "A wonder is built from a card – Engineering and Monuments give you one."))</p>
+            return;
+        }
+
+        <div class="wonder-options tiles" role="group" aria-label="@Tr("Cuda z ręki", "Wonders in hand")">
+            @foreach (var card in cards)
+            {
+                var wonder = card.Raises!.Value;
+                var refusal = Game.CheckWonder(city, card, Flow.How);
+                var lacking = Game.MissingForWonder(wonder);
+                var why = lacking is { } wanted
+                    ? $"{Tr("wymaga rozwinięcia", "requires the advance")}: {Labels.Of(wanted)}"
+                    : Labels.Of(refusal);
+                var chosen = Flow.WonderCard?.Id == card.Id;
+                <button type="button" data-wonder="@wonder"
+                        class="option @(chosen ? "active" : "") @(lacking is null ? "" : "locked")"
+                        style="@(lacking is { } locked ? Art.Tint(locked.Group()) : null)"
+                        aria-pressed="@(chosen ? "true" : "false")"
+                        disabled="@(refusal != TurnRefusal.None)"
+                        title="@(why is null ? $"{Tr("Cud", "Wonder")}: {card.Name}"
+                        : $"{Tr("Cud", "Wonder")}: {card.Name} – {why}")"
+                        @onclick="() => Do(() => Flow.ChooseWonder(card))">
+                    <span class="costed">
+                        <PieceIcon Color="Player" Glyph="@Art.Glyph(wonder)" Shape="PieceBadge.BadgeShape.Wonder" />
+                        <Costs Price="Game.WonderPrice(city, card)" />
+                    </span>
+                    <span class="only-full">@card.Name</span>
+                    <BotValue Game="Game" Open="refusal == TurnRefusal.None"
+                              Of="move => move is WonderMove raise && raise.City == city && raise.Card.Id == card.Id" />
+                </button>
+            }
+        </div>
+        @if (Flow.WonderCard is { } raising)
+        {
+            var price = Game.WonderPrice(city, raising);
+            <PaymentPicker Flow="Flow" Price="price" OnChanged="OnChanged" />
+            @Gains(Game.WonderBonuses(city, raising.Raises!.Value), price)
+            @Confirm(Tr("Wznieś cud", "Build wonder"),
+                Game.CheckWonder(city, raising, Flow.How), price, Flow.BuildWonder)
+        }
+    };
+
+    private RenderFragment Recruiting(HexCoord city) => __builder =>
+    {
+        var order = Flow.Order();
+        @if (Game.Uses(Player, Advance.Draft) && Game.Has(Player, CivPower.Shogunate))
+        {
+            var drafted = Game.CheckRecruit(city, order with { Card = true, InfantryForMood = false }, Flow.How);
+            var free = GameState.StillRecruitable(drafted);
+            <label class="option" title="@(free ? null : Labels.Of(drafted))">
+                <input type="checkbox" data-card checked="@Flow.Card"
+                       disabled="@(!Flow.Card && !free)"
+                       @onchange="e => Do(() => Flow.Card = e.Value is true)" />
+                @Tr("Szogunat, 1×: karta akcji zamiast jednostki, za",
+                    "Shogunate, 1×: an action card instead of a unit, for") @Signs("{MoodToken}")
+            </label>
+        }
+        <p class="hint keep">@Signs($"{Tr("Limit jednostek", "Unit limit")}: {Game.Capacity(city, Flow.How)}.")</p>
+        // what cannot be had, neither alone nor with what is ordered, makes way for what can: it waits in low tiles
+        // of its own. The test by itself keeps a tile in its place once the order fills the city.
+        var barred = Enum.GetValues<UnitType>()
+            .Where(type => Flow.Units.GetValueOrDefault(type) == 0
+                           && !Recruitable(Game.CheckRecruit(city, Flow.OrderOfOne(type), Flow.How))
+                           && !Recruitable(Game.CheckRecruit(city, Flow.OrderWithOneMore(type), Flow.How)))
+            .ToList();
+        <ul class="unit-tiles tiles">
+            @foreach (var type in Enum.GetValues<UnitType>().Except(barred))
+            {
+                var count = Flow.Units.GetValueOrDefault(type);
+                // whether one more could be had
+                var refusal = Game.CheckRecruit(city, Flow.OrderWithOneMore(type), Flow.How);
+                var why = GameState.StillRecruitable(refusal) ? "" : $" – {Labels.Of(refusal)}";
+                var next = NextPrice(city, type);
+                <li data-unit="@type" class="@(count > 0 ? "active" : "")" title="@($"{Labels.Of(type)}: {next}{why}")">
+                    @Stepper(Costed(PieceIcon.Of(Player, type), next), Labels.Of(type), count, count > 0,
+                        GameState.StillRecruitable(refusal), by => Flow.Count(type, by))
+                    <span class="only-full">@Labels.Of(type)</span>
+                </li>
+            }
+        </ul>
+        @if (barred.Count > 0 && order.Units.Count == 0 && !order.Card)
+        {
+            <div class="waiting tiles" role="group" aria-label="@Tr("Jednostki niedostępne", "Unavailable units")">
+                <span class="only-full">@Tr("Niedostępne:", "Unavailable:")</span>
+                @foreach (var type in barred)
+                {
+                    var lacking = Game.MissingRecruitAdvance(city, type);
+                    var why = lacking is { } wanted
+                        ? $"{Tr("wymaga rozwinięcia", "requires the advance")}: {Labels.Of(wanted)}"
+                        : Labels.Of(Game.CheckRecruit(city, Flow.OrderOfOne(type), Flow.How));
+                    var price = NextPrice(city, type);
+                    var told = $"{Labels.Of(type)}: {price} – {why}";
+                    <span class="piece-waiting" data-waiting="@type" role="img" title="@told" aria-label="@told"
+                          style="@(lacking is { } locked ? Art.Tint(locked.Group()) : null)">
+                        <span class="costed">
+                            <PieceIcon Color="Player" Glyph="@Art.Glyph(type)" Shape="Art.Shape(type)" />
+                            <Costs Price="price" />
+                        </span>
+                    </span>
+                }
+            </div>
+        }
+        @foreach (var type in order.Units.Keys.Where(t => Game.Short(order, t) > 0).Order())
+        {
+            var lacking = Game.Short(order, type);
+            <p class="asked">@Tr($"Brak figurek ({lacking}), przenieś z:",
+                $"Not enough pieces ({lacking}), move from:")</p>
+            <div class="picks tiles figures" data-brought="@type">
+                @foreach (var (field, there) in Game.Spares(city, type))
+                {
+                    var taken = Flow.Brought.Count(b => b == (type, field));
+                    <button type="button" class="@(taken > 0 ? "active" : "")" title="@Labels.Of(type)"
+                            aria-pressed="@(taken > 0 ? "true" : "false")"
+                            @onclick="() => Do(() => Flow.Bring(type, field, there, lacking))">
+                        <PieceIcon Color="Player" Glyph="@Art.Glyph(type)" Shape="Art.Shape(type)" />
+                        <span>@Game.Place(field)@(taken > 0 ? $" ×{taken}" : "")</span>
+                    </button>
+                }
+            </div>
+        }
+        @if (order.Units.ContainsKey(UnitType.Leader) && Game.PicksLeader(Player))
+        {
+            var leaders = Game.LeadersOf(Player);
+            <p class="asked">@Tr("Który przywódca?", "Which leader?")</p>
+            <div class="picks tiles leaders" role="group" aria-label="@Tr("Który przywódca", "Which leader")">
+                @foreach (var place in Game.LeadersLeft(Player))
+                {
+                    var card = leaders[place];
+                    var chosen = Flow.Leader == place;
+                    <button type="button" data-pick-leader="@place" class="@(chosen ? "active" : "")"
+                            aria-pressed="@(chosen ? "true" : "false")" title="@($"{card.Name}\n\n{card.Text}")"
+                            @onclick="() => Do(() => Flow.Leader = place)">@card.Name</button>
+                }
+            </div>
+        }
+        @if (order.Units.Count > 0 || order.Card)
+        {
+            var price = Game.RecruitPrice(city, order);
+            foreach (var type in order.Units.Keys.Where(Flow.TakesMood).Order())
+            {
+                @PaidAs(city, order, type)
+            }
+            <PaymentPicker Flow="Flow" Price="price" OnChanged="OnChanged" />
+            @if (Flow.MedicineBack(price) is { } back)
+            {
+                <p class="asked">@Tr("Medycyna zwraca", "Medicine returns")</p>
+                <div class="picks tiles four">
+                    @foreach (var resource in Flow.MedicineChoices(price))
+                    {
+                        <button type="button" class="@(back == resource ? "active" : "")" title="@Labels.Of(resource)"
+                                aria-label="@Labels.Of(resource)" aria-pressed="@(back == resource ? "true" : "false")"
+                                @onclick="() => Do(() => Flow.MedicineResource = resource)">
+                            <ResourceIcon Resource="resource" />
+                        </button>
+                    }
+                </div>
+            }
+            @if (Game.NationalismPays(order))
+            {
+                @TokenChoice(Tr("Nacjonalizm daje", "Nationalism gives"), Flow.NationalismToken,
+                    token => Flow.NationalismToken = token)
+            }
+            @Gains(Game.RecruitBonuses(city, order), price)
+            @Confirm(Tr("Zwerbuj", "Recruit"), Game.CheckRecruit(city, order, Flow.How), price, Flow.Recruit)
+        }
+    };
+}

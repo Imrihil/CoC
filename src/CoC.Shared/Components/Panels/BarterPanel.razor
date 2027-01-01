@@ -1,0 +1,146 @@
+@* The exchange with another player, a free action: what is given and what is asked for are set here and put before them
+   to agree to or not (BarterNotice). The cards given are picked from the hand, as an action card is for a battle. *@
+@inherits FlowPanel
+
+@{
+    var partners = Game.BarterPartners;
+}
+@if (partners.Count > 0 && Game.Stage == GameStage.Turns && Game.Barter is null)
+{
+    if (Flow.BarterDraft is not { } draft)
+    {
+        var refusal = Game.CheckBarter();
+        <div class="action-details barter">
+            <button type="button" class="wide" data-barter disabled="@(refusal != TurnRefusal.None)"
+                    title="@(Labels.Of(refusal)
+                        ?? Tr("Wymiana z innym graczem – dodatkowa akcja",
+                            "Trade with another player – a free action"))"
+                    @onclick="() => Do(() => Flow.OpenBarter(partners[0]))">
+                <ButtonLabel Text="@Tr("Wymiana", "Trade")" Icon="@Art.ExchangeIcon" />
+            </button>
+        </div>
+    }
+    else
+    {
+        var cards = Game.BarterCards(Player);
+        var problem = Game.CheckOffer(draft);
+        <div class="action-details barter" data-barter-draft>
+            <p class="asked">@Tr("Wymiana z", "Trade with")</p>
+            @* as many to a row as there are, up to three: each is then as wide as those above it *@
+            <div class="picks tiles @(partners.Count == 1 ? "one" : partners.Count == 2 ? "two" : "")">
+                @foreach (var partner in partners)
+                {
+                    <button type="button" class="seat @(partner == draft.Partner ? "active" : "")" data-partner="@partner"
+                            style="--player:@Art.Fill(partner); --ink:@Art.Ink(partner)" title="@Labels.Named(Game, partner)"
+                            aria-pressed="@(partner == draft.Partner ? "true" : "false")"
+                            @onclick="() => Do(() => Flow.OpenBarter(partner))">@Labels.Named(Game, partner)</button>
+                }
+            </div>
+
+            <p class="asked">@Tr("Dajesz", "You give")</p>
+            <div class="payment" role="group" aria-label="@Tr("Dajesz", "You give")">
+                <ul>
+                    @foreach (var good in GameState.BarterGoods.Where(g => Game.Amount(Player, g) > 0 || draft.Given(g) > 0))
+                    {
+                        var count = draft.Given(good);
+                        <li data-barter-give="@good" title="@Labels.Of(good)">
+                            @Stepper(Picture(good), Labels.Of(good), count, count > 0, Game.CanGiveMore(draft, good),
+                                by => draft.Give[good] = count + by, spent: true)
+                        </li>
+                    }
+                    @* a tile for each kind of card in the hand: "+" opens the hand to pick one, "−" sends one back *@
+                    @foreach (var kind in GameState.BarterKinds.Where(k => cards.Any(card => card.Kind == k)))
+                    {
+                        var held = cards.Where(card => card.Kind == kind).ToList();
+                        var given = held.Where(card => draft.GiveCards.Contains(card.Id)).ToList();
+                        <li data-barter-give="@kind" title="@Given(kind, given)">
+                            <CountStepper Icon="CardIcon.Of(kind, given.Count)"
+                                          Name="@Tr($"Karta: {Labels.Of(kind)}", $"Card: {Labels.Of(kind)}")"
+                                          Value="given.Count" Spent="true" CanRemove="given.Count > 0"
+                                          CanAdd="given.Count < held.Count"
+                                          AddTitle="@Tr("Wybierz kartę z ręki", "Pick a card from the hand")"
+                                          RemoveTitle="@Tr("Cofnij kartę na rękę", "Return a card to the hand")"
+                                          OnStep="by => GiveCard(kind, by)" />
+                        </li>
+                    }
+                </ul>
+            </div>
+            @if (draft.GiveCards.Count > 0)
+            {
+                <label class="check" title="@Tr("Zasady pozwalają pokazać wymieniane karty albo oddać je w ciemno",
+                    "The rules allow showing the traded cards or handing them over unseen")">
+                    <input type="checkbox" checked="@draft.Shown"
+                           @onchange="e => Do(() => Flow.ShowBarterCards(e.Value is true))" />
+                    @Tr("Pokaż, jakie to karty", "Show which cards these are")
+                </label>
+            }
+
+            <p class="asked">@Tr("Chcesz", "You want")</p>
+            <div class="payment" role="group" aria-label="@Tr("Chcesz", "You want")">
+                <ul>
+                    @foreach (var good in GameState.BarterGoods.Where(g => Game.Amount(draft.Partner, g) > 0 || draft.Asked(g) > 0))
+                    {
+                        var count = draft.Asked(good);
+                        <li data-barter-ask="@good" title="@Labels.Of(good)">
+                            @Stepper(Picture(good), Labels.Of(good), count, count > 0, Game.CanAskMore(draft, good),
+                                by => draft.Ask[good] = count + by)
+                        </li>
+                    }
+                    @{ var theirs = Game.BarterCards(draft.Partner); }
+                    @foreach (var kind in GameState.BarterKinds.Where(k => theirs.Any(card => card.Kind == k)))
+                    {
+                        var (count, most) = (draft.Asked(kind), theirs.Count(card => card.Kind == kind));
+                        <li data-barter-ask="@kind"
+                            title="@Tr($"Karta: {Labels.Of(kind)}", $"Card: {Labels.Of(kind)}")">
+                            @Stepper(CardIcon.Of(kind, count),
+                                Tr($"Karta: {Labels.Of(kind)}", $"Card: {Labels.Of(kind)}"), count, count > 0,
+                                count < most, by => draft.AskCards[kind] = count + by)
+                        </li>
+                    }
+                </ul>
+            </div>
+
+            @if (problem is not (BarterProblem.None or BarterProblem.Nothing))
+            {
+                <p class="hint problem">@Labels.Of(problem)</p>
+            }
+            <div class="barter-answers">
+                <button type="button" class="wide primary" data-offer disabled="@(problem != BarterProblem.None)"
+                        title="@Labels.Of(problem)" @onclick="() => Do(() => Flow.OfferBarter())">
+                    <ButtonLabel Text="@Tr("Złóż ofertę", "Make the offer")" Icon="@Art.CheckIcon" />
+                </button>
+                <button type="button" class="wide" data-barter-close @onclick="() => Do(Flow.CloseBarter)">
+                    <ButtonLabel Text="@Tr("Rezygnuję", "Cancel")" Icon="@Art.CloseIcon" />
+                </button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    /// <summary>A hand is wanted, to pick a card of it.</summary>
+    [Parameter] public EventCallback<PlayerColor> OnShowHand { get; set; }
+
+    // the tile says which cards are in it: the picture alone does not
+    private static string Given(CardKind kind, IReadOnlyList<Card> cards) =>
+        cards.Count == 0
+            ? Tr($"Karta: {Labels.Of(kind)}", $"Card: {Labels.Of(kind)}")
+            : Tr($"Karta: {Labels.Of(kind)} – dajesz: {string.Join(", ", cards.Select(card => card.Title))}",
+                $"Card: {Labels.Of(kind)} – you give: {string.Join(", ", cards.Select(card => card.Title))}");
+
+    private async Task GiveCard(CardKind kind, int by)
+    {
+        if (by > 0)
+        {
+            await OnShowHand.InvokeAsync(Player);
+            return;
+        }
+
+        var held = Game.BarterCards(Player).Where(card => card.Kind == kind).ToList();
+        var last = Flow.BarterDraft?.GiveCards.LastOrDefault(id => held.Any(card => card.Id == id));
+        if (held.Find(card => card.Id == last) is { } back)
+        {
+            await Do(() => Flow.PickForBarter(Player, back));
+        }
+    }
+}

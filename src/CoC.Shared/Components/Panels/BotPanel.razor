@@ -1,0 +1,189 @@
+@* The buttons of a bot's move, standing where a player ends their turn: a move by hand, beside it the moves one after
+   another with no waiting, and under them the moves made by themselves every few seconds. They show whenever the table
+   waits for a bot, in its turn and in another's. The pace belongs to the table, so it holds for every page open on the
+   game. *@
+@inherits FlowPanel
+@implements IDisposable
+@using System.Diagnostics
+
+@if (Game.BotDue is { } due)
+{
+    var play = Game.BotPlay;
+    var who = Game.Called(due);
+    <button type="button" class="@(play.Pace is null ? "primary" : "") end-turn step" data-bot-step
+            disabled="@play.Thinking" aria-label="@Tr("Kontynuuj", "Continue")" @onclick="StepByHand"
+            title="@(play.Thinking
+                ? Tr($"Bot myśli: {who}", $"The bot is thinking: {who}")
+                : Tr($"Jeden ruch bota: {who}", $"One bot move: {who}"))">
+        <ButtonLabel Text="@(play.Thinking ? Tr("Myśli…", "Thinking…") : Tr("Kontynuuj", "Continue"))"
+                     Icon="@Art.PlayIcon" />
+    </button>
+    <RunOnButton On="play.Pace == 0" OnToggle="ToggleRunOn" data-bot-run-on
+                 Title="@Tr("Ruchy bota jeden za drugim, bez czekania – aż gracz ma coś do zrobienia albo gra się skończy",
+                     "Bot moves one after another with no waiting – until a player has something to do or the game ends")" />
+    <p class="ibo-caption">@Tr("Tempo bota", "Bot pace")</p>
+    <div class="ibo-pace" role="group"
+         aria-label="@Tr("Ruchy bota same co kilka sekund", "Bot moves by itself every few seconds")">
+        @foreach (var seconds in Paces)
+        {
+            <button type="button" class="@(play.Pace == seconds ? "primary" : "")" data-bot-pace="@seconds"
+                    aria-pressed="@(play.Pace == seconds ? "true" : "false")"
+                    aria-label="@Tr($"Ruch co {seconds} s", $"A move every {seconds} s")"
+                    title="@Tr($"Następny ruch co {seconds} s", $"Next move every {seconds} s")"
+                    @onclick="() => Pace(seconds)">@(seconds)s</button>
+        }
+    </div>
+}
+
+@code {
+    private static readonly int[] Paces = [1, 3, 5, 10];
+
+    // the timer looks often and the table says whether it is time
+    private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(250);
+
+    private Timer? _timer;
+    // the pace of no seconds needs no timer: each move follows the one before
+    private readonly RunOn _runOn = new();
+
+    protected override void OnParametersSet() => Run();
+
+    private async Task StepByHand()
+    {
+        var play = Game.BotPlay;
+        play.Pace = null;
+        Run();
+        if (await ThoughtOut(play))
+        {
+            await Do(() => play.Step());
+        }
+    }
+
+    // A browser runs the app on the one thread of the page, so there the bot thinks in short steps, with the page let in
+    // between them. False when the table is no longer the one the move was asked for.
+    private async Task<bool> ThoughtOut(BotPlay play)
+    {
+        if (!OperatingSystem.IsBrowser())
+        {
+            return true;
+        }
+
+        var slice = Stopwatch.StartNew();
+        var thinking = play.Think(async () =>
+        {
+            if (slice.ElapsedMilliseconds >= 30)
+            {
+                await Task.Delay(1);
+                slice.Restart();
+            }
+        });
+        // the button says so
+        var slow = !thinking.IsCompleted;
+        if (slow)
+        {
+            StateHasChanged();
+        }
+
+        var thought = await thinking;
+        if (slow)
+        {
+            StateHasChanged();
+        }
+
+        // a game switched to in the meantime has its own bots
+        return thought && play == Game.BotPlay;
+    }
+
+    // the pace that is on, pressed again, counts its seconds anew; a bot that moves by itself is only watched, so what
+    // was being looked through is put away. The page is told, as what it shows goes by the pace too
+    private Task Pace(int? seconds)
+    {
+        Game.BotPlay.Pace = seconds;
+        Run();
+        return Do(() =>
+        {
+            if (seconds is not null && Game.Watching)
+            {
+                Flow.Reset();
+            }
+        });
+    }
+
+    private Task ToggleRunOn() => Pace(Game.BotPlay.Pace == 0 ? null : 0);
+
+    // the timer beats, or the moves run on, only while a pace is on and a bot is waited for
+    private void Run()
+    {
+        var pace = Game.BotDue is null ? null : Game.BotPlay.Pace;
+        if (pace == 0)
+        {
+            StopTimer();
+            _ = _runOn.Start(MoveOn);
+        }
+        else
+        {
+            _runOn.Stop();
+            if (pace is null)
+            {
+                StopTimer();
+            }
+            else
+            {
+                _timer ??= new Timer(_ => InvokeAsync(Tick), null, Look, Look);
+            }
+        }
+    }
+
+    private async Task<bool> MoveOn(CancellationToken stopped)
+    {
+        var play = Game.BotPlay;
+        // stopped, or given a timed pace, on another page open on the game
+        if (play.Pace != 0)
+        {
+            Run();
+            await OnChanged.InvokeAsync();
+            StateHasChanged();
+            return false;
+        }
+
+        if (!await ThoughtOut(play) || stopped.IsCancellationRequested || play.Pace != 0 || !play.Step())
+        {
+            return false;
+        }
+
+        await OnChanged.InvokeAsync();
+        StateHasChanged();
+        Run();
+        return true;
+    }
+
+    private async Task Tick()
+    {
+        if (_timer is null)
+        {
+            return;
+        }
+
+        // drawn again only when a bot has moved: four beats a second must not redraw the page
+        var play = Game.BotPlay;
+        if (play.Due && !play.Thinking && await ThoughtOut(play) && _timer is not null && play.Pace is not null
+            && play.Step())
+        {
+            await OnChanged.InvokeAsync();
+            StateHasChanged();
+        }
+
+        Run();
+    }
+
+    private void StopTimer()
+    {
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    public void Dispose()
+    {
+        StopTimer();
+        _runOn.Stop();
+    }
+}

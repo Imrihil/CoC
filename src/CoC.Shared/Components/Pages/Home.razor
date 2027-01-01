@@ -1,0 +1,685 @@
+@page "/"
+@using CoC.Online
+@using Microsoft.Extensions.DependencyInjection
+@inject GameStore Store
+@inject CardStore Cards
+@inject IJSRuntime Js
+@inject IServiceProvider Services
+@implements IDisposable
+
+@* a tab left aside tells when it is this device's move *@
+<PageTitle>@(Game.Device is not null && Game.MovesHere && Game.Stage != GameStage.Over ? "● " : "")Clash of Cultures</PageTitle>
+
+@* a drag over the map, and a stroke of uncovering with it, ends wherever the button is let go *@
+<div class="app @(Game.Phase == GamePhase.Play ? "playing" : "") @(InGame ? "ingame" : "") @SideClass @(BattleShown && !ShrunkAtEnd ? "side-battle" : "") @(InGame && !_fieldOpen ? "field-closed" : "")"
+     @onmouseup="_letGo">
+    <header class="topbar">
+        <h1>Clash of Cultures</h1>
+        <span class="open-game" title="@Tr($"Otwarta rozgrywka: {_name}", $"Open game: {_name}")">@_name</span>
+        @if (Store.SaveFailed)
+        {
+            <span class="warning" role="alert">@Tr("Nie udało się zapisać rozgrywki.",
+                "The game could not be saved.")</span>
+        }
+        @if (Store.UnreadableCopy is { } copy)
+        {
+            <span class="warning" role="alert" title="@copy">@Tr(
+                $"Nie dało się wczytać zapisu, odłożono go jako {Path.GetFileName(copy)}.",
+                $"The save could not be loaded; it was set aside as {Path.GetFileName(copy)}.")</span>
+        }
+        <div class="tools">
+            @* a narrow window shows a magnifying glass, and the slider under it once that is pressed *@
+            <div class="zoom @(_zoomOpen ? "open" : "")">
+                <button type="button" class="tool zoom-toggle" aria-label="@Tr("Powiększenie", "Zoom")"
+                        title="@Tr($"Powiększenie: {_zoom}%", $"Zoom: {_zoom}%")"
+                        aria-expanded="@(_zoomOpen ? "true" : "false")" @onclick="ToggleZoom">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Art.MagnifierIcon" /></svg>
+                </button>
+                @if (_zoomOpen)
+                {
+                    <div class="games-backdrop" @onclick="() => _zoomOpen = false"></div>
+                }
+                <label>
+                    <span class="word">@Tr("Powiększenie", "Zoom")</span>
+                    <input type="range" min="40" max="200" step="10" @bind="_zoom" @bind:event="oninput" @bind:after="KeepZoom" />
+                    <span class="percent">@_zoom%</span>
+                </label>
+            </div>
+            @{
+                var administering = _administering && Game.Phase == GamePhase.Play;
+                var mode = administering ? Tr("Gra", "Play") : Tr("Administracja", "Admin");
+            }
+            <button type="button" class="tool" data-tool="mode" aria-label="@mode"
+                    disabled="@(Game.Phase != GamePhase.Play || !Game.Runs)"
+                    title="@(Game.Phase != GamePhase.Play
+                            ? Tr("Administracja – najpierw zatwierdź mapę", "Admin – confirm the map first")
+                        : !Game.Runs ? Tr("Administracja – tylko u gospodarza gry przez Drive",
+                            "Admin – for the host of the Drive game only")
+                        : administering ? Tr("Powrót do rozgrywki", "Back to the game")
+                        : Tr("Administracja: ręczne poprawki, gdyby logika gry coś zrobiła źle",
+                            "Admin: manual fixes, in case the game logic gets something wrong"))"
+                    @onclick="() => EnterGame(_administering)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@(administering ? Art.PlayIcon : Art.WrenchIcon)" /></svg>
+                <span>@mode</span>
+            </button>
+            @* the other language of the two; the page is loaded anew, the game stays where it is *@
+            @* an action half put together would be gone with it, so it asks first *@
+            <div class="language-box">
+                <button type="button" class="tool language @(_askingLanguage ? "asking" : "")" data-tool="language"
+                        @onclick="AskLanguage" aria-label="@Tr("Zmień język na angielski", "Switch to Polish")"
+                        title="@Tr("Zmień język na angielski (English)", "Switch to Polish (polski)")">
+                    <b class="@(English ? null : "on")">PL</b><b class="@(English ? "on" : null)">EN</b>
+                </button>
+                @if (_askingLanguage)
+                {
+                    <div class="games-menu language-question">
+                        <span class="confirm">
+                            <span>@Tr("Niedokończona akcja przepadnie. Zmienić język?",
+                                "The unfinished action will be lost. Switch the language?")</span>
+                            <button type="button" class="primary" @onclick="SwitchLanguage"><ButtonLabel
+                                Text="@Tr("Tak", "Yes")" Icon="@Art.CheckIcon" /></button>
+                            <button type="button" data-no @onclick="() => _askingLanguage = false"><ButtonLabel
+                                Text="@Tr("Nie", "No")" Icon="@Art.CloseIcon" /></button>
+                        </span>
+                    </div>
+                }
+            </div>
+            @if (_online is not null)
+            {
+                <DriveMenu @ref="_drive" Online="_online" Name="@_name" Game="Game" OnSwitched="Switch"
+                           OnReceived="Received"
+                           OnToggling="() => { _zoomOpen = false; _askingLanguage = false; _games?.Close(); }" />
+            }
+            <GamesMenu @ref="_games" OnToggling="() => { _zoomOpen = false; _askingLanguage = false; _drive?.Close(); }"
+                       Name="@_name" Game="Game" OnSwitched="Switch" OnRestart="Restart" />
+        </div>
+    </header>
+
+    <aside class="sidebar">
+        @* CSS shows the one that fits the panel's current width, which the server does not know *@
+        <div class="panel-toggle">
+            <button type="button" class="to-icons"
+                    aria-label="@Tr("Zmniejsz lewy panel do ikon", "Shrink the left panel to icons")"
+                    title="@Tr("Zmniejsz lewy panel do ikon", "Shrink the left panel to icons")"
+                    @onclick="Narrow">«</button>
+            <button type="button" class="to-full" aria-label="@Tr("Rozwiń lewy panel", "Expand the left panel")"
+                    title="@Tr("Rozwiń lewy panel", "Expand the left panel")"
+                    @onclick="Widen">»</button>
+        </div>
+        @if (Game.Phase == GamePhase.MapSetup)
+        {
+            <SetupPanel Game="Game" Brush="_brush" BrushChanged="PickBrush" Start="_start" StartChanged="PickStart"
+                        OnChanged="StateHasChanged" />
+        }
+        else if (InGame)
+        {
+            <TurnPanel Flow="_flow" Table="@_name" OnChanged="Changed" OnShowHand="ShowHand" />
+        }
+        else
+        {
+            <HexPanel Game="Game" Coord="Selected" Color="Color" OnChanged="StateHasChanged" />
+        }
+    </aside>
+
+    <main class="board-area">
+        @if (InGame)
+        {
+            <TimeTrack Game="Game" Age="Game.Age" Round="Game.Round" Summary="Game.Stage != GameStage.Turns" />
+        }
+        @{
+            var reach = Reach;
+        }
+        <div class="map">
+            @if (reach is { } seen && !IboAttacking)
+            {
+                <ReachLegend Game="Game" Threat="seen.Threat" From="seen.From" />
+            }
+            <HexBoard Reach="reach?.Threat"
+                      Game="Game" Selected="@(InGame ? Looked : Selected)" Zoom="_zoom" OnPress="Press" OnDragOver="DragOver"
+                      OnDragOff="DragOff" OnRelease="Release" Arrow="DragArrow" Going="Going"
+                      ArrowColor="@(InGame ? Game.CurrentPlayer : Color)" Marks="@(InGame ? _flow.Marks() : [])"
+                      TradeRoutes="@(InGame ? _flow.TradeArrows : [])"
+                      Picks="@(InGame && Game.MovesHere ? Game.UnitPicks() : [])" />
+        </div>
+        @if (Game.Phase == GamePhase.Play)
+        {
+            @* in the game the supply changes by actions; by hand, in the administration *@
+            <SupplyBar Game="Game" Color="Color" ColorChanged="Pick" OnChanged="StateHasChanged" ReadOnly="InGame || !Game.Runs"
+                       Offer="Offer" Cost="Cost" Unfolded="Picking" Chosen="_flow.ChosenAdvance" OnPick="PickAdvance"
+                       OnToken="TokenAction" OnCollect="CollectResources" Table="@_name"
+                       Flow="@(InGame ? _flow : null)" OnCardsChanged="Changed"
+                       CardsOpen="_cardsOpen" CardsOpenChanged="OpenCards" CalledHand="_called?.Color" />
+        }
+    </main>
+
+    @* the history of the game; the administration has no column of its own, the field is all in the left panel *@
+    @if (InGame)
+    {
+        <CollapsiblePanel Class="field-panel" @bind-Open="_fieldOpen">
+            @if (Looked is { } looked)
+            {
+                <FieldContents Game="Game" Coord="looked" />
+            }
+            <HistoryPanel Game="Game" />
+        </CollapsiblePanel>
+    }
+</div>
+
+@code {
+    // each browser tab works on its own copy of the game it has open
+    private string _name = "";
+    private GameState Game = null!;
+
+    // the action being put together in the game, and what the supply bar followed it through so far
+    private ActionFlow _flow = null!;
+    private (PlayerColor, TurnAction?, bool, GameStage, SummaryStep) _at;
+
+    private Terrain _brush = Terrain.Unknown;
+
+    // while the map is drawn: the player whose starting field is being chosen, instead of painting terrain
+    private PlayerColor? _start;
+    // the player whose color tab was picked by hand; without one, the game follows the turn
+    private PlayerColor? _picked;
+    private HexCoord? _selected;
+
+    // the field looked into during the game, and whose turn it was asked for in
+    private (HexCoord Field, PlayerColor By)? _looked;
+    private bool _revealing;
+
+    // in play: the field the button went down on, until it is let go, and the one the pointer is over by now
+    private HexCoord? _dragFrom;
+    private HexCoord? _dragTo;
+    // and what on that field, if it was a piece, and which unit
+    private FieldPiece? _piece;
+    private PieceHit? _unit;
+    private CityElement? _building;
+    private int _zoom = 100;
+    private bool _zoomOpen;
+
+    // device.js keeps it for the next time the page is opened
+    private async Task KeepZoom() => await Js.InvokeVoidAsync("cocZoom.set", _zoom);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && await Js.InvokeAsync<int>("cocZoom.get") is var kept and >= 40 and <= 200)
+        {
+            _zoom = kept;
+            StateHasChanged();
+        }
+    }
+
+    private bool _askingLanguage;
+    private GamesMenu? _games;
+    private DriveMenu? _drive;
+
+    // the games shared over a Drive; only where the game runs in the browser
+    private OnlineSession? _online;
+
+    // one thing at a time hangs under the top bar
+    private void ToggleZoom()
+    {
+        _games?.Close();
+        _drive?.Close();
+        _askingLanguage = false;
+        _zoomOpen = !_zoomOpen;
+    }
+
+    private async Task AskLanguage()
+    {
+        if (!_flow.Unfinished)
+        {
+            await SwitchLanguage();
+            return;
+        }
+
+        _games?.Close();
+        _drive?.Close();
+        _zoomOpen = false;
+        _askingLanguage = !_askingLanguage;
+    }
+
+    private async Task SwitchLanguage()
+    {
+        _askingLanguage = false;
+        await Js.InvokeVoidAsync("cocLanguage.set", English ? "pl" : "en");
+    }
+
+    private bool _fieldOpen = true;
+
+    // play shows the game; the administration, for putting right by hand what the logic got wrong, is asked for
+    private bool _administering;
+
+    // null until the user chooses: then the window width decides (icons only in a narrow one)
+    private bool? _sideFull;
+
+    // the finished game opens the panel on the scores, and it shrinks only when asked to there
+    private bool _shrunkAtEnd;
+
+    private Func<MouseEventArgs, Task> _letGo = null!;
+
+    protected override void OnInitialized()
+    {
+        _letGo = Quiet.Handler<MouseEventArgs>(_ => LetGo());
+        _online = Services.GetService<OnlineSession>();
+        if (_online is not null)
+        {
+            _online.Changed += Reseat;
+        }
+
+        _name = Store.CurrentName;
+        Game = Store.Load();
+        _flow = new ActionFlow(Game);
+        Follow(Game);
+        Cards.Changed += Redraw;
+        Store.Dropped += Gone;
+        Store.Warned += Redraw;
+    }
+
+    // a card written into the files shows at once, and so does a warning of the store
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Game.Changed -= GameChanged;
+        Cards.Changed -= Redraw;
+        Store.Dropped -= Gone;
+        Store.Warned -= Redraw;
+        if (_online is not null)
+        {
+            _online.Changed -= Reseat;
+        }
+    }
+
+    private void Follow(GameState game)
+    {
+        // what a page does at a table of bots alone is only looked at
+        game.GuardsBots = true;
+        // a game two play on two devices is told what this one speaks for
+        game.Device = _online?.SeatsOf(_name, game);
+        game.Changed += GameChanged;
+    }
+
+    // a game has been shared, joined or unlinked
+    private void Reseat() => _ = InvokeAsync(() =>
+    {
+        Game.Device = _online!.SeatsOf(_name, Game);
+        if (!Game.Runs)
+        {
+            _administering = false;
+        }
+
+        StateHasChanged();
+    });
+
+    // the other side has moved: what was being put together here was put together on a table that is no more
+    private void Received()
+    {
+        _flow.Reset();
+        _picked = null;
+        _looked = null;
+        Changed();
+        StateHasChanged();
+    }
+
+    // the game has changed, here or on another page open on it
+    private void GameChanged() => _ = InvokeAsync(async () =>
+    {
+        // the change that told of itself may not be done yet
+        await Task.Yield();
+
+        if (_flow.Follow())
+        {
+            _picked = null;
+        }
+
+        StateHasChanged();
+    });
+
+    // the game shown was deleted on another page, or its file was changed: the one there is now is shown instead
+    private void Gone(string name) => _ = InvokeAsync(async () =>
+    {
+        await Task.Yield();
+        if (!string.Equals(name, _name, StringComparison.OrdinalIgnoreCase) || Store.Holds(_name, Game))
+        {
+            return;
+        }
+
+        var reread = Store.Open(_name);
+        Switch(reread is null ? (Store.CurrentName, Store.Load()) : (_name, reread));
+        StateHasChanged();
+    });
+
+    private void Switch((string Name, GameState Game) other)
+    {
+        Game.Changed -= GameChanged;
+        (_name, Game) = other;
+        Follow(Game);
+        _selected = null;
+        _looked = null;
+        _start = null;
+        _revealing = false;
+        _administering = false;
+        _picked = null;
+        _called = null;
+        _shrunkAtEnd = false;
+        _flow = new ActionFlow(Game);
+    }
+
+    private bool InGame => !_administering && Game.Phase == GamePhase.Play;
+
+    // the colors follow the game again whenever it moves on to another player, action or step
+    private void Changed()
+    {
+        // a hand asked for by a battle or an exchange is put away as soon as there is nothing left to pick from it for
+        if (_called is { } called
+            && !Game.CanFightWithCards(called.Color) && !_flow.PicksForBarter(called.Color))
+        {
+            OpenCards(false);
+        }
+
+        // a card is asked for: the hand of the current player, which it is in, is shown
+        var card = (_flow.GivingUp, Game.MustDiscard);
+        if (card != _asked && card != (null, null))
+        {
+            _cardsOpen = true;
+            _picked = null;
+        }
+
+        _asked = card;
+        var at = (Game.CurrentPlayer, _flow.Action, _flow.Borrowing, Game.Stage, Game.Step);
+        if (at != _at)
+        {
+            _at = at;
+            _picked = null;
+        }
+    }
+
+    // whether what is done on the turn is for this device to do
+    private bool Acting => InGame && Game.TurnHere;
+
+    // whenever an advance can be taken, the board in the supply bar is the current player's to pick from
+    private Func<Advance, TurnRefusal>? Offer => Acting ? _flow.AdvanceOffer(Color) : null;
+
+    // what each advance would take of whoever's turn it is, written on their board
+    private Func<Advance, int>? Cost => Acting ? _flow.AdvanceCosts(Color) : null;
+
+    // while an advance is being picked the board stays up
+    private bool Picking => Acting && _flow.PicksAdvance(Color);
+
+    private void PickAdvance(Advance advance)
+    {
+        if (Acting)
+        {
+            _flow.PickFromBoard(advance);
+            Changed();
+        }
+    }
+
+    private void TokenAction(Resource token)
+    {
+        if (Acting && _flow.ChooseByToken(Color, token))
+        {
+            Changed();
+        }
+    }
+
+    private void CollectResources(Resource resource)
+    {
+        if (Acting && _flow.CollectOne(Color, resource))
+        {
+            Changed();
+        }
+    }
+
+    private void EnterGame(bool game)
+    {
+        // the administration opens on the color the game showed
+        _picked = game ? null : Color;
+        _administering = !game;
+        // by hand, the table of bots is put right like any other
+        Game.GuardsBots = game;
+        _called = null;
+        _flow.Reset();
+    }
+
+    private void PickBrush(Terrain terrain)
+    {
+        _brush = terrain;
+        _start = null;
+    }
+
+    private void PickStart(PlayerColor color) => _start = color;
+
+    // the color picked last, unless that one is not in this game
+    private PlayerColor Color => Game.Playing(_picked ?? (InGame ? Game.CurrentPlayer : PlayerColor.Blue));
+
+    // where an IBO's attack reaches, as the map shows it
+    private (IboThreat Threat, HexCoord? From)? Reach => Game.IboReach(Looked, Color);
+
+    // in a battle the IBO has begun, the legend would only be in the way, and its words about reach are behind the times
+    private bool IboAttacking => (Game.Battle ?? Game.BattleFought) is { } battle && Game.IsIbo(battle.Attacker.Color);
+
+    private void Pick(PlayerColor color) => _picked = color;
+
+    // the cards, unfolded in the supply bar
+    private bool _cardsOpen;
+
+    // the hand a battle or an exchange asked for, and the color tab picked before it took its place
+    private (PlayerColor Color, PlayerColor? Before)? _called;
+
+    private void ShowHand(PlayerColor color)
+    {
+        _called = (color, _called is { } earlier ? earlier.Before : _picked);
+        _picked = color;
+        _cardsOpen = true;
+    }
+
+    // put away, the cards asked for leave the bar as it was
+    private void OpenCards(bool open)
+    {
+        _cardsOpen = open;
+        if (!open && _called is { } called)
+        {
+            if (_picked == called.Color)
+            {
+                _picked = called.Before;
+            }
+
+            _called = null;
+        }
+    }
+    private ((Ability, Resource?)?, CardKind?) _asked;
+
+    // the summary, a battle and an event need the wide panel while they are under way; the steps of an action fit
+    // the narrow one, so choosing an action leaves the panel as it is. While moves run on with no waiting, all of
+    // these pass too fast to be read, and the panel stays as it is
+    private bool StepsOpen =>
+        InGame && !_flow.RunningOn
+        && (Game.Stage != GameStage.Turns || Game.PendingRoll is not null || Game.IsBusy || Game.TradePending || Game.Barter is not null
+            || Game.BattleFought is not null || Cards.Event(_name) is not null);
+
+    private string SideClass => ShrunkAtEnd ? "side-icons" : StepsOpen ? "side-full" : _sideFull switch
+    {
+        true => "side-full",
+        false => "side-icons",
+        null => "",
+    };
+
+    private bool Ended => InGame && Game.Stage == GameStage.Over;
+
+    private bool ShrunkAtEnd => Ended && _shrunkAtEnd;
+
+    // a battle under way, or one just over and not yet closed
+    private bool BattleShown => InGame && !_flow.RunningOn && (Game.Battle ?? Game.BattleFought) is not null;
+
+    private void Narrow() => (_sideFull, _shrunkAtEnd) = (false, Ended);
+
+    private void Widen() => (_sideFull, _shrunkAtEnd) = (true, false);
+
+    private void Press(FieldPress press)
+    {
+        var coord = press.Coord;
+        (_piece, _unit, _building) = (press.Piece, press.Unit, press.Building);
+        if (Game.Phase == GamePhase.MapSetup)
+        {
+            if (_start is { } color)
+            {
+                Game.ToggleStartField(coord, color);
+            }
+            else
+            {
+                Game.Paint(coord, _brush);
+            }
+        }
+        else if (InGame)
+        {
+            // the fog lifts and the color changes by the actions only; the click itself counts on letting go
+            _selected = coord;
+            _dragFrom = coord;
+            _dragTo = null;
+        }
+        else
+        {
+            // Pressed on a fogged field, the drag that follows uncovers every field it passes. Started on an
+            // uncovered one it uncovers nothing, so a slip of the hand gives nothing away.
+            _revealing = Game.Reveal(coord);
+            _selected = coord;
+            _dragFrom = coord;
+            _dragTo = null;
+
+            // the color goes over to whoever is on the field
+            _picked = Game.ColorOf(coord);
+        }
+    }
+
+    // Dragged from one field and dropped on another, the second one is selected for the color of the first. A drag
+    // does not take the fog off where it ends, so a field still hidden stays unselected. In the game, letting go on
+    // the field pressed is a click for the action under way, and elsewhere a move.
+    private void Release(HexCoord coord)
+    {
+        if (_dragFrom is not { } from)
+        {
+            return;
+        }
+
+        if (InGame)
+        {
+            if (from == coord)
+            {
+                // a click that answers a question is not also one that looks into the field
+                var answers = _flow.Answers(coord, _unit);
+                var acted = _flow.Click(coord, _piece, _unit, _building);
+                // nor is one that picks a building or a unit: only that is to be marked
+                if (answers || _flow.Marks().Any(mark => mark.Field == coord && mark.OnPiece))
+                {
+                    _looked = null;
+                }
+                else
+                {
+                    // after the click: a march onto an empty field makes it the player's
+                    Look(coord, acted);
+                }
+            }
+            else
+            {
+                _flow.Drag(from, coord);
+                _looked = null;
+            }
+
+            Changed();
+        }
+
+        if (from != coord && !Game[coord].IsHidden)
+        {
+            _selected = coord;
+        }
+
+        EndDrag();
+    }
+
+    // a field with nothing of the player's on it, or one of theirs that a click does nothing with, can be looked into:
+    // what stands there is listed over the history, until it is pressed again or another one is
+    private void Look(HexCoord coord, bool acted)
+    {
+        var open = Game.IsShown(coord) && (!acted || Game.HoldsNoneOfCurrent(coord));
+        _looked = open && _looked?.Field != coord ? (coord, Game.CurrentPlayer) : null;
+        _fieldOpen |= _looked is not null;
+    }
+
+    // not past the turn it was asked for in
+    private HexCoord? Looked =>
+        InGame && _looked is { } looked && looked.By == Game.CurrentPlayer && Game.IsShown(looked.Field)
+            ? looked.Field
+            : null;
+
+    private void EndDrag()
+    {
+        _revealing = false;
+        _dragFrom = null;
+        _dragTo = null;
+    }
+
+    // the button let go anywhere: only a drag still under way, one that ended off the fields, is left to put away
+    private Task LetGo()
+    {
+        if (_dragFrom is not null || _revealing)
+        {
+            EndDrag();
+            StateHasChanged();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void DragOff() => _dragTo = null;
+
+    private (HexCoord, IReadOnlyList<PieceHit>)? Going =>
+        InGame && _flow is { Action: TurnAction.Move, Field: { } from } ? (from, _flow.Going) : null;
+
+    // shown only where letting go would do something: not while fog is being uncovered, nor over fog outside the
+    // game, where units can go under it
+    private (HexCoord From, HexCoord To)? DragArrow =>
+        !_revealing && _dragFrom is { } from && _dragTo is { } to && from != to
+        && Game.Contains(from) && Game.Contains(to) && (InGame ? _flow.CanDragFrom(from) : !Game[to].IsHidden)
+            ? (from, to)
+            : null;
+
+    private void DragOver(HexCoord coord)
+    {
+        if (Game.Phase == GamePhase.MapSetup)
+        {
+            // a starting field is chosen with a click, not painted
+            if (_start is null)
+            {
+                Game.Paint(coord, _brush);
+            }
+        }
+        else
+        {
+            _dragTo = coord;
+            if (_revealing)
+            {
+                Game.Reveal(coord);
+            }
+        }
+    }
+
+    // a field hidden again is no longer selected
+    // nor one that a game started over on another page has no more
+    private HexCoord? Selected =>
+        _selected is { } coord && Game.Contains(coord) && !Game[coord].IsHidden ? coord : null;
+
+    private void Restart()
+    {
+        Game.StartOver();
+        Game.GuardsBots = true;
+        _selected = null;
+        _looked = null;
+        _start = null;
+        _administering = false;
+        _picked = null;
+        _called = null;
+        _shrunkAtEnd = false;
+        _flow.Reset();
+    }
+}

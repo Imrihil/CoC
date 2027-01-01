@@ -1,0 +1,87 @@
+@* What the panels that act through the flow have in common. *@
+@code {
+    // on one line: it is the name that gives way, cut short, when the panel is too narrow for all of it
+    protected RenderFragment CityHeading(HexCoord city) => __builder =>
+    {
+        <span class="city-heading" title="@CityTitle(city)">
+            <span class="name">@Game.CityName(city)</span>
+            @* the dots go from a narrow panel, which leaves the name more room *@
+            <span class="only-full">·</span>
+            <span>@SizeOf(city)</span>
+            <span class="only-full">·</span>
+            <TextIcon Name="@Game[city].Mood.ToString()" />
+        </span>
+    };
+
+    protected RenderFragment Stepper(RenderFragment icon, string name, int value, bool down, bool up, Action<int> step,
+        RenderFragment? label = null, bool spent = false) => __builder =>
+    {
+        <CountStepper Icon="icon" Name="@name" Value="value" CanRemove="down" CanAdd="up" Spent="spent"
+                      OnStep="by => Do(() => step(by))" ChildContent="label" />
+    };
+
+    protected static RenderFragment Picture(Resource resource) => __builder =>
+    {
+        <ResourceIcon Resource="resource" />
+    };
+
+    protected RenderFragment TokenChoice(string caption, Resource chosen, Action<Resource> choose) => __builder =>
+    {
+        <p class="asked">@caption</p>
+        <div class="picks tiles">
+            @foreach (var token in new[] { Resource.MoodToken, Resource.CultureToken })
+            {
+                <button type="button" class="@(chosen == token ? "active" : "")" title="@Labels.Of(token)"
+                        aria-label="@Labels.Of(token)" aria-pressed="@(chosen == token ? "true" : "false")"
+                        @onclick="() => Do(() => choose(token))">
+                    <ResourceIcon Resource="token" />
+                </button>
+            }
+        </div>
+    };
+
+    // nothing is put through for a bot that is only watched
+    private void Put(Func<bool> act)
+    {
+        if (!Game.Watching)
+        {
+            act();
+        }
+    }
+
+    // what an action brings on its own, said above the button that puts it through; the price tells what room there
+    // will be once it is paid
+    protected RenderFragment Gains(IReadOnlyList<Bonus> bonuses, Price? price = null, string? caption = null) =>
+        __builder =>
+        {
+            if (bonuses.Count == 0)
+            {
+                return;
+            }
+
+            var heading = caption ?? Tr("Zyskujesz", "You gain");
+            var paid = price is null ? null : Flow.PaymentFor(price).ToDictionary(p => p.Key, p => -p.Value);
+            <div class="payment settled gains" role="group" aria-label="@heading">
+                <p class="hint">@heading:</p>
+                <ul>
+                    <GainTiles Bonuses="Game.Fitted(bonuses, paid)" />
+                </ul>
+            </div>
+        };
+
+    // the button that puts the action through, off while it cannot be done and saying why
+    // what is already said above the button is not said again under it
+    // asking: a question the button has put stands under it, so it stays lit
+    protected RenderFragment Confirm(string text, TurnRefusal refusal, Price? price, Func<bool> act,
+        TurnRefusal told = TurnRefusal.None, bool asking = false) => __builder =>
+    {
+        var paid = price is null || price.IsPaidBy(Flow.PaymentFor(price));
+        <button type="button" class="wide primary confirm-action @(asking ? "asking" : null)"
+                disabled="@(refusal != TurnRefusal.None || !paid)" title="@Labels.Of(refusal)"
+                @onclick="() => Do(() => Put(act))"><ButtonLabel Text="@text" Icon="@Art.CheckIcon" /></button>
+        @if (refusal is not (TurnRefusal.None or TurnRefusal.NothingChosen) && refusal != told)
+        {
+            <p class="hint problem">@Signs(Labels.Of(refusal) ?? "")</p>
+        }
+    };
+}

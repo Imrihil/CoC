@@ -1,0 +1,25 @@
+@* The right-hand panel: it folds away to a rail. What is in it stays alive while hidden. *@
+<aside class="@Class @(Open ? "" : "closed")">
+    <div class="panel-toggle">
+        <button type="button" aria-expanded="@(Open ? "true" : "false")" aria-label="@Label" title="@Label"
+                @onclick="() => OpenChanged.InvokeAsync(!Open)">
+            @* in a narrow window the panel sits under the left one, so it folds downwards *@
+            <span class="when-beside">@(Open ? "»" : "«")</span>
+            <span class="when-below">@(Open ? "▾" : "▴")</span>
+        </button>
+    </div>
+    <div hidden="@(!Open)">
+        @ChildContent
+    </div>
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public string Class { get; set; } = "";
+    [Parameter] public bool Open { get; set; } = true;
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string Label => Open
+        ? Tr("Zwiń prawy panel", "Collapse the right panel")
+        : Tr("Rozwiń prawy panel", "Expand the right panel");
+}

@@ -1,0 +1,100 @@
+{
+  "cards": [
+    {
+      "id": "W1",
+      "kind": "Wonder",
+      "name": "Wielka Arena",
+      "raises": "Arena",
+      "cost": { "Ore": 5, "Wood": 4, "Food": 3, "CultureToken": 5 },
+      "top": "Możesz wydawać {CultureToken} jako {MoodToken} i odwrotnie – za wyjątkiem wydawania {CultureToken}, aby **Wznieść** {Wonder}.\n*Po dowolnym rzucie na Walkę*: możesz wydać 1 {MoodToken}/{CultureToken}, aby dodać +1{CV} (raz na **Bitwę Lądową**).",
+      "en": {
+        "name": "Great Arena",
+        "top": "You may spend {CultureToken} as {MoodToken} and vice versa – except when spending {CultureToken} to **Build** a {Wonder}.\n*After any Combat Roll*: you may spend 1 {MoodToken}/{CultureToken} to add +1{CV} (once per **Land Battle**)."
+      }
+    },
+    {
+      "id": "W2",
+      "kind": "Wonder",
+      "name": "Wielkie Ogrody",
+      "raises": "Gardens",
+      "cost": { "Ore": 2, "Wood": 5, "Food": 5, "CultureToken": 5 },
+      "top": "**Miasto** z tym {Wonder} może **Zbierać** dowolne **Surowce** z **Pól Równin**.\n**Jednostki** wrogiego gracza, które poruszą się na **Pole Równiny**, nie mogą zaatakować **Miasta** z tym {Wonder} w tej samej **Turze**. („*Drogi*” nie anulują tego efektu).",
+      "en": {
+        "name": "Great Gardens",
+        "top": "The **City** with this {Wonder} may **Collect** any **Resources** from **Plain Spaces**.\nAn enemy player's **Units** that move onto a **Plain Space** cannot attack the **City** with this {Wonder} in the same **Turn**. (“*Roads*” do not cancel this effect)."
+      }
+    },
+    {
+      "id": "W3",
+      "kind": "Wonder",
+      "name": "Wielka Biblioteka",
+      "raises": "Library",
+      "cost": { "Ore": 3, "Wood": 6, "Food": 3, "CultureToken": 5 },
+      "top": "W swojej **Turze** możesz wskazać jedno **Rozwinięcie** spoza kategorii **Formy Rządów**, którego nie posiadasz, i używać jego zdolności do końca swojej **Tury**, tak jakbyś kupił je wcześniej.\nTa moc nie wpływa na **Rozwinięcia Cywilizacji** ani nie sprawia, że możesz zyskać dostęp do jednego z nich.",
+      "en": {
+        "name": "Great Library",
+        "top": "In your **Turn** you may name one **Advance** outside the **Government** groups that you do not have, and use its ability until the end of your **Turn**, as if you had bought it earlier.\nThis power does not affect **Civilization Advances**, nor does it let you gain access to one of them."
+      }
+    },
+    {
+      "id": "W4",
+      "kind": "Wonder",
+      "name": "Wielka Latarnia Morska",
+      "raises": "Lighthouse",
+      "cost": { "Ore": 4, "Wood": 5, "Food": 3, "CultureToken": 5 },
+      "top": "Aktywując **Miasto** z tym {Wonder}: umieść darmowy {Ship} ze swojej puli (jeśli jest dostępny) na dowolnym **Polu Morza**, na którym nie ma {Ship} wroga.\n*Faza Podsumowania*: zawsze decydujesz o tym, kto będzie **Pierwszym Graczem**.",
+      "en": {
+        "name": "Great Lighthouse",
+        "top": "When activating the **City** with this {Wonder}: place a free {Ship} from your supply (if available) on any **Sea Space** without an enemy {Ship}.\n*Status Phase*: you always decide who will be the **First Player**."
+      }
+    },
+    {
+      "id": "W5",
+      "kind": "Wonder",
+      "name": "Wielkie Mauzoleum",
+      "raises": "Mausoleum",
+      "cost": { "Ore": 4, "Wood": 4, "Food": 4, "CultureToken": 5 },
+      "top": "Ilekroć dobierasz **Kartę Wydarzenia** lub **Kartę Akcji**, możesz dobrać ją z wierzchu odpowiedniego stosu kart odrzuconych. Karty, które odrzucasz, muszą być teraz umieszczane na spodzie odpowiednich stosów.",
+      "en": {
+        "name": "Great Mausoleum",
+        "top": "Whenever you draw an **Event Card** or an **Action Card**, you may draw it from the top of the matching discard pile. Cards you discard must now be put at the bottom of the matching piles."
+      }
+    },
+    {
+      "id": "W6",
+      "kind": "Wonder",
+      "name": "Wielkie Piramidy",
+      "raises": "Pyramid",
+      "cost": { "Ore": 7, "Wood": 3, "Food": 2, "CultureToken": 5 },
+      "top": "Zatrzymujesz tę kartę i wszystkie {Points} z tego {Wonder}, nawet jeśli jego **Miasto** zostanie przejęte.\n*Koniec gry*: wygrywasz remisy {Points}.",
+      "en": {
+        "name": "Great Pyramids",
+        "top": "You keep this card and all {Points} from this {Wonder}, even if its **City** is captured.\n*End of the game*: you win {Points} ties."
+      }
+    },
+    {
+      "id": "W7",
+      "kind": "Wonder",
+      "name": "Wielki Posąg",
+      "raises": "Statue",
+      "cost": { "Ore": 5, "Wood": 4, "Food": 3, "CultureToken": 5 },
+      "top": "Po **Wzniesieniu** tego {Wonder}: dobierz **Kartę Celu**.\nOdrzuć **Kartę Celu** z ręki i wykonaj dodatkową **Akcję Główną** (raz na **Turę**).",
+      "en": {
+        "name": "Great Statue",
+        "top": "After **Building** this {Wonder}: draw an **Objective Card**.\nDiscard an **Objective Card** from your hand and take an extra **Main Action** (once per **Turn**)."
+      }
+    },
+    {
+      "id": "W8",
+      "kind": "Wonder",
+      "name": "Wielki Mur",
+      "raises": "Wall",
+      "cost": { "Ore": 7, "Wood": 2, "Food": 3, "CultureToken": 5 },
+      "top": "1. **Runda Walki**: wrogowie otrzymują -2{CV}, atakując twoje {Happy} **Miasta**.\nAutomatycznie pokonujesz wszystkie **Armie** {Barbarians}, które atakują twoje **Miasta**.",
+      "en": {
+        "name": "Great Wall",
+        "top": "1st **Combat Round**: enemies get -2{CV} when attacking your {Happy} **Cities**.\nYou automatically defeat all {Barbarians} **Armies** that attack your **Cities**."
+      }
+    }
+  ]
+}

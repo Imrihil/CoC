@@ -1,0 +1,262 @@
+@* The event card drawn, what its sign calls for and who keeps it; then what a card leaves to be done. *@
+@inherits FlowPanel
+
+@{ var drawn = Game.DrawnEvent; }
+@if (Game.EventDue is not null || drawn is not null)
+{
+    var due = Game.EventDue ?? Game.CurrentPlayer;
+    var undecided = drawn is null && Game.AwaitsEventChoice;
+    // what an IBO draws is seen to step by step, with nothing to press here
+    var theirs = Game.IsIbo(due);
+    <div class="notice" role="alert">
+        @if (undecided)
+        {
+            @* the choice is made before the card is seen; with the mausoleum it may then be chosen below *@
+            <span>@Signs(Tr($"{Game.Called(due)}: Wydarzenie. Zdecyduj, zanim dobierzesz kartę.",
+                $"{Game.Called(due)}: Event. Decide before you draw the card."))</span>
+            if (Game.CanDrawEvent && Game.Here(due))
+            {
+                <button type="button" data-event="draw" class="primary"
+                        @onclick="() => Do(() => Game.DrawEventCard())">
+                    @Tr("Rozpatrzę kartę", "Resolve the card")
+                </button>
+                <button type="button" data-event="sign" @onclick="() => Do(() => Game.DrawEventCard(signOnly: true))">
+                    @Tr("Tylko znak z rogu", "Corner sign only")
+                </button>
+            }
+        }
+        else if (drawn is null)
+        {
+            <span>@Signs(Tr($"{Game.Called(due)}: dobierz kartę wydarzenia i rozpatrz ją.",
+                $"{Game.Called(due)}: draw an event card and resolve it."))</span>
+            @* with the mausoleum the card is chosen below first *@
+            if (Game.CanDrawEvent && Game.Here(due))
+            {
+                <button type="button" data-event="draw" @onclick="() => Do(() => Game.DrawEventCard())">
+                    @Tr("Dobierz kartę wydarzenia", "Draw an event card")
+                </button>
+            }
+        }
+        else
+        {
+            <span>@Game.Called(due) · @Tr("wydarzenie", "event")</span>
+            @AsCard(drawn)
+            if (Game.SignOnly)
+            {
+                <span data-sign-only>
+                    @(drawn.Icon is null
+                        ? Tr("Karta nie ma znaku w rogu – nic się nie dzieje.",
+                            "The card has no sign in the corner – nothing happens.")
+                        : Tr("Liczy się tylko znak z rogu karty.", "Only the sign in the corner of the card counts."))
+                </span>
+            }
+        }
+        @* the sign of a card is carried out once *@
+        @if (Game.CanStartRaid && Game.Here(due))
+        {
+            @* what the sign of the card calls for that the table can carry out; all of it without a card *@
+            if (Game.CanRaid(EventSign.Barren))
+            {
+                <button type="button" data-raid="barren" @onclick="() => Do(() => Game.LandTurnsBarren())">
+                    @Tr("Jałowa Ziemia", "Barren Land")
+                </button>
+            }
+            if (Game.CanRaid(EventSign.Barbarians))
+            {
+                <button type="button" data-raid="arrive" @onclick="() => Do(() => Game.BarbariansArrive())">
+                    @Tr("Przybycie Barbarzyńców", "Barbarians Appear")
+                </button>
+            }
+            if (Game.CanRaid(EventSign.March))
+            {
+                <button type="button" data-raid="move" @onclick="() => Do(() => Game.BarbariansMove())">
+                    @Tr("Ruch Barbarzyńców", "Barbarians Move")
+                </button>
+            }
+            if (Game.CanRaid(EventSign.Pirates))
+            {
+                <button type="button" data-raid="pirates" @onclick="() => Do(() => Game.PiratesArrive())">
+                    @Tr("Przybycie Piratów", "Pirates Appear")
+                </button>
+            }
+        }
+        @if (drawn is not null && Game.KeepOffer(drawn) is { Count: > 0 } keepers)
+        {
+            @* whoever drew it has the first say, then it goes to the left for twice the price; a bot keeps a card or
+               lets it go by itself *@
+            @* across two devices one after another says, so that whoever drew it still has the first say *@
+            var asked = Game.Device is null ? null : Game.KeepAsked(drawn);
+            if (asked is { } other && !Game.Here(other))
+            {
+                <span data-keeper-elsewhere>@Tr($"{Game.Called(other)}: czy zatrzymać kartę?",
+                    $"{Game.Called(other)}: keep the card or not?")</span>
+            }
+            foreach (var player in keepers.Where(color => !Game.IsBot(color)
+                         && (Game.Device is null || (color == asked && Game.Here(color)))))
+            {
+                var waits = Waits(drawn);
+                <button type="button" data-keep="@player" class="in-color" style="--player:@Art.Fill(player); --ink:@Art.Ink(player)" disabled="@(!Game.CanKeep(player, drawn))"
+                        title="@(waits
+                            ?? (Game.CanKeepEvent(player) ? null
+                                : Tr("Za mało żetonów kultury", "Not enough culture tokens")))"
+                        @onclick="() => KeepCard(player, drawn)">
+                    <span>@Tr($"{Game.Called(player)} zatrzymuje",
+                        Labels.Does(Game, player, "keeps it", "keep it")) (@Game.KeepCost(player) <TextIcon
+                        Name="@nameof(Resource.CultureToken)" />)</span>
+                </button>
+                @* a word for the other device; whoever drew the card says it too by resolving, where nobody else
+                   waits *@
+                if (Game.Device is not null && (player != due || Game.KeeperElsewhere(drawn)))
+                {
+                    <button type="button" data-pass="@player" @onclick="() => Do(() => Game.PassKeeping(player, drawn.Id))">
+                        @Tr($"{Game.Called(player)} nie zatrzymuje",
+                            Labels.Does(Game, player, "passes", "pass"))
+                    </button>
+                }
+            }
+        }
+        @if (Game.IboAsk is { } ask)
+        {
+            @* an IBO keeps no card: the players are asked whether one of them does *@
+            <span>@Signs(Tr($"Kto zatrzymuje *{Game.NameOfCard(ask.Card)}* za 2 {{CultureToken}}?",
+                $"Who keeps *{Game.NameOfCard(ask.Card)}* for 2 {{CultureToken}}?"))</span>
+            foreach (var keeper in Game.IboKeepers.Where(color => !Game.IsBot(color) && Game.Here(color)))
+            {
+                <button type="button" data-ibo-keep="@keeper" class="in-color" style="--player:@Art.Fill(keeper); --ink:@Art.Ink(keeper)"
+                        @onclick="() => Do(() => Game.AnswerIboCard(keeper))">@Game.Called(keeper)</button>
+                if (!Game.Runs && !Game.HasPassed(keeper, ask.Card))
+                {
+                    <button type="button" data-pass="@keeper" @onclick="() => Do(() => Game.PassKeeping(keeper, ask.Card))">
+                        @Tr($"{Game.Called(keeper)} nie zatrzymuje", Labels.Does(Game, keeper, "passes", "pass"))
+                    </button>
+                }
+            }
+            if (Game.Runs)
+            {
+                // no player keeps it: a bot still may
+                <button type="button" data-ibo-keep="nobody" disabled="@Game.IboKeeperElsewhere"
+                        title="@(Game.IboKeeperElsewhere
+                            ? Tr("Czekasz, czy przeciwnik zatrzyma kartę", "Waiting whether the opponent keeps the card")
+                            : null)"
+                        @onclick="() => Do(() => Game.AnswerIboCard(Game.BotPlay.IboKeeper()))">
+                    @Tr("Nikt", "Nobody")
+                </button>
+            }
+        }
+        @if (drawn is not null && Game.OffersResolving(drawn))
+        {
+            var held = Game.KeeperElsewhere(drawn);
+            if (Game.Here(due))
+            {
+            <button type="button" data-event="resolve" class="primary" disabled="@(held || !Game.CanResolveEvent(drawn))"
+                    title="@(!Game.SignSeenTo(drawn) ? Tr("Najpierw znak z rogu karty", "The corner sign comes first")
+                        : held ? Tr("Czekasz, czy przeciwnik zatrzyma kartę",
+                            "Waiting whether the opponent keeps the card")
+                        : Game.CanResolveEvent(drawn) ? null
+                        : Tr("Najpierw dokończ to, co czeka", "Finish what is waiting first"))"
+                    @onclick="() => Resolve(drawn)">
+                @Tr("Rozpatrz", "Resolve")
+            </button>
+            }
+        }
+        else if (!theirs && !undecided && Game.Here(due))
+        {
+            var waits = drawn is not null && Game.KeeperElsewhere(drawn)
+                    ? Tr("Czekasz, czy przeciwnik zatrzyma kartę", "Waiting whether the opponent keeps the card")
+                : Game.CanSkipEvent(drawn) ? null
+                : drawn is null ? Tr("Najpierw dokończ to, co czeka", "Finish what is waiting first")
+                : Waits(drawn);
+            <button type="button" data-event="done" disabled="@(waits is not null)" title="@waits"
+                    @onclick="() => SeenTo(drawn)"><ButtonLabel Text="@Tr("Gotowe", "Done")"
+                    Icon="@Art.CheckIcon" /></button>
+        }
+    </div>
+}
+
+@if (Game.Chore is { } chore && !Game.IsFighting)
+{
+    <div class="notice" role="alert" data-chore="@chore.Kind">
+        <span>@Signs(Game.ChoreTitle!)</span>
+        @if (chore.Kind == ChoreKind.Peek && !Game.IsBot(chore.Player) && Game.Here(chore.Player)
+            && Game.Cards?.Deck.FirstOrDefault(c => c.Id == chore.Card) is { } seen)
+        {
+            @AsCard(seen)
+        }
+        @* a rival asked in somebody else's turn keeps the names of their cards covered until they look *@
+        @{
+            // what one device is asked, and may look at, is not the other's
+            var mine = Game.Here(chore.Player);
+            IReadOnlyList<string> choices = mine ? Game.ChoreOptions() : [];
+            var secrets = Game.ChoreSecrets();
+            var seats = Game.ChoreSeats();
+            var covered = _shown != chore;
+            var fields = Game.ChoreFields();
+            var only = Flow.NarrowedTo;
+        }
+        @if (mine && fields.Any(about => about.Count > 0))
+        {
+            <p class="hint" data-on-map>
+                @(only is null
+                    ? Tr("Możesz też wskazać pole na mapie.", "You can also pick a space on the map.")
+                    : Tr("Tylko dla wskazanego pola:", "Only for the chosen space:"))
+            </p>
+        }
+        @if (mine && covered && secrets.Contains(true))
+        {
+            <button type="button" data-reveal @onclick="() => _shown = chore">@Tr("Pokaż karty – decydujesz",
+                "Show the cards – you decide")</button>
+        }
+        @for (var i = 0; i < choices.Count; i++)
+        {
+            var at = i;
+            if ((!covered || !secrets[at]) && (only is not { } field || fields[at].Contains(field)))
+            {
+                <button type="button" data-option="@at" class="@(seats[at] is null ? null : "in-color")"
+                        style="@(seats[at] is { } seat ? $"--player:{Art.Fill(seat)}; --ink:{Art.Ink(seat)}" : null)"
+                        @onclick="() => Do(() => Flow.Answer(at))">@Signs(choices[at])</button>
+            }
+        }
+        @if (only is not null)
+        {
+            <button type="button" data-all @onclick="() => Do(Flow.Widen)">@Tr("Pokaż wszystkie", "Show all")</button>
+        }
+    </div>
+}
+
+@code {
+    // the chore whose player has asked to see their cards
+    private Chore? _shown;
+
+    // an event card in the panel, the same card as in a hand: of one size, in the colors of its deck
+    private static RenderFragment AsCard(Card card) => __builder =>
+    {
+        <div class="hand-cards lone-card">
+            <article class="card" data-kind="Event" data-drawn="@card.Id"
+                     title="@Tr($"Karta {card.Id}", $"Card {card.Id}")">
+                <p class="card-kind">@Tr("Wydarzenie", "Event")</p>
+                <CardFace Card="card" Titled />
+            </article>
+        </div>
+    };
+
+    // why the card cannot leave the table yet
+    private string? Waits(Card drawn) =>
+        !Game.SignSeenTo(drawn) ? Tr("Najpierw znak z rogu karty", "The corner sign comes first")
+        : Game.CanPutAway(drawn) ? null
+        : Tr("Najpierw dokończ to, co czeka", "Finish what is waiting first");
+
+    // the card goes to the discards; its name is in the history since it was drawn
+    // before it is carried out a bot further round the table may still keep it, the drawer having let it go
+    private Task Resolve(Card drawn) =>
+        Do(() =>
+        {
+            if (!Game.BotPlay.OffersKeeping(drawn))
+            {
+                Game.FinishEvent(drawn);
+            }
+        });
+
+    private Task SeenTo(Card? drawn) => Do(() => Game.SkipEvent(drawn));
+
+    private Task KeepCard(PlayerColor player, Card drawn) => Do(() => Game.KeepDrawnEvent(player, drawn));
+}

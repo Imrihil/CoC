@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CoC.Shared\CoC.Shared.csproj" />
+    <Using Include="CoC.Lang" Static="true" />
+  </ItemGroup>
+
+  <!-- The saved game is user data: not part of the build or of a publish. -->
+  <ItemGroup>
+    <Content Remove="saves\**" />
+  </ItemGroup>
+
+</Project>

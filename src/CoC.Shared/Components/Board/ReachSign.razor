@@ -1,0 +1,26 @@
+@* What an IBO's attack means for a field, as a sign drawn round the point (0, 0): crossed swords where it can
+   strike, a shield where it reaches and will not, a settler where the settlers will be taken off. *@
+<circle class="sign-plate" r="10" stroke="@(Kind == ThreatKind.Safe ? Held : Color)" />
+@switch (Kind)
+{
+    case ThreatKind.Attack:
+        <path class="sign-swords" transform="translate(-7 -7) scale(.58)" d="@Art.SwordIcon" />
+        <path class="sign-swords" transform="translate(7 -7) scale(-.58 .58)" d="@Art.SwordIcon" />
+        break;
+    case ThreatKind.Safe:
+        <path fill="@Held" d="M0,-6.5 L5.5,-4.5 V0.5 Q4.5,5 0,7 Q-4.5,5 -5.5,0.5 V-4.5 Z" />
+        break;
+    default:
+        <path fill="@Color" fill-rule="evenodd" transform="translate(-7 -7) scale(.58)"
+              d="@Art.Glyph(UnitType.Settler)" />
+        break;
+}
+
+@code {
+    private const string Held = "#15803d";
+
+    [Parameter, EditorRequired] public ThreatKind Kind { get; set; }
+
+    /// <summary>The IBO's color.</summary>
+    [Parameter, EditorRequired] public string Color { get; set; } = "";
+}

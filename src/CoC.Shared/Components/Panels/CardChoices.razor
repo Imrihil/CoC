@@ -1,0 +1,155 @@
+@* What a card just played from the hand is asking for: a city, a rival, or in a battle what Cyrus does with it and
+   the field to retreat to. *@
+
+@if (Game.NeedOf(Card) == CardNeed.City && OnTurn)
+{
+    <div class="card-choices" data-choose="city">
+        <span>
+            @if (Card.Effect == CardEffect.HeroicGeneral && _first is not null)
+            {
+                @Signs(Tr("Jeszcze raz za 1 {MoodToken}?", "Once more for 1 {MoodToken}?"))
+            }
+            else
+            {
+                @Signs(Card.Effect == CardEffect.HeroicGeneral
+                    ? Tr("Które miasto?", "Which city?")
+                    : Tr("W którym mieście?", "In which city?"))
+            }
+        </span>
+        @foreach (var city in Game.CardCities(Card, _first))
+        {
+            <button type="button" data-city="@($"{city.Column},{city.Row}")"
+                    @onclick="() => PickCity(city)">@Game.CityName(city)</button>
+        }
+        @if (Card.Effect == CardEffect.Explorers && Game.CanExploreNearby)
+        {
+            <button type="button" data-explore
+                    title="@Tr("Bez darmowego osadnika, samo odkrycie obszaru",
+                        "No free settler, only the region is explored")"
+                    @onclick="() => Play(() => Game.PlayExplorers(Card, null))"><ButtonLabel
+                    Text="@Tr("Tylko odkrywam", "Explore only")" Icon="@Art.CompassIcon" /></button>
+        }
+        @if (_first is { } chosen)
+        {
+            <button type="button" data-once @onclick="() => Play(() => Game.PlayInCity(Card, chosen))">
+                <ButtonLabel Text="@Tr("Rezygnuję", "Skip")" Icon="@Art.CloseIcon" />
+            </button>
+        }
+        <button type="button" data-cancel @onclick="Cancel"><ButtonLabel Text="@Tr("Anuluj", "Cancel")"
+            Icon="@Art.CloseIcon" /></button>
+    </div>
+}
+else if (Game.NeedOf(Card) == CardNeed.Player && OnTurn)
+{
+    <div class="card-choices" data-choose="player">
+        <span>@Tr("Którego gracza?", "Which player?")</span>
+        <div class="picks players">
+            @foreach (var other in Game.Targets(Card))
+            {
+                <button type="button" data-player="@other" style="--player:@Art.Fill(other); --ink:@Art.Ink(other)"
+                        title="@Game.Called(other)" @onclick="() => Play(() => Game.PlayOnPlayer(Card, other))">@Game.Called(other)</button>
+            }
+        </div>
+        <button type="button" data-cancel @onclick="Cancel"><ButtonLabel Text="@Tr("Anuluj", "Cancel")"
+            Icon="@Art.CloseIcon" /></button>
+    </div>
+}
+else if (Game.CardSide(Color) is { } cyrus && Card.Battle is not null && !_effect
+         && Game.CheckStrategist(Card, cyrus) == TurnRefusal.None)
+{
+    <div class="card-choices" data-choose="strategy">
+        <span>Cyrus:</span>
+        <button type="button" data-effect disabled="@(Game.CheckPlayInBattle(Card, cyrus) != TurnRefusal.None)"
+                title="@Labels.Of(Game.CheckPlayInBattle(Card, cyrus))"
+                @onclick="() => Effect(cyrus)">@Tr("Efekt karty", "Card effect")</button>
+        <button type="button" data-strategy @onclick="() => Play(() => Game.PlayStrategist(Card, cyrus))">
+            +@GameState.StrategyValue <TextIcon Name="@CardMarkup.CombatValue" /> @Tr("zamiast efektu",
+                "instead of the effect")
+        </button>
+        <button type="button" data-cancel @onclick="Cancel"><ButtonLabel Text="@Tr("Anuluj", "Cancel")"
+            Icon="@Art.CloseIcon" /></button>
+    </div>
+}
+else if (Card.Battle == BattleCard.TacticalRetreat && Game.CardSide(Color) is { } attacking
+         && Game.CheckPlayInBattle(Card, attacking) == TurnRefusal.None)
+{
+    var from = Game.Battle!.Field;
+    <div class="card-choices" data-choose="field">
+        <span>@Signs(Tr("Odwrót na pole:", "Retreat to space:"))</span>
+        @foreach (var to in Game.RetreatFields())
+        {
+            var way = Art.Arrow((HexSide)from.Neighbours().ToList().IndexOf(to));
+            <button type="button" data-field="@($"{to.Column},{to.Row}")" title="@Tr($"Pole {way}", $"Space {way}")"
+                    @onclick="() => Play(() => Game.PlayInBattle(Card, attacking, to))">@way</button>
+        }
+        <button type="button" data-cancel @onclick="Cancel"><ButtonLabel Text="@Tr("Anuluj", "Cancel")"
+            Icon="@Art.CloseIcon" /></button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+
+    [Parameter, EditorRequired] public Card Card { get; set; } = null!;
+
+    /// <summary>Whose hand the card is in.</summary>
+    [Parameter] public PlayerColor Color { get; set; }
+
+    /// <summary>Nothing more is asked: the card has been played, or let be.</summary>
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    // the general's first city, while it is asked whether he goes once more
+    private HexCoord? _first;
+
+    // the card's own effect was taken over Cyrus's, and only its field is left to point out
+    private bool _effect;
+
+    private bool OnTurn => Game.CheckPlayFromHand(Color, Card) == TurnRefusal.None;
+
+    // once more is asked only when it can be paid and there is a city left to improve
+    private async Task PickCity(HexCoord city)
+    {
+        if (Card.Effect != CardEffect.HeroicGeneral)
+        {
+            await Play(() => Game.PlayInCity(Card, city));
+        }
+        else if (_first is { } first)
+        {
+            await Play(() => Game.PlayInCity(Card, first, city));
+        }
+        else if (Game.CanGoAgain(Color, Card, city))
+        {
+            _first = city;
+        }
+        else
+        {
+            await Play(() => Game.PlayInCity(Card, city));
+        }
+    }
+
+    private async Task Effect(bool attacking)
+    {
+        if (Card.Battle == BattleCard.TacticalRetreat)
+        {
+            _effect = true;
+        }
+        else
+        {
+            await Play(() => Game.PlayInBattle(Card, attacking, null));
+        }
+    }
+
+    private async Task Play(Func<bool> play)
+    {
+        var played = play();
+        await OnDone.InvokeAsync();
+        if (played)
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    private Task Cancel() => OnDone.InvokeAsync();
+}

@@ -1,0 +1,325 @@
+/* board */
+
+.board {
+    display: block;
+    margin: 0 auto;
+    user-select: none;
+}
+
+.hex {
+    cursor: pointer;
+}
+
+/* a thin line between the fields; where a tile ends, a dark one along its rim */
+.hex-shape {
+    stroke: rgba(32, 36, 42, .6);
+    stroke-width: 1;
+}
+
+.tile-edge {
+    fill: none;
+    stroke: #20242a;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+}
+
+.hex:hover .hex-shape {
+    filter: brightness(1.15);
+}
+
+/* the units of a move: those going are ringed in white, those staying behind fade */
+.board .going {
+    filter: drop-shadow(0 0 2px #20242a) drop-shadow(0 0 1px #20242a);
+}
+
+.board .going .piece > :first-child {
+    stroke: #fff;
+    stroke-width: 2;
+}
+
+.board .staying {
+    opacity: .45;
+}
+
+/* a unit that a click gives up: the fallen of a battle, or what a card takes */
+.board .takable {
+    cursor: pointer;
+}
+
+.board .takable .piece > :first-child {
+    stroke: #f97316;
+    stroke-width: 2.5;
+}
+
+.board .takable:hover {
+    filter: brightness(1.35);
+}
+
+/* the building or the unit that cultural influence is aimed at, marked by itself */
+.board .aim, .board .aim-casing {
+    fill: none;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.board .aim-casing {
+    stroke: #06381f;
+    stroke-width: 5.5;
+}
+
+.board .aim {
+    stroke: #46e08a;
+    stroke-width: 3;
+}
+
+.board .aimed .piece > :first-child {
+    stroke: #46e08a;
+    stroke-width: 3.5;
+}
+
+/* the drawing of a terrain steps back when something stands on the field */
+.scene.busy {
+    opacity: .65;
+}
+
+/* faint borders, so the map under the unexplored fields reads as one sheet */
+.hex-shape.unexplored {
+    fill: rgba(90, 61, 30, .08);
+    stroke: rgba(90, 61, 30, .5);
+    stroke-width: 1.2;
+}
+
+/* shown while the map is drawn only, to have something to click */
+.hex-shape.none {
+    stroke: rgba(90, 61, 30, .3);
+    stroke-width: 1;
+    stroke-dasharray: 4 5;
+}
+
+.hex:hover .hex-shape.unexplored, .hex:hover .hex-shape.none {
+    fill: rgba(255, 255, 255, .3);
+}
+
+/* where one tile of four fields ends and the next begins */
+.seam-edge, .seam {
+    fill: none;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+
+.seam-edge {
+    stroke: #3b2a17;
+    stroke-width: 7.5;
+}
+
+.seam {
+    stroke: #f3e3ba;
+    stroke-width: 3.5;
+}
+
+/* the cities have names; the marks show what the action under way can take, and has taken */
+.city-name, .mark-label {
+    font-size: 11px;
+    font-weight: 700;
+    fill: #fff;
+    stroke: #1f2937;
+    stroke-width: 3;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    pointer-events: none;
+}
+
+.mark-label {
+    font-size: 15px;
+}
+
+.mark, .mark-resource {
+    pointer-events: none;
+}
+
+/* lets the pointer through to the sea it stands on */
+.dock {
+    pointer-events: none;
+}
+
+.dock .pier {
+    fill: #a9763f;
+    stroke: #3f2a14;
+    stroke-width: 1.5;
+}
+
+.dock circle {
+    stroke: #fff;
+    stroke-width: 1.8;
+}
+
+.mark-option {
+    fill: rgba(255, 255, 255, .16);
+    stroke: #fff;
+    stroke-width: 2.5;
+    stroke-dasharray: 7 5;
+}
+
+.mark-source {
+    fill: none;
+    stroke: #ffd166;
+    stroke-width: 4;
+}
+
+.mark-chosen {
+    fill: rgba(70, 224, 138, .28);
+    stroke: #46e08a;
+    stroke-width: 4;
+}
+
+.mark-attack {
+    fill: rgba(239, 68, 68, .24);
+    stroke: #ff6b6b;
+    stroke-width: 3;
+    stroke-dasharray: 7 5;
+}
+
+.mark-battle {
+    fill: none;
+    stroke: #ff5252;
+    stroke-width: 5;
+}
+
+.face {
+    fill: none;
+    stroke: #1f2937;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+}
+
+.selection {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 4;
+    pointer-events: none;
+}
+
+/* lets the pointer through to the field under its head, which is where the drag would drop */
+/* trade routes: dashed, in the trader's color over a dark casing */
+.trade-arrow {
+    pointer-events: none;
+}
+
+.trade-casing, .trade-line {
+    fill: none;
+    stroke-dasharray: 9 6;
+}
+
+.trade-casing {
+    stroke: #1f2430;
+    stroke-width: 7;
+}
+
+.trade-line {
+    stroke-width: 4;
+}
+
+.trade-head {
+    stroke: #1f2430;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+.drag-arrow {
+    stroke: #fff;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    opacity: .92;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / .7));
+    pointer-events: none;
+}
+
+/* the reach of an IBO's attack: a shade of its color on the fields, a line round them, dashed by sea, and a sign on
+   what it could strike */
+.reach-shade {
+    opacity: .24;
+    pointer-events: none;
+}
+
+.reach-casing, .reach-edge {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.reach-casing {
+    stroke: #fff;
+    stroke-width: 6.5;
+    opacity: .85;
+}
+
+.reach-edge {
+    stroke-width: 3.5;
+}
+
+.reach-casing.sea, .reach-edge.sea {
+    stroke-dasharray: 8 8;
+}
+
+.threat {
+    pointer-events: none;
+}
+
+.sign-plate {
+    fill: #fff;
+    stroke-width: 2.5;
+}
+
+.sign-swords {
+    fill: #1f2937;
+}
+
+/* one line in the corner, which the margin of the old map has room for, however the map is scrolled; it takes no
+   room of its own */
+.reach-legend {
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    width: 0;
+    height: 0;
+}
+
+.reach-legend > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    width: max-content;
+    max-width: 70cqw;
+    padding: 2px 8px;
+    font-size: 12px;
+    line-height: 1.3;
+    background: #23272df0;
+    border: 1px solid #474e5a;
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+.reach-legend p {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+}
+
+.reach-legend svg {
+    flex: none;
+}
+
+.reach-chip {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+.reach-legend .reach-none {
+    color: #ffd166;
+}

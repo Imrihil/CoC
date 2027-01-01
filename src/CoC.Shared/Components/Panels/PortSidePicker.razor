@@ -1,0 +1,42 @@
+@* With more than one sea by a city, which one its port leads to: an arrow towards each. *@
+@{
+    var seas = Game.SeasNextTo(City);
+}
+@if (seas.Count > 1)
+{
+    var view = new BoardView(Game.Width, Game.Height, Game.Turns);
+    var (x, y) = view.Center(City);
+    <p class="asked only-full">@Tr("Port na", "Port faces")</p>
+    <div class="port-side picks tiles" role="group" aria-label="@Tr("Morze przy porcie", "The sea by the port")">
+        @foreach (var sea in seas)
+        {
+            var (sx, sy) = view.Center(sea);
+            var degrees = Math.Atan2(sy - y, sx - x) * 180 / Math.PI;
+            var name = Tr($"Port wychodzi {Direction(degrees)}", $"Port faces {Direction(degrees)}");
+            <button type="button" class="@(sea == Chosen ? "active" : "")" aria-pressed="@(sea == Chosen ? "true" : "false")"
+                    title="@name" aria-label="@name" data-sea="@($"{sea.Column},{sea.Row}")"
+                    @onclick="() => OnPick.InvokeAsync(sea)">
+                <svg viewBox="-10 -10 20 20" width="18" height="18" aria-hidden="true">
+                    <path transform="rotate(@Art.N(degrees))" d="M-7,0 H6 M1,-5 L7,0 L1,5" />
+                </svg>
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter] public HexCoord City { get; set; }
+    [Parameter] public HexCoord Chosen { get; set; }
+    [Parameter] public EventCallback<HexCoord> OnPick { get; set; }
+
+    // as the arrow points on the screen, however the map is turned
+    private static string Direction(double degrees)
+    {
+        var (sin, cos) = Math.SinCos(degrees * Math.PI / 180);
+        var across = cos > .3 ? Tr(" w prawo", " right") : cos < -.3 ? Tr(" w lewo", " left") : "";
+        var up = sin > .3 ? Tr(" w dół", " down") : sin < -.3 ? Tr(" w górę", " up") : "";
+        // English names the two the other way round: down right
+        return (English ? up + across : across + up).TrimStart();
+    }
+}

@@ -1,0 +1,124 @@
+@* Every player in the order of turns, the first player first, with points, tokens and the event track, and the cards
+   lying open. The ranking of a finished game stands above, with the scores. *@
+<section class="players">
+    <Help Heading="true">
+        <Short><h2 class="keep">@Tr("Gracze", "Players")</h2></Short>
+        <ChildContent>@Signs(Tr("Tor wydarzeń: każde rozwinięcie zabiera kostkę, ostatnia odkrywa kartę wydarzenia.",
+            "Event track: every advance takes a cube, the last one reveals an event card."))</ChildContent>
+    </Help>
+    <ul>
+        @foreach (var color in Game.TurnOrder)
+        {
+            var cubes = Game.EventCubesLeft(color);
+            var points = Game.Stage == GameStage.Over
+                ? Labels.Summed(Game.Points(color))
+                : Labels.Points(Game.Points(color));
+            var tokens = Game.Bid(color);
+            // with civilizations a player goes by theirs, the color is told by the tile
+            var civilization = Game.CivilizationOf(color);
+            var name = Labels.Named(Game, color);
+            var whole = civilization is null ? name : $"{name} ({Labels.Of(color)})";
+            <li class="@(color == Player ? "current" : "")" style="--player:@Art.Fill(color); --ink:@Art.Ink(color)"
+                title="@Tr($"{whole} – punkty: {points}, tor wydarzeń: {cubes} z {GameState.EventCubes}",
+                    $"{whole} – points: {points}, event track: {cubes} of {GameState.EventCubes}")">
+                <span class="lead">
+                @if (color == Game.FirstPlayer)
+                {
+                    <span class="first" title="@Tr("Pierwszy gracz", "First player")"
+                          aria-label="@Tr("Pierwszy gracz", "First player")">
+                        @* an eight-pointed star and a circle a little smaller as one shape, as the culture token is made *@
+                        <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true">
+                            <path d="@FirstStar" fill="#f2c14e" stroke="@Art.Dark" stroke-width="2.6" stroke-linejoin="round" />
+                            <circle cx="16" cy="16" r="12.2" fill="#f2c14e" stroke="@Art.Dark" stroke-width="2.6" />
+                            <path d="@FirstStar" fill="#f2c14e" />
+                            <circle cx="16" cy="16" r="12.2" fill="#f2c14e" />
+                            <path d="M13 12.5 L17.5 9 V23" fill="none" stroke="@Art.Dark" stroke-width="3.2"
+                                  stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                }
+                    <b class="tokens @(color == Game.Chooser ? "chooser" : "")" title="@TokensTitle(color)"
+                       aria-label="@TokensTitle(color)">@tokens</b>
+                </span>
+                <span class="points" aria-label="@($"{Tr("Punkty", "Points")}: {points}")">@points</span>
+                @{
+                    var ibo = Game.IsIbo(color);
+                    var bot = Game.IsBot(color);
+                    var range = ibo ? Game.LandRange(color) : 0;
+                    var kind = ibo
+                        ? Tr($"IBO, poziom {Labels.Level(Game.DifficultyOf(color))} – atakuje na odległość do " +
+                            $"{range} {(range == 1 ? "pola" : "pól")}",
+                            $"IBO, level {Labels.Level(Game.DifficultyOf(color))} – attacks up to {range} " +
+                            $"{(range == 1 ? "space" : "spaces")} away")
+                        : bot ? Tr($"Bot {Labels.Of(Game.BotKindOf(color)!.Value)} – gra aplikacja",
+                            $"Bot: {Labels.Of(Game.BotKindOf(color)!.Value)} – the app plays")
+                        : Tr("Gracz", "Player");
+                }
+                <span class="kind" role="img" title="@kind" aria-label="@kind">
+                    @if (ibo)
+                    {
+                        <svg viewBox="0 0 24 20" aria-hidden="true"><path d="@Art.HelmetIcon" fill-rule="evenodd" /></svg>
+                        <b aria-hidden="true">@range</b>
+                    }
+                    else if (bot)
+                    {
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Art.OfBot(Game.BotKindOf(color))" fill-rule="evenodd" /></svg>
+                    }
+                    else
+                    {
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Art.PersonIcon" /></svg>
+                    }
+                </span>
+                <span class="name only-full">@name</span>
+                <span class="track">
+                    <span class="events" aria-hidden="true">
+                        @for (var i = 0; i < GameState.EventCubes; i++)
+                        {
+                            <i class="@(i < cubes ? "" : "gone")"></i>
+                        }
+                    </span>
+                    <span class="only-full">@cubes/@GameState.EventCubes</span>
+                </span>
+            </li>
+        }
+    </ul>
+    @if (Game.Tabled is { Count: > 0 } lying)
+    {
+        <ul class="tabled" aria-label="@Tr("Karty w grze", "Cards in play")">
+            @foreach (var line in lying)
+            {
+                <li title="@About(line.Card)">@CardFace.Signs(line.Text)</li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private static readonly string FirstStar = Art.Star(8, 15, 10.5);
+
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+
+    /// <summary>Whose turn it is.</summary>
+    [Parameter, EditorRequired] public PlayerColor Player { get; set; }
+
+    // what the card does, for a tooltip over its line
+    private static string? About(Card? card) =>
+        card is null ? null : $"{CardMarkup.About(card)}\n{Tr("Karta", "Card")} {card.Id}";
+
+    // the one who would name the first player now is picked out; the great lighthouse can give that to another
+    private string TokensTitle(PlayerColor color)
+    {
+        var tokens = Game.IsIbo(color)
+            ? $"{Tr("Żetony kultury (IBO liczy tylko je)",
+                "Culture tokens (IBO counts only these)")}: {Game.Bid(color)}"
+            : $"{Tr("Żetony nastroju i kultury", "Mood and culture tokens")}: {Game.Bid(color)}";
+        if (color != Game.Chooser)
+        {
+            return tokens;
+        }
+
+        var lighthouse = Game.ChooserByLighthouse ? Tr(" (Wielka Latarnia Morska)", " (Great Lighthouse)") : "";
+        return Tr($"{tokens}. Ten gracz wskazałby teraz pierwszego gracza następnego wieku{lighthouse}.",
+            $"{tokens}. This player would now name the first player of the next Age{lighthouse}.");
+    }
+}

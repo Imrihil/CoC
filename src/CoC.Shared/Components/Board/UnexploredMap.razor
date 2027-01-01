@@ -1,0 +1,185 @@
+@* The back of the board: one torn old map with a compass rose, as large as the whole table. It lies under the
+   fields; the unexplored ones are see-through, the uncovered ones hide their part of it. *@
+<g class="unexplored-map">
+    <defs>
+        <radialGradient id="parchment" cx="50%" cy="50%" r="70%">
+            <stop offset="0%" stop-color="#ead9b0" />
+            <stop offset="65%" stop-color="#d9c092" />
+            <stop offset="100%" stop-color="#b8945c" />
+        </radialGradient>
+        <clipPath id="sheet">
+            <path d="@_sheet" />
+        </clipPath>
+    </defs>
+
+    <path d="@_sheet" fill="url(#parchment)" />
+
+    <g clip-path="url(#sheet)">
+        @foreach (var (x, y, radius) in _stains)
+        {
+            <circle cx="@Art.N(x)" cy="@Art.N(y)" r="@Art.N(radius)" fill="#96703c" opacity=".09" />
+        }
+
+        @* rhumb lines, as on the old sea charts *@
+        <path d="@_rays" transform="translate(@Art.N(Width / 2) @Art.N(Height / 2))" fill="none"
+              stroke="#6b4a26" stroke-width="1" opacity=".28" />
+
+        @* the darkened, worn edge *@
+        <path d="@_sheet" fill="none" stroke="#6b4a26" stroke-width="18" opacity=".25" />
+    </g>
+
+    <path d="@_sheet" fill="none" stroke="#5a3d1e" stroke-width="2" stroke-linejoin="round" />
+
+    <g transform="translate(@Art.N(Width / 2) @Art.N(Height / 2))" opacity=".85">
+        <circle r="@Art.N(Rose)" fill="none" stroke="#5e3d1f" stroke-width="@Art.N(Rose * 0.008)" />
+        <circle r="@Art.N(Rose * 0.9)" fill="none" stroke="#5e3d1f" stroke-width="@Art.N(Rose * 0.008)" />
+        @* the graduated ring between the two *@
+        <circle r="@Art.N(Rose * 0.95)" fill="none" stroke="#5e3d1f" stroke-width="@Art.N(Rose * 0.05)" opacity=".55"
+                stroke-dasharray="@Art.N(2 * Math.PI * Rose * 0.95 / 128)" />
+
+        @foreach (var (path, fill) in _points)
+        {
+            <path d="@path" fill="@fill" stroke="#4a2f17" stroke-width="@Art.N(Rose * 0.006)" stroke-linejoin="round" />
+        }
+
+        <circle r="@Art.N(Rose * 0.11)" fill="#ecdcb4" stroke="#4a2f17" stroke-width="@Art.N(Rose * 0.012)" />
+        <circle r="@Art.N(Rose * 0.04)" fill="#93361f" />
+
+        @* the winds in Roman capitals, all outside the ring; the ones between the main four are smaller and sit closer *@
+        @foreach (var (name, angle) in Winds)
+        {
+            var main = name.Length == 1;
+            var (x, y) = At(angle, Rose * (main ? 1.27 : 1.13));
+            <g transform="translate(@Art.N(x) @Art.N(y)) scale(@Art.N(Rose * (main ? 0.0017 : 0.0011)))"
+               fill="#4a2f17" stroke="#e6d3a6" stroke-width="10" stroke-linejoin="round" paint-order="stroke">
+                @foreach (var (outline, shift) in Spell(name))
+                {
+                    <path d="@outline" transform="translate(@Art.N(shift) 0)" />
+                }
+            </g>
+        }
+    </g>
+</g>
+
+@code {
+    /// <summary>How far the sheet reaches beyond the board.</summary>
+    public const double Margin = 28;
+
+    private static readonly (string Name, double Angle)[] Winds =
+    [
+        ("N", 0), ("NE", 45), ("E", 90), ("SE", 135), ("S", 180), ("SW", 225), ("W", 270), ("NW", 315),
+    ];
+
+    // Capitals as cut in Roman stone, thick and thin strokes with serifs: drawn as outlines, so that they look the
+    // same whatever fonts there are. Each is 100 high around the middle, and spans from Left to Right.
+    private static readonly Dictionary<char, (double Left, double Right, string Outline)> Capitals = new()
+    {
+        ['N'] = (-43, 42,
+            "M-34,-50 H-27 V50 H-34 Z M-42,47 C-36,46 -34,44 -34,38 H-27 C-27,44 -25,46 -19,47 V50 H-42 Z " +
+            "M-34,-50 H-18 L34,38 V52 L-34,-40 Z M-43,-50 H-30 V-42 C-33,-46 -37,-47 -43,-47 Z " +
+            "M27,-50 H34 V50 H27 Z M19,-50 H42 V-47 C36,-46 34,-44 34,-38 H27 C27,-44 25,-46 19,-47 Z"),
+        ['E'] = (-31, 29,
+            "M-24,-50 H-11 V50 H-24 Z M-31,-50 H-20 V-40 C-24,-45 -26,-47 -31,-47 Z " +
+            "M-31,50 V47 C-26,47 -24,45 -24,40 H-20 V50 Z M-12,-50 H23 L26,-29 H23 C21,-40 16,-43 6,-43 H-12 Z " +
+            "M-12,-4 H10 V-14 H13 V12 H10 V2 H-12 Z M-12,43 H7 C18,43 22,39 26,28 H29 L25,50 H-12 Z"),
+        ['S'] = (-26, 26,
+            "M22,-50 L24,-28 H21 C17,-38 10,-44 1,-44 C-9,-44 -15,-38 -15,-30 C-15,-21 -6,-15 5,-10 " +
+            "C18,-3 26,6 26,21 C26,39 14,51 -3,51 C-12,51 -18,48 -22,46 L-24,50 L-26,28 H-23 " +
+            "C-20,39 -10,45 0,45 C10,45 16,39 16,30 C16,22 8,17 -3,11 C-18,3 -25,-6 -25,-21 " +
+            "C-25,-39 -13,-51 3,-51 C10,-51 17,-48 20,-46 Z"),
+        ['W'] = (-65, 62,
+            "M-58,-50 H-43 L-20,34 L-24,52 L-28,50 Z M-24,40 L0,-50 H7 L-20,52 H-24 Z " +
+            "M-10,-50 H5 L28,34 L24,52 L20,50 Z M24,40 L48,-50 H55 L28,52 H24 Z " +
+            "M-65,-50 H-36 V-47 L-42,-44 H-56 L-65,-47 Z M-16,-50 H13 V-47 L6,-44 H-9 L-16,-47 Z " +
+            "M41,-50 H62 V-47 L55,-44 H48 L41,-47 Z"),
+    };
+
+    [Parameter, EditorRequired] public double Width { get; set; }
+    [Parameter, EditorRequired] public double Height { get; set; }
+
+    private string _sheet = "";
+    private string _rays = "";
+    private List<(double X, double Y, double Radius)> _stains = [];
+    private List<(string Path, string Fill)> _points = [];
+
+    private double Rose => 0.36 * Math.Min(Width, Height);
+
+    protected override void OnParametersSet()
+    {
+        // the same size always gives the same tears and stains
+        var random = new Random((int)Width * 4099 + (int)Height);
+
+        _sheet = TornEdge(random);
+        _stains = [.. Enumerable.Range(0, 14).Select(_ =>
+            (random.NextDouble() * Width, random.NextDouble() * Height, 20 + random.NextDouble() * Rose * 0.35))];
+
+        var reach = Math.Sqrt(Width * Width + Height * Height);
+        _rays = string.Join(' ', Enumerable.Range(0, 32).Select(i => $"M0,0 L{Point(At(i * 11.25, reach))}"));
+
+        // the short points first, the four main ones on top; each is half dark, half light. Those of the winds named
+        // between the main ones reach the outer ring, the main ones beyond it.
+        _points = [.. Points(22.5, 8, 0.6, 0.17, 11.25), .. Points(45, 4, 1, 0.22, 22.5), .. Points(0, 4, 1.13, 0.22, 45)];
+    }
+
+    // the capitals of a wind side by side, centred; the shift of each along the line
+    private static IEnumerable<(string Outline, double Shift)> Spell(string name)
+    {
+        const double gap = 8;
+        var at = -(name.Sum(c => Capitals[c].Right - Capitals[c].Left) + gap * (name.Length - 1)) / 2;
+        foreach (var (left, right, outline) in name.Select(c => Capitals[c]))
+        {
+            yield return (outline, at - left);
+            at += right - left + gap;
+        }
+    }
+
+    private IEnumerable<(string Path, string Fill)> Points(double first, int count, double length, double side, double spread)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            var angle = first + i * 360.0 / count;
+            var tip = Point(At(angle, Rose * length));
+            var north = angle == 0;
+            yield return ($"M0,0 L{tip} L{Point(At(angle - spread, Rose * side))} Z", north ? "#93361f" : "#5e3d1f");
+            yield return ($"M0,0 L{tip} L{Point(At(angle + spread, Rose * side))} Z", "#ecdcb4");
+        }
+    }
+
+    // degrees clockwise from north
+    private static (double X, double Y) At(double degrees, double radius)
+    {
+        var angle = Math.PI / 180 * degrees;
+        return (radius * Math.Sin(angle), -radius * Math.Cos(angle));
+    }
+
+    private static string Point((double X, double Y) point) => $"{Art.N(point.X)},{Art.N(point.Y)}";
+
+    /// <summary>Around the board, just outside it, in short uneven steps with a deeper rip here and there.</summary>
+    private string TornEdge(Random random)
+    {
+        const double inset = 6, step = 15;
+        var (left, top) = (inset - Margin, inset - Margin);
+        var (right, bottom) = (Width + Margin - inset, Height + Margin - inset);
+        var points = new List<string>();
+
+        Side((left, top), (right, top), (0, 1));
+        Side((right, top), (right, bottom), (-1, 0));
+        Side((right, bottom), (left, bottom), (0, -1));
+        Side((left, bottom), (left, top), (1, 0));
+
+        return "M" + string.Join(" L", points) + " Z";
+
+        void Side((double X, double Y) from, (double X, double Y) to, (double X, double Y) inwards)
+        {
+            var length = Math.Abs(to.X - from.X) + Math.Abs(to.Y - from.Y);
+            var steps = Math.Max(1, (int)(length / step));
+            for (var i = 0; i < steps; i++)
+            {
+                var along = (double)i / steps;
+                var depth = random.Next(12) == 0 ? 9 + random.NextDouble() * 6 : random.NextDouble() * 9 - 4;
+                points.Add(Point((from.X + (to.X - from.X) * along + inwards.X * depth,
+                    from.Y + (to.Y - from.Y) * along + inwards.Y * depth)));
+            }
+        }
+    }
+}

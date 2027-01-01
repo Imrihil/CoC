@@ -1,0 +1,61 @@
+@* The Scale of an IBO with what its civilization gives it: under the map by its resources, and in the left panel
+   while it has its turn. *@
+
+<div class="ibo-board" data-ibo-board="@Color" style="--player:@Art.Fill(Color)">
+    <div class="ibo-scale" data-ibo-scale="@Color" role="group"
+         aria-label="@Tr($"Skala IBO: {Game.Called(Color)}", $"IBO scale: {Game.Called(Color)}")">
+        <span class="ibo-name">IBO</span>
+        @{ var next = Game.IboNextBuild(Color); }
+        @foreach (var (piece, slot) in Game.IboScale(Color).Select((piece, slot) => (piece, slot)))
+        {
+            var name = piece is null ? Tr("puste pole", "empty slot")
+                : Labels.Of(piece.Element)
+                  + (piece.Token is { } held
+                      ? Tr($" z żetonem ({Labels.Of(held)})", $" with a token ({Labels.Of(held)})") : "")
+                  + (piece.Exhausted ? Tr(" – Jałowa Ziemia", " – Barren Land") : "");
+            var gives = piece is null ? null
+                : piece.Element == CityElement.Settlement
+                    ? Tr("IBO: kiedy przyjdzie jej kolej, zakłada z niej miasto.",
+                        "IBO: when its turn comes, a city is founded with it.")
+                : Game.BuildingGives(piece.Element, Color);
+            var told = slot == next ? Tr($"{name} – następne do postawienia", $"{name} – next to be placed") : name;
+            <span class="slot @(piece?.Exhausted == true ? "exhausted" : "") @(slot == next ? "next" : "")"
+                  title="@(gives is null ? told : $"{told}\n{gives}")">
+                @if (piece is not null)
+                {
+                    <svg viewBox="0 0 24 24" fill="@Art.Fill(Color)" fill-rule="evenodd" aria-hidden="true">
+                        <path d="@Art.Glyph(piece.Element)" />
+                    </svg>
+                    @if (piece.Token is { } token)
+                    {
+                        <span class="token"><ResourceIcon Resource="token" /></span>
+                    }
+                }
+            </span>
+        }
+    </div>
+    @if (Game.IboOverlay(Color) is { Count: > 0 } overlay)
+    {
+        <ul class="ibo-overlay" data-ibo-overlay="@Color"
+            aria-label="@Tr($"Zdolności IBO: {Game.Called(Color)}", $"IBO abilities: {Game.Called(Color)}")">
+            @foreach (var row in overlay)
+            {
+                @* the tiles of the advances board: what it has says what it does, the rest what it takes *@
+                var group = row.Group ?? Game.Government(Color);
+                var fill = row.Leader ? Art.Fill(Color) : group is { } of ? Art.Fill(of) : "#cbd5e1";
+                var ink = row.Leader ? Art.Ink(Color) : group is { } by ? Art.Ink(by) : Art.Dark;
+                <li class="@(row.Leader ? "leader" : "")" title="@($"{row.Name} ({row.Needs}): {row.Text}")">
+                    <button type="button" class="advance info @(row.Active ? "owned" : "")"
+                            style="--group:@fill; --group-ink:@ink" aria-pressed="@(row.Active ? "true" : "false")">
+                        @AdvancesBar.Tile(row.Name, row.Active ? row.Gist : row.Needs)
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter, EditorRequired] public PlayerColor Color { get; set; }
+}

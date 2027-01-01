@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbe7a1" />
+      <stop offset=".55" stop-color="#e9b93c" />
+      <stop offset="1" stop-color="#b9860f" />
+    </linearGradient>
+  </defs>
+  <!-- a field of the map, in the gold of the winner, with a temple on it -->
+  <path d="M32 2 L58 17 V47 L32 62 L6 47 V17 Z" fill="url(#gold)" stroke="#4a3406" stroke-width="3" stroke-linejoin="round" />
+  <path d="M32 13 L14 24 V28 H50 V24 Z M17 30 H24 V43 H17 Z M28.500 30 H35.500 V43 H28.500 Z M40 30 H47 V43 H40 Z M14 45 H50 V50 H14 Z" fill="#3b2a04" />
+</svg>

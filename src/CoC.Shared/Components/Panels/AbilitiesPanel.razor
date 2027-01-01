@@ -1,0 +1,282 @@
+@* What the player's advances and wonders let them do besides the six actions. Every button shows what it takes and
+   what it gives; taxes and sport open a list of their own underneath. *@
+@inherits FlowPanel
+@if (Owned.Count > 0)
+{
+    <div class="abilities picks tiles" role="group" aria-label="@Tr("Zdolności", "Abilities")">
+        @foreach (var ability in Owned)
+        {
+            @switch (ability)
+            {
+                case Ability.Taxes:
+                    @Offer(ability, Tr("Akcja: surowce za każde miasto", "Action: resources for every city"),
+                        Deal(Resource.MoodToken, $"→ {Game.TaxYield} ×", Resource.Food),
+                        () => Flow.ChooseAbility(ability))
+                    break;
+
+                case Ability.Sports:
+                    @Offer(ability, Tr("Akcja: nastrój jednego miasta w górę", "Action: raise the mood of one city"),
+                        Deal(Resource.CultureToken, Tr("→ miasto", "→ city")), () => Flow.ChooseAbility(ability))
+                    break;
+
+                case Ability.CivilLiberties:
+                    @Offer(ability, Tr($"Akcja: {GameState.CivilLibertiesMood} żetony nastroju",
+                            $"Action: {GameState.CivilLibertiesMood} mood tokens"),
+                        Deal(null, $"+{GameState.CivilLibertiesMood}", Resource.MoodToken), () => Use(ability))
+                    break;
+
+                case Ability.Voting:
+                    @Offer(ability, Tr("Dodatkowa akcja: Zwiększenie Szczęśliwości", "Free Action: Increase Happiness"),
+                        Deal(Resource.MoodToken, Tr("→ szczęśliwość", "→ happiness")),
+                        () => Flow.ChooseAbility(ability))
+                    break;
+
+                case Ability.Arts:
+                    @Offer(ability, Tr("Dodatkowa akcja: Wpływ Kulturowy", "Free Action: Cultural Influence"),
+                        Deal(Resource.CultureToken, Tr("→ wpływ", "→ influence")), () => Flow.ChooseAbility(ability))
+                    if (Game.Has(Player, CivPower.Hellenization))
+                    {
+                        <label class="option">
+                            <input type="checkbox" data-arts-mood checked="@Game.ArtsForMood"
+                                   @onchange="e => Do(() => Game.ArtsForMood = e.Value is true)" />
+                            @Tr("Hellenizacja: Sztuka za", "Hellenization: Arts for") @Signs("2 {MoodToken}")
+                        </label>
+                    }
+                    break;
+
+                case Ability.FreeEconomy:
+                    @Offer(ability, Tr("Dodatkowa akcja: zbiory (jedyne w tej turze)",
+                            "Free Action: collect (the only one this turn)"),
+                        Deal(Resource.MoodToken, Tr("→ zbiory", "→ collect")), () => Flow.ChooseAbility(ability))
+                    break;
+
+                case Ability.Theatre:
+                    @Offer(ability, Tr("Nastrój na kulturę", "Mood to Culture"),
+                        Deal(Resource.MoodToken, "→", Resource.CultureToken), () => Use(ability, Resource.MoodToken),
+                        paid: Resource.MoodToken)
+                    @Offer(ability, Tr("Kultura na nastrój", "Culture to Mood"),
+                        Deal(Resource.CultureToken, "→", Resource.MoodToken), () => Use(ability, Resource.CultureToken),
+                        paid: Resource.CultureToken)
+                    break;
+
+                case Ability.Bartering:
+                    @Barter(ability)
+                    break;
+
+                case Ability.AbsolutePower:
+                    @Offer(ability, Tr("Jeszcze jedna akcja w tej turze", "One more action this turn"),
+                        Deal(null, "2 ×", Resource.MoodToken, Tr("→ akcja", "→ action")), () => Use(ability))
+                    break;
+
+                case Ability.ForcedLabor:
+                    @Offer(ability, Tr("Rozgniewane miasta działają w tej turze jak neutralne",
+                            "Angry cities act as neutral ones this turn"),
+                        Deal(Resource.MoodToken, Tr("→ miasta", "→ cities")), () => Use(ability))
+                    break;
+
+                case Ability.Statue:
+                    @Offer(ability, Tr("Odrzuć kartę celu: jeszcze jedna akcja",
+                            "Discard an objective card: one more action"),
+                        Deal(null, Tr("karta celu → akcja", "objective → action")), () => Give(ability))
+                    break;
+            }
+        }
+    </div>
+}
+
+@if (Game.Borrowed is { } borrowed)
+{
+    <p class="hint">@Signs(Tr($"Wielka Biblioteka: {Labels.Of(borrowed)} do końca tury.",
+        $"Great Library: {Labels.Of(borrowed)} until the end of the turn."))</p>
+}
+else
+{
+    <LibraryButton Flow="Flow" OnChanged="OnChanged" />
+}
+
+@if (Game.MustDiscard is not null || Flow.GivingUp is not null)
+{
+    <p class="hint keep" data-discard-hint>
+        @Signs(Tr($"Wskaż {Wanted} do odrzucenia: „✕” w jej rogu.", $"Discard {Wanted}: press “✕” in its corner."))
+    </p>
+}
+
+@if (Flow.Open == Ability.Taxes)
+{
+    <div class="action-details">
+        <p class="hint">@Signs(Tr($"Podatki: do {Game.TaxYield}, po jednym za miasto.",
+            $"Taxes: up to {Game.TaxYield}, one per city."))</p>
+        @if (Game.CnutSeat is { } seat)
+        {
+            <label class="option">
+                <input type="checkbox" data-cnut checked="@Game.CnutTaxes"
+                       @onchange="e => Do(() => Game.CnutTaxes = e.Value is true)" />
+                @Tr("Knut: aktywuj miasto", "Cnut: activate") @Game.CityName(seat) @Tr("zamiast płacić",
+                    "instead of paying") @Signs("{MoodToken}")
+            </label>
+        }
+        <div class="payment" role="group" aria-label="@Tr("Podatki", "Taxes")">
+            <ul>
+                @foreach (var resource in Game.TaxResources)
+                {
+                    var taken = Flow.Taxed.GetValueOrDefault(resource);
+                    <li data-tax="@resource" title="@Labels.Of(resource)">
+                        @Stepper(Picture(resource), Labels.Of(resource), taken, taken > 0, Flow.CanTaxMore(resource),
+                            by => Flow.Tax(resource, by))
+                    </li>
+                }
+            </ul>
+        </div>
+        <button type="button" class="wide primary confirm-action" data-tax-confirm
+                disabled="@(Game.CheckTaxes(Flow.Taxed) != TurnRefusal.None)"
+                title="@Labels.Of(Game.CheckTaxes(Flow.Taxed))"
+                @onclick="() => Do(() => Flow.Tax())">@Tr("Pobierz podatki", "Collect taxes")</button>
+    </div>
+}
+else if (Flow.Open == Ability.Sports)
+{
+    var cities = Game.CheerableCities();
+    <div class="action-details">
+        <p class="hint keep">
+            @Signs(cities.Count == 0 ? Tr("Wszystkie Twoje miasta są zadowolone.", "All your cities are happy.")
+                : Tr("Każdy poziom nastroju to 1 {CultureToken}.", "Each mood level costs 1 {CultureToken}."))
+        </p>
+        <ul class="rows">
+            @foreach (var city in cities)
+            {
+                <li data-sport="@Game.CityName(city)">
+                    <span>@Game.CityName(city) <TextIcon Name="@Game[city].Mood.ToString()" /></span>
+                    <span class="stepper">
+                        @for (var i = 1; i <= Math.Min(GameState.SportsLevels, Game.MoodSteps(city)); i++)
+                        {
+                            var levels = i;
+                            var refusal = Game.CheckSports(city, levels);
+                            <button type="button" title="@Labels.Of(refusal)" disabled="@(refusal != TurnRefusal.None)"
+                                    aria-label="@Tr($"{Game.CityName(city)}: nastrój o {levels} w górę",
+                                        $"{Game.CityName(city)}: mood up by {levels}")"
+                                    @onclick="() => Do(() => Flow.Sport(city, levels))">+@levels</button>
+                        }
+                    </span>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    // what the hand is to be clicked for: what is owed first, else what the ability asked for takes
+    private string Wanted => Game.MustDiscard is { } owed ? Card(owed)
+        : Flow.GivingUp is { } asked && GameState.Takes(asked.Ability, CardKind.Action)
+            ? Tr("dowolną kartę", "any card")
+        : Card(CardKind.Objective);
+
+    private static string Card(CardKind kind) => kind == CardKind.Objective
+        ? Tr("kartę celu", "an objective card")
+        : Tr("kartę akcji", "an action card");
+
+    private List<Ability> Owned => [.. Enum.GetValues<Ability>().Where(Game.Has)];
+
+    // an ability used at once puts down whatever action was being put together
+    private void Use(Ability ability, Resource? token = null)
+    {
+        if (Game.UseAbility(ability, token))
+        {
+            Flow.Reset();
+        }
+    }
+
+    // the card is pointed out in the hand; without a deck there is none to point at
+    private void Give(Ability ability, Resource? gain = null)
+    {
+        if (Game.Cards is null)
+        {
+            Use(ability, gain);
+        }
+        else
+        {
+            Flow.ChooseAbility(ability, gain);
+        }
+    }
+
+    private static (string Glyph, string Color) Badge(Ability ability) =>
+        GameState.AdvanceOf(ability) is { } advance
+            ? (Art.Glyph(advance.Group()), Art.Fill(advance.Group()))
+            : (Art.Glyph(Wonder.Statue), "#e0b84a");
+
+    private RenderFragment Deal(Resource? cost, string words, Resource? gain = null, string? after = null) => __builder =>
+    {
+        @if (cost is { } paid)
+        {
+            <ResourceIcon Resource="paid" />
+        }
+        <span>@words</span>
+        @if (gain is { } got)
+        {
+            <ResourceIcon Resource="got" />
+        }
+        @if (after is not null)
+        {
+            <span>@after</span>
+        }
+    };
+
+    // a tile for each of the two things a card can be given up for
+    private RenderFragment Barter(Ability ability) => __builder =>
+    {
+        var refusal = Game.CheckUse(ability);
+        var (glyph, color) = Badge(ability);
+        @foreach (var (gain, what) in BarterGains)
+        {
+            var title = $"{Labels.Of(ability)} – 1×: {Tr("Odrzuć dowolną kartę i weź",
+                "Discard any card and take")} {what}" +
+                        (refusal != TurnRefusal.None ? $" ({Labels.Of(refusal)})" : "");
+            <button type="button" class="@(Flow.GivingUp == (ability, gain) ? "active" : "")" data-ability="@ability"
+                    data-gain="@gain" title="@title" aria-label="@title" disabled="@(refusal != TurnRefusal.None)"
+                    @onclick="() => Do(() => Give(ability, gain))">
+                <svg class="badge" viewBox="0 0 24 24" width="16" height="16" fill="@color" aria-hidden="true">
+                    <path d="@glyph" fill-rule="evenodd" />
+                </svg>
+                <span class="only-full">@Labels.Of(ability)</span>
+                <span class="deal"><span>@Tr("karta →", "card →")</span><ResourceIcon Resource="gain" /></span>
+                <BotValue Game="Game" Of="move => Using(move, ability, gain)" Open="refusal == TurnRefusal.None" />
+            </button>
+        }
+    };
+
+    private static readonly (Resource Gain, Bilingual What)[] BarterGains =
+        [(Resource.Gold, Both("złoto", "Gold")), (Resource.CultureToken, Both("kulturę", "Culture"))];
+
+    private RenderFragment Offer(Ability ability, string what, RenderFragment deal, Action act, Resource? paid = null,
+        bool chosen = false) =>
+        __builder =>
+        {
+            var refusal = Game.CheckUse(ability, paid);
+            var (glyph, color) = Badge(ability);
+            var title = $"{Labels.Of(ability)} – {(GameState.OncePerTurn(ability) ? "1×: " : "")}{what}" +
+                        (refusal != TurnRefusal.None ? $" ({Labels.Of(refusal)})" : "");
+            <button type="button" class="@(chosen || Flow.Extra == ability || Flow.Open == ability ? "active" : "")"
+                    data-ability="@ability" title="@title" aria-label="@title"
+                    disabled="@(refusal != TurnRefusal.None)" @onclick="() => Do(act)">
+                <svg class="badge" viewBox="0 0 24 24" width="16" height="16" fill="@color" aria-hidden="true">
+                    <path d="@glyph" fill-rule="evenodd" />
+                </svg>
+                <span class="only-full">@Labels.Of(ability)</span>
+                <span class="deal">@deal</span>
+                <BotValue Game="Game" Of="move => Using(move, ability, paid)" Open="refusal == TurnRefusal.None" />
+            </button>
+        };
+
+    // the moves of the bot that use the ability: a move of its own, or what goes along with an action
+    private static bool Using(BotMove move, Ability ability, Resource? paid) => ability switch
+    {
+        Ability.Voting => move is HappinessMove { Voting: true },
+        Ability.Arts => move is InfluenceMove { Arts: true },
+        Ability.FreeEconomy => move is CollectMove { FreeEconomy: true },
+        Ability.Sports => move is OtherMove { About: SportsDay },
+        Ability.Statue => move is OtherMove { About: StatueGift },
+        Ability.Theatre => move is OtherMove { About: TokenSwap swap } && swap.Given == paid,
+        // the two tiles of bartering are told apart by what they give
+        Ability.Bartering => move is OtherMove { About: Bartered barter } && barter.Gain == paid,
+        _ => move is OtherMove { Kind: Choice.Ability, About: Ability about } && about == ability,
+    };
+}

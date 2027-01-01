@@ -1,0 +1,291 @@
+@* What the game waits for an answer to after a deed or a die, from whoever it is asked of. *@
+@inherits FlowPanel
+
+<BarterNotice Flow="Flow" OnChanged="OnChanged" OnShowHand="OnShowHand" />
+
+@if (Game.TradePending && Game.TurnHere)
+{
+    var choice = Flow.Trading;
+    var problem = Game.CheckTrade(choice);
+    var most = Game.Routes(Player).All;
+    var used = choice.Routes;
+    var toll = Game.TradeToll(used);
+    var markets = Game.TradeMarkets;
+    <div class="notice" role="alert" data-trade>
+        <span><b>@Tr("Szlaki Handlowe", "Trade Routes")</b>: @Tr("użyte", "used") <b>@used</b> @Tr("z",
+            "of") @most.</span>
+        @* what the library lends counts for the routes, so it is offered before they are settled *@
+        @if (Game.Borrowed is { } lent)
+        {
+            <p class="hint">@Signs(Tr($"Wielka Biblioteka: {Labels.Of(lent)} do końca tury.",
+                $"Great Library: {Labels.Of(lent)} until the end of the turn."))</p>
+        }
+        else
+        {
+            <LibraryButton Flow="Flow" OnChanged="OnChanged" />
+        }
+        <div class="payment" role="group" aria-label="@Tr("Zyski ze szlaków", "Route income")">
+            <ul>
+                @foreach (var good in GameState.TradeGoods.Where(Game.TradeBrings).Order())
+                {
+                    var count = choice.Of(good);
+                    <li data-resource="@good" title="@Labels.Of(good)">
+                        @Stepper(Picture(good), Labels.Of(good), count * GameState.TradeWorth(good), count > 0,
+                            Game.CanTradeMore(choice, good), by => Flow.CountTrade(good, by))
+                        @if (count == 0 && Game.TradeMost(good) == 0)
+                        {
+                            <small>@Tr("magazyn pełny",
+                                "storage full") (@Game.Amount(Player, good)/@Game.Limit(Player, good))</small>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+        @if (Game.TradePartners is { Count: > 0 } partners)
+        {
+            <span>@Tr("Złoto dla przeciwników za Targowiska:", "Gold to opponents for their Markets:")</span>
+            <div class="payment" role="group" aria-label="@Tr("Złoto dla przeciwników", "Gold to opponents")">
+                <ul>
+                    @foreach (var owner in partners)
+                    {
+                        var market = markets.Contains(owner);
+                        var paid = choice.Paid.Contains(owner);
+                        <li data-partner="@owner"
+                            title="@(market ? null : Tr("Bez Targowiska w zasięgu szlaków – nic nie dostaje",
+                                "No Market within reach of the routes – gets nothing"))">
+                            <span class="chip" style="--player:@Art.Fill(owner); --ink:@Art.Ink(owner)">@Game.Called(owner)</span>
+                            @Stepper(Picture(Resource.Gold),
+                                $"{Tr("Złoto", "Gold")}: {Game.Called(owner)}", paid ? 1 : 0, paid,
+                                Flow.CanPayForTrade(owner),
+                                by => Flow.PayForTrade(owner, by > 0), spent: true)
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (toll > 0)
+        {
+            <p class="hint @(problem == TradeProblem.Unpaid ? "problem" : "")">
+                @Signs(Tr($"Przy tylu szlakach ({used}) przeciwnikom trzeba dać co najmniej {toll} {{Gold}}.",
+                    $"With this many routes ({used}) the opponents must get at least {toll} {{Gold}}."))
+            </p>
+        }
+        @if (problem != TradeProblem.None && !(problem == TradeProblem.Unpaid && toll > 0))
+        {
+            <p class="hint problem">@Labels.Of(problem)</p>
+        }
+        @if (used < most)
+        {
+            <p class="hint problem" data-unused>@Tr("Niewykorzystane szlaki:", "Unused routes:") @(most - used).</p>
+        }
+        <button type="button" class="primary" data-trade-confirm disabled="@(problem != TradeProblem.None)"
+                title="@Labels.Of(problem)" @onclick="() => Do(() => Flow.TakeTrade())">
+            <ButtonLabel Text="@Tr("Zatwierdź", "Confirm")" Icon="@Art.CheckIcon" />
+        </button>
+    </div>
+}
+
+@if (Game.TurnHere && Game.DogmaChoices() is { Count: > 0 } offered)
+{
+    <div class="notice" role="alert">
+        <span>@Signs(Tr("Dogmaty: nowa świątynia daje darmowe rozwinięcie Teokracji.",
+            "Dogma: the new temple gives a free Theocracy advance."))</span>
+        @foreach (var advance in offered)
+        {
+            <button type="button" data-dogma="@advance" @onclick="() => Do(() => Game.TakeDogmaAdvance(advance))">
+                @Labels.Of(advance)
+            </button>
+        }
+        <button type="button" data-dogma="none" @onclick="() => Do(() => Game.SkipDogma())">
+            <ButtonLabel Text="@Tr("Rezygnuję", "Decline")" Icon="@Art.CloseIcon" />
+        </button>
+    </div>
+}
+
+@if (Game.Gifts is [var gift, ..] && Game.Here(gift.Player))
+{
+    <div class="notice" role="alert" data-gift>
+        <span>@Game.Called(gift.Player) · @LogPolish.Of(gift.Says, Game) – @Tr("wybierz", "pick one").</span>
+        <div class="picks tiles four">
+            @foreach (var option in Enumerable.Range(0, gift.Options.Count).OrderBy(i => gift.Options[i].Resource))
+            {
+                var (resource, by) = gift.Options[option];
+                var amount = $"{(by < 0 ? "−" : "+")}{Math.Abs(by)}";
+                <button type="button" data-gift-option="@option" title="@($"{amount} {Labels.Of(resource)}")"
+                        aria-label="@($"{amount} {Labels.Of(resource)}")"
+                        @onclick="() => Do(() => Game.TakeGift(option))">
+                    <ResourceIcon Resource="resource" />
+                    <span>@amount</span>
+                </button>
+            }
+        </div>
+    </div>
+}
+
+@* what a bot looks through and picks from would show the cards of its own hand, so none of it is drawn *@
+@if (Game.TurnHere && Game.Spying is { } spied && !Game.IsBotTurn)
+{
+    <div class="notice" role="alert" data-spying>
+        <span>@Signs(Tr($"Szpiedzy: karty ({Game.Called(spied)}). Możesz wymienić jedną na swoją tego samego typu.",
+            $"Spies: cards ({Game.Called(spied)}). You may swap one for one of yours of the same type."))</span>
+        @foreach (var card in Game.SpiedCards())
+        {
+            <div class="trade-row" data-spied="@card.Id">
+                <span title="@CardMarkup.About(card)">@Labels.Of(card.Kind): <em>@card.Name</em></span>
+                @foreach (var mine in Game.CardsToGive(card))
+                {
+                    <button type="button" data-give="@mine.Id" title="@($"{Tr("Oddaj", "Give")}: {mine.Name}")"
+                            @onclick="() => Do(() => Game.SwapSpied(card.Id, mine.Id))">@Tr("za:",
+                                "for:") <em>@mine.Name</em></button>
+                }
+            </div>
+        }
+        <button type="button" data-spying-done @onclick="() => Do(Game.EndSpying)"><ButtonLabel
+            Text="@Tr("Gotowe", "Done")" Icon="@Art.CheckIcon" /></button>
+    </div>
+}
+
+@if (Game.TurnHere && Game.OfferedGoals() is { Count: > 0 } goals && !Game.IsBotTurn)
+{
+    <div class="notice" role="alert" data-new-goals>
+        <span>@Signs(Tr("Nowe Cele: możesz wymienić jedną swoją kartę celu na jedną z dobranych.",
+            "New Objectives: you may swap one of your objective cards for one of those drawn."))</span>
+        @foreach (var card in goals)
+        {
+            <div class="trade-row" data-offered="@card.Id">
+                <span title="@CardMarkup.About(card)"><em>@card.Name</em> / <em>@card.BottomName</em></span>
+                @foreach (var mine in Game.OwnGoals())
+                {
+                    <button type="button" data-give="@mine.Id"
+                            title="@($"{Tr("Oddaj", "Give")}: {mine.Name} / {mine.BottomName}")"
+                            @onclick="() => Do(() => Game.ChooseGoal(card.Id, mine.Id))">@Tr("za:",
+                                "for:") <em>@mine.Name</em></button>
+                }
+            </div>
+        }
+        <button type="button" data-goals-keep @onclick="() => Do(() => Game.ChooseGoal(null, null))">
+            @Tr("Zostaw swoje", "Keep yours")
+        </button>
+    </div>
+}
+
+@if (Game.TechSwapDue is { } swap)
+{
+    <div class="notice" role="alert" data-tech-swap>
+        @foreach (var partner in swap.Partners)
+        {
+            <span>@Signs(Tr($"Wymiana Technologii: {Labels.Does(Game, partner, "wybiera", "wybierają")} rozwinięcie " +
+                $"({Game.Called(swap.Student)}).", $"Tech Exchange: {Labels.Does(Game, partner, "picks", "pick")} an " +
+                $"advance ({Game.Called(swap.Student)})."))</span>
+            @foreach (var advance in Game.Here(partner) ? Game.SwapChoices(partner) : [])
+            {
+                <button type="button" data-swap="@advance" data-partner="@partner"
+                        @onclick="() => Do(() => Game.TakeSwap(partner, advance))">@Labels.Of(advance)</button>
+            }
+        }
+    </div>
+}
+
+@if (Game.TurnHere && Game.Delighted is not null)
+{
+    <div class="notice" role="alert" data-delight>
+        <span>@Signs(Tr("*Kulturowy Zachwyt*: jedna z usuniętych jednostek może zostać jako Twoja.",
+            "*Cultural Delight*: one of the removed units may stay as yours."))</span>
+        <div class="picks tiles figures">
+            @foreach (var type in Game.DelightChoices())
+            {
+                <button type="button" data-stays="@type" title="@Labels.Of(type)" aria-label="@Labels.Of(type)"
+                        @onclick="() => Do(() => Game.LeaveInVillage(type))">
+                    @PieceIcon.Of(Player, type)
+                    <span class="only-full">@Labels.Of(type)</span>
+                </button>
+            }
+        </div>
+        <button type="button" @onclick="() => Do(() => Game.LeaveInVillage(null))">
+            <ButtonLabel Text="@Tr("Rezygnuję", "Decline")" Icon="@Art.CloseIcon" />
+        </button>
+    </div>
+}
+
+@if (Game.TurnHere && Game.GoldSources() is { Count: > 0 } meltable)
+{
+    <div class="notice" role="alert" data-gold>
+        <span>@Tr("Złoto Azteków: możesz zamienić jeszcze", "Aztec Gold: you may still turn") @Game.GoldSwaps @Tr("na",
+            "into") @Signs("{Gold}").</span>
+        <div class="picks tiles four">
+            @foreach (var resource in meltable)
+            {
+                var swapped = $"1 {Labels.Of(resource)} → 1 {Labels.Of(Resource.Gold)}";
+                <button type="button" data-gold-from="@resource" title="@swapped" aria-label="@swapped"
+                        @onclick="() => Do(() => Game.SwapForGold(resource))">
+                    <ResourceIcon Resource="resource" />
+                    <span>@Signs("→ {Gold}")</span>
+                </button>
+            }
+        </div>
+        <button type="button" @onclick="() => Do(Game.EndGoldSwaps)"><ButtonLabel
+            Text="@Tr("Gotowe", "Done")" Icon="@Art.CheckIcon" /></button>
+    </div>
+}
+
+@if (Game.TurnHere && Game.CrowdedCity is { } crowded)
+{
+    <div class="notice" role="alert">
+        <span>@Tr($"Wercyngetoryks: w mieście {Game.CityName(crowded)} jest za dużo wojska. Rozstaw nadmiar na " +
+            $"sąsiednie pola.", $"Vercingetorix: {Game.CityName(crowded)} has too many army units. Spread the excess " +
+            $"onto neighboring spaces.")</span>
+    </div>
+}
+
+@if (Game.TurnHere && Game.OwedStudy is { } owed)
+{
+    <div class="notice" role="alert">
+        <span>@Signs(Tr($"Synergia Technologii: kup drugie rozwinięcie z grupy {Labels.Of(owed)}.",
+            $"Tech Synergy: buy a second advance of the {Labels.Of(owed)} group."))</span>
+    </div>
+}
+
+@if (Game.TurnHere && Game.LighthouseSeas().Count > 0)
+{
+    <div class="notice" role="alert">
+        <span>@Signs(Tr("Wielka Latarnia Morska: wskaż na mapie morze dla darmowego statku.",
+            "Great Lighthouse: point to a sea on the map for the free ship."))</span>
+        <button type="button" data-lighthouse="none" @onclick="() => Do(() => Game.SkipLighthouse())">
+            <ButtonLabel Text="@Tr("Rezygnuję", "Decline")" Icon="@Art.CloseIcon" />
+        </button>
+    </div>
+}
+
+@if (Game.TurnHere && Game.PendingRoll is { } roll)
+{
+    var missing = GameState.InfluenceSuccess - roll.Roll;
+    <div class="notice" role="alert">
+        <span>
+            @Tr($"Wynik {roll.Roll}: brakuje {missing}.", $"Rolled {roll.Roll}: {missing} short.")
+            @if (Game.CanPayInfluence)
+            {
+                @Signs(Tr($"Dopłacić {missing} {{CultureToken}}?", $"Pay {missing} {{CultureToken}}?"))
+            }
+        </span>
+        @if (Game.CanPayInfluence)
+        {
+            <button type="button" class="primary" data-pay @onclick="() => Do(() => Game.ResolveInfluence(true))">
+                <ButtonLabel Text="@Tr("Dopłać", "Pay")" Icon="@Art.CheckIcon" />
+            </button>
+        }
+        @if (roll.Reroll)
+        {
+            <button type="button" data-reroll title="@Tr("Aśoka, 1×: przerzut kości", "Ashoka, 1×: reroll the die")"
+                    @onclick="() => Do(() => Game.RerollInfluence())">@Tr("Przerzuć (Aśoka)",
+                        "Reroll (Ashoka)")</button>
+        }
+        <button type="button" data-let @onclick="() => Do(() => Game.ResolveInfluence(false))">
+            <ButtonLabel Text="@Tr("Rezygnuję", "Decline")" Icon="@Art.CloseIcon" />
+        </button>
+    </div>
+}
+
+@code {
+    /// <summary>A hand is wanted, to pick a card of it.</summary>
+    [Parameter] public EventCallback<PlayerColor> OnShowHand { get; set; }
+}

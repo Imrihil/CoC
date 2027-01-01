@@ -1,0 +1,10 @@
+@* A button's text in a wide panel, its icon in a narrow one; on a tile the icon stands over the text. *@
+<span class="only-full">@Text</span>
+<svg class="only-compact" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+    <path d="@Icon" fill-rule="evenodd" />
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+}

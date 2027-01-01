@@ -1,0 +1,69 @@
+@* How a price is paid: for every resource that can go into it, how much of it is put in. It starts out filled in
+   the obvious way, and can be changed where there is a choice, in tiles like the units to recruit; where there is
+   none, only what goes is shown. *@
+@{
+    var player = Flow.Game.CurrentPlayer;
+    var payment = Flow.PaymentFor(Price);
+    var put = payment.Values.Sum();
+    var settled = Price.IsPaidBy(payment) && !Price.HasChoice(resource => Flow.Game.Amount(player, resource));
+}
+@if (Price.Total > 0 && settled)
+{
+    <div class="payment settled" role="group" aria-label="@Tr("Zapłata", "Payment")">
+        <p class="hint">@Tr("Koszt:", "Cost:")</p>
+        <ul>
+            @foreach (var (resource, paid) in payment.Where(p => p.Value > 0).OrderBy(p => p.Key))
+            {
+                var told = Tr($"{Labels.Of(resource)}: płacisz {paid} z {Flow.Game.Amount(player, resource)}",
+                    $"{Labels.Of(resource)}: you pay {paid} of {Flow.Game.Amount(player, resource)}");
+                <li data-resource="@resource" title="@told">
+                    <span class="count-stepper" role="img" aria-label="@told">
+                        <span class="what">
+                            <ResourceIcon Resource="resource" />
+                            <span class="amount spent">−@paid</span>
+                        </span>
+                    </span>
+                </li>
+            }
+        </ul>
+    </div>
+}
+else if (Price.Total > 0)
+{
+    <div class="payment" role="group" aria-label="@Tr("Zapłata", "Payment")">
+        <p class="hint">@Tr("Koszt:", "Cost:") @Signs(Price.Signs)</p>
+        <ul class="tiles">
+            @foreach (var resource in Price.Accepted.Where(r => Flow.Game.Amount(player, r) > 0))
+            {
+                var name = Labels.Of(resource);
+                var paid = payment.GetValueOrDefault(resource);
+                var stock = Flow.Game.Amount(player, resource);
+                <li data-resource="@resource"
+                    title="@Tr($"{name}: płacisz {paid} z {stock}", $"{name}: you pay {paid} of {stock}")">
+                    <CountStepper Name="@name" Value="paid" Spent CanRemove="paid > 0"
+                                  CanAdd="Flow.CanPayMore(Price, resource)" OnStep="by => Change(resource, by)">
+                        <Icon><ResourceIcon Resource="resource" /></Icon>
+                    </CountStepper>
+                </li>
+            }
+        </ul>
+        @if (!Price.IsPaidBy(payment))
+        {
+            <p class="hint problem">@(put < Price.Total
+                ? Tr($"Brakuje {Price.Total - put}", $"{Price.Total - put} short")
+                : Tr("Tak zapłacić nie można", "This payment does not work"))</p>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public ActionFlow Flow { get; set; } = null!;
+    [Parameter, EditorRequired] public Price Price { get; set; } = null!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Task Change(Resource resource, int by)
+    {
+        Flow.Pay(resource, by);
+        return OnChanged.InvokeAsync();
+    }
+}

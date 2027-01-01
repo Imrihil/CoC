@@ -1,0 +1,862 @@
+<section>
+    <h2>@Tr("Rozmiar i obrót mapy", "Map size and rotation")</h2>
+    <div class="picks tiles four map-size">
+        <label title="@Tr("Szerokość mapy", "Map width")">
+            <input type="number" id="map-width" min="@GameState.MinSize" max="@GameState.MaxSize"
+                   aria-label="@Tr("Szerokość", "Width")"
+                   value="@ShownWidth" @onchange="e => Resize(e.Value, ShownHeight)" />
+            <span class="only-full">@Tr("Szerokość",
+                "Width")</span><span class="only-compact" aria-hidden="true">↔</span>
+        </label>
+        <label title="@Tr("Wysokość mapy", "Map height")">
+            <input type="number" id="map-height" min="@GameState.MinSize" max="@GameState.MaxSize"
+                   aria-label="@Tr("Wysokość", "Height")"
+                   value="@ShownHeight" @onchange="e => Resize(ShownWidth, e.Value)" />
+            <span class="only-full">@Tr("Wysokość",
+                "Height")</span><span class="only-compact" aria-hidden="true">↕</span>
+        </label>
+        @Turn(-1, Tr("W lewo", "Left"), Tr("Obróć mapę w lewo o 90°", "Rotate the map 90° left"), Art.TurnLeftIcon)
+        @Turn(1, Tr("W prawo", "Right"), Tr("Obróć mapę w prawo o 90°", "Rotate the map 90° right"), Art.TurnRightIcon)
+    </div>
+    <Help>
+        <Short>@Tr($"Od {GameState.MinSize} do {GameState.MaxSize} pól w każdą stronę.",
+            $"From {GameState.MinSize} to {GameState.MaxSize} spaces each way.")</Short>
+        <ChildContent>@Signs(Tr($"Zmniejszenie mapy obcina pola {CutSides}.",
+            $"Making the map smaller cuts off spaces {CutSides}."))</ChildContent>
+    </Help>
+</section>
+
+<section>
+    <h2>@Tr("Teren", "Terrain")</h2>
+
+    @* what changes the whole map at once, above the brushes *@
+    <div class="map-tools">
+        <p class="hint">@Tr("Układ standardowy dla graczy:", "Standard layout for:")</p>
+        <div class="picks tiles layouts" role="group" aria-label="@Tr("Układ standardowy", "Standard layout")">
+            @* the tables for more than the rulebook's four, and their colors below, wait behind the triangle *@
+            @for (var players = GameState.MinPlayers; players <= (More ? GameState.MaxPlayers : 4); players++)
+            {
+                var count = players;
+                var name = Tr($"Układ standardowy dla {count} graczy", $"Standard layout for {count} players");
+                <button type="button" class="@(_layout == count ? "asking" : "")" title="@name" aria-label="@name"
+                        aria-expanded="@(_layout == count ? "true" : "false")" @onclick="() => ChooseLayout(count)">
+                    <b>@count</b>
+                    <span class="only-full">@Tr("graczy", "players")</span>
+                </button>
+            }
+            <button type="button" title="@MoreName" aria-label="@MoreName"
+                    aria-expanded="@(More ? "true" : "false")" @onclick="() => _more = !More">
+                <b aria-hidden="true">@(More ? "▲" : "▼")</b>
+            </button>
+        </div>
+        @if (_layout is { } chosen && Game.IsCustomMap)
+        {
+            <span class="confirm">
+                <span>@Tr($"Zastąpić mapę układem dla {chosen} graczy?",
+                    $"Replace the map with the layout for {chosen} players?")</span>
+                <button type="button" class="primary" @onclick="() => UseStandardMap(chosen)">@Tr("Tak", "Yes")</button>
+                <button type="button" data-no @onclick="() => _layout = null">@Tr("Nie", "No")</button>
+            </span>
+        }
+        @if (More)
+        {
+            <p class="hint">@Tr("Scenariusz:", "Scenario:")</p>
+            <div class="picks tiles layouts scenarios" role="group" aria-label="@Tr("Scenariusz", "Scenario")">
+                @* the scenarios stand in the order of their tables, smallest first, each tile as tall as a
+                   standard layout's: how many players over the name of the place *@
+                @foreach (var scenario in ScenariosBySize)
+                {
+                    var table = scenario;
+                    var name = $"{Tr("Scenariusz", "Scenario")}: {Labels.Of(table)}";
+                    <button type="button" class="@(Game.Scenario == table ? "active" : _scenario == table ? "asking" : "")"
+                            title="@name" aria-label="@name" aria-pressed="@(Game.Scenario == table ? "true" : "false")"
+                            @onclick="() => ChooseScenario(table)">
+                        <b>@ScenarioPlayers(table)</b>
+                        <span class="only-full">@ScenarioName(table)</span>
+                        <span class="only-compact">@ScenarioName(table)[..3]</span>
+                    </button>
+                }
+            </div>
+            @if (_scenario is { } wanted && Game.IsCustomMap)
+            {
+                <span class="confirm">
+                    <span>@Tr($"Zastąpić mapę scenariuszem „{Labels.Of(wanted)}”?",
+                        $"Replace the map with the “{Labels.Of(wanted)}” scenario?")</span>
+                    <button type="button" class="primary" @onclick="() => UseScenario(wanted)">@Tr("Tak",
+                        "Yes")</button>
+                    <button type="button" data-no @onclick="() => _scenario = null">@Tr("Nie", "No")</button>
+                </span>
+            }
+            <p class="hint">@Tr("Mapa znana od początku, z rzekami; cywilizacje wybrane, stolica rozmiaru 3, 6 " +
+                "rozwinięć, 4 jednostki wojska i osadnik.", "A map known from the start, with rivers; chosen " +
+                "civilizations, a size 3 capital, 6 advances, 4 army units and a settler.")</p>
+        }
+        <div class="picks tiles labelled">
+            <button type="button" aria-label="@Tr("Teren nieznany", "Unknown terrain")" @onclick="LeaveUnknown"
+                    disabled="@(!Game.CanLeaveUnknown)"
+                    title="@(Game.CanLeaveUnknown
+                        ? Tr("Teren nieznany – losowany dopiero przy odkryciu (poza kaflami startowymi)",
+                            "Unknown terrain – drawn only when explored (except on starting tiles)")
+                        : Tr("Teren nieznany – nie ma pól, którym można go odebrać",
+                            "Unknown terrain – no spaces whose terrain can be removed"))">
+                <ButtonLabel Text="@Tr("Teren nieznany", "Unknown terrain")" Icon="@Art.DiceIcon" />
+            </button>
+            <button type="button" aria-label="@Tr("Podziel na kafle", "Split into tiles")" @onclick="Divide"
+                    disabled="@(!Game.CanDivide)"
+                    title="@(Game.CanDivide ? Tr("Podziel na kafle po 4 pola", "Split into tiles of 4 spaces")
+                        : Game.IsDivided ? Tr("Podziel na kafle – mapa jest już podzielona",
+                            "Split into tiles – the map is already split")
+                        : Tr("Podziel na kafle – mapa jest pusta", "Split into tiles – the map is empty"))">
+                <ButtonLabel Text="@Tr("Podziel na kafle", "Split into tiles")" Icon="@Art.TileIcon" />
+            </button>
+            <ConfirmButton Text="@Tr("Wyczyść mapę", "Clear map")" Icon="@Art.TrashIcon" OnConfirm="Clear"
+                           Question="@Tr("Usunąć wszystkie pola i pola startowe?",
+                                         "Delete all spaces and starting spaces?")"
+                           Unavailable="@(Game.CanClearMap ? null : Tr("mapa jest pusta", "the map is empty"))" />
+        </div>
+    </div>
+
+    <Help>
+        <Short>@Signs(Tr("Wybierz teren i klikaj pola.", "Pick a terrain and click spaces."))</Short>
+        <ChildContent>@Signs(Tr($"Przytrzymaj przycisk myszy, aby malować wiele pól. „{Labels.Of(Terrain.Unknown)}” " +
+            $"zostawia teren do wylosowania przy odkryciu, a „{Labels.Of(Terrain.None)}” usuwa pole – zostaje sama " +
+            $"mapa.", $"Hold the mouse button to paint many spaces. “{Labels.Of(Terrain.Unknown)}” leaves the " +
+            $"terrain to be drawn when explored, and “{Labels.Of(Terrain.None)}” removes the space – only the map " +
+            $"stays."))</ChildContent>
+    </Help>
+    <div class="brushes tiles">
+        @* the eraser comes last *@
+        @foreach (var terrain in Enum.GetValues<Terrain>().OrderBy(t => t == Terrain.None))
+        {
+            var active = Start is null && Brush == terrain;
+            int? fields = terrain == Terrain.None ? null : Game.Hexes.Count(h => h.Terrain == terrain);
+            <button type="button" class="tile @(terrain == Terrain.None ? "none" : "") @(active ? "active" : "")"
+                    style="background:@Art.Fill(terrain);color:@Art.Ink(terrain)" aria-pressed="@(active ? "true" : "false")"
+                    title="@(fields is null ? Labels.Of(terrain)
+                        : $"{Labels.Of(terrain)} – {Tr("pól", "spaces")}: {fields}")"
+                    aria-label="@Labels.Of(terrain)" @onclick="() => BrushChanged.InvokeAsync(terrain)">
+                @if (fields is not null)
+                {
+                    <span class="number">@fields</span>
+                }
+                <span class="only-full name">@Labels.Of(terrain)</span>
+            </button>
+        }
+    </div>
+</section>
+
+<section>
+    <h2>@Tr("Gracze i pola startowe", "Players and starting spaces")</h2>
+    <Help>
+        <Short>@Signs(Tr("Wybierz kolor i klikaj pola startowe.", "Pick a color and click starting spaces."))</Short>
+        <ChildContent>@Signs(Tr($"To pola lądu, na których zaczyna; kliknięcie jego pola je zdejmuje. Gra ten, kto " +
+            $"ma pole na mapie (od {GameState.MinPlayers} do {GameState.MaxPlayers} kolorów), a barbarzyńcy zawsze.",
+            $"These are the land spaces the color starts on; clicking one of them again removes it. Every color with " +
+            $"a space on the map plays ({GameState.MinPlayers} to {GameState.MaxPlayers} colors), and the Barbarians " +
+            $"always do."))</ChildContent>
+    </Help>
+    <div class="starts tiles">
+        @* a color that plays keeps its tile, wherever the order of turns has put it *@
+        @foreach (var color in Game.Seating.Where((color, at) => More || at < 4 || Game.StartFields(color).Count > 0))
+        {
+            var active = Start == color;
+            var fields = Game.StartFields(color).Count;
+            var note = fields == 0 ? Tr("nie gra", "not playing")
+                : $"{Tr("gra, pola startowe", "playing, starting spaces")}: {fields}";
+            var ibo = Game.IsIbo(color);
+            var bot = Game.IsBot(color);
+            var botKind = Game.BotKindOf(color);
+            var level = Game.DifficultyOf(color);
+            <div class="seat" @key="color" style="--player:@Art.Fill(color)">
+                <button type="button" class="tile @(active ? "active" : "") @(_dragged == color ? "dragged" : "")"
+                        aria-pressed="@(active ? "true" : "false")" style="background:@Art.Fill(color);color:@Art.Ink(color)"
+                        title="@Tr($"{Game.Called(color)} – {note}; przeciągnij, żeby zmienić kolejność tur",
+                            $"{Game.Called(color)} – {note}; drag to change the turn order")"
+                        aria-label="@($"{Tr("Pole startowe", "Starting space")}: {Game.Called(color)}")"
+                        draggable="true" @ondragstart="() => _dragged = color" @ondragend="() => _dragged = null"
+                        @ondragover:preventDefault @ondrop="() => Drop(color)" @ondrop:preventDefault
+                        @onclick="() => StartChanged.InvokeAsync(color)">
+                    <span class="number">@(fields == 0 ? "–" : fields)</span>
+                    <span class="only-full name">@Game.Called(color)</span>
+                </button>
+                @* who plays the color and as whom, once it plays at all *@
+                @if (fields > 0)
+                {
+                    <button type="button" class="pick @(ibo || bot ? "" : "active")" aria-pressed="@(ibo || bot ? "false" : "true")"
+                            data-human="@color" title="@Tr("Gracz – gra człowiek (albo Claude)",
+                                "Player – a human (or Claude)")"
+                            aria-label="@Tr("Gracz", "Player")"
+                            @onclick="() => SetHuman(color)">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                            <path d="@Art.PersonIcon" />
+                        </svg>
+                        <span class="only-full">@Tr("Gracz", "Player")</span>
+                    </button>
+                    @* the list lies over the whole tile: choosing a kind gives the color to that bot *@
+                    <label class="pick listed @(bot ? "active" : "")"
+                           title="@(bot
+                               ? Tr($"Bot {Labels.Of(botKind!.Value)} – gra aplikacja, na tych samych " +
+                                   "zasadach co gracz",
+                                   $"Bot: {Labels.Of(botKind!.Value)} – the app plays, by the same rules as a player")
+                               : Tr("Bot – gra aplikacja, na tych samych zasadach co gracz. Wybierz rodzaj z listy.",
+                                   "Bot – the app plays, by the same rules as a player. " +
+                                   "Pick its kind from the list."))">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                            <path d="@Art.OfBot(botKind)" fill-rule="evenodd" />
+                        </svg>
+                        @if (bot)
+                        {
+                            var kindName = Labels.Of(botKind!.Value);
+                            <span class="kind" aria-hidden="true"><span class="only-full">@Tr($"Bot {kindName}",
+                                $"Bot: {kindName}")</span><span class="only-compact">@kindName[..3]</span></span>
+                        }
+                        else
+                        {
+                            <span class="only-full" aria-hidden="true">Bot</span>
+                        }
+                        <select @key="(bot, botKind)" data-bot="@color"
+                                aria-label="@($"{Tr("Bot, rodzaj", "Bot, kind")}: {Game.Called(color)}")"
+                                @onchange="e => SetBot(color, e.Value)">
+                            @if (!bot)
+                            {
+                                <option value="" selected hidden></option>
+                            }
+                            @foreach (var choice in Enum.GetValues<BotKind>())
+                            {
+                                <option value="@choice" title="@BotExplain(choice)"
+                                        selected="@(bot && choice == botKind)">@Labels.Of(choice)</option>
+                            }
+                        </select>
+                    </label>
+                    @* the list lies over the whole tile: choosing a level gives the color to the IBO *@
+                    <label class="pick listed @(ibo ? "active" : "")"
+                           title="@(ibo ? Explain(level)
+                               : Tr("IBO – Inteligentny Barbarzyński Przeciwnik, gra go aplikacja. Wybierz poziom z " +
+                                   "listy.",
+                                   "IBO – Intelligent Barbarian Opponent, played by the app. " +
+                                   "Pick a level from the list."))">
+                        <svg viewBox="0 0 24 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+                            <path d="@Art.HelmetIcon" fill-rule="evenodd" />
+                        </svg>
+                        @* a narrow panel has no room for the name, but the level stays *@
+                        @if (ibo)
+                        {
+                            <span aria-hidden="true"><span class="only-full">IBO </span>@Labels.Level(level)</span>
+                        }
+                        else
+                        {
+                            <span class="only-full" aria-hidden="true">IBO</span>
+                        }
+                        <select @key="(ibo, level)" data-ibo="@color"
+                                aria-label="@($"{Tr("IBO, poziom", "IBO, level")}: {Game.Called(color)}")"
+                                @onchange="e => SetLevel(color, e.Value)">
+                            @if (!ibo)
+                            {
+                                <option value="" selected hidden></option>
+                            }
+                            @foreach (var choice in Enum.GetValues<IboDifficulty>())
+                            {
+                                <option value="@choice" title="@Explain(choice)" selected="@(ibo && choice == level)">@Labels.Level(choice): @PerAge(choice)</option>
+                            }
+                        </select>
+                    </label>
+                    @if (Game.CivilizationMode == CivilizationMode.Chosen && Game.CivilizationOf(color) is { } civilization)
+                    {
+                        var civName = Labels.Of(civilization);
+                        <label class="pick listed civ" title="@($"{Tr("Cywilizacja", "Civilization")}: {civName}")">
+                            <span class="only-full">@civName</span>
+                            <span class="only-compact">@civName[..3]</span>
+                            <CivSelect @key="civilization" Game="Game" Color="color" OnChanged="OnChanged"
+                                       Required="true" />
+                        </label>
+                    }
+                }
+            </div>
+        }
+    </div>
+    @if (Game.HasIbo)
+    {
+        <p class="hint">@Signs(Tr("IBO zawsze gra ze **Wspólnymi Cudami**, a pierwszy jest gracz.",
+            "IBO always plays with **Shared Wonders**, and the player goes first."))</p>
+    }
+    @if (Start is { } picked && !Game.CanAddStartField(picked))
+    {
+        <p class="hint warning-hint">
+            @Signs(Game.StartingSet.Settlement
+                ? Tr("To już wszystkie pola tego koloru: w pudełku nie ma więcej osad.",
+                    "That is every space this color can have: the box has no more settlements.")
+                : Tr("Bez osady każde pole potrzebuje osadnika, a w pudełku nie ma ich więcej.",
+                    "Without a settlement every space needs a settler, and the box has no more of them."))
+        </p>
+    }
+    <Help>
+        <Short>@Tr("Kolejność tur: przeciągnij kolor.", "Turn order: drag a color.")</Short>
+        <ChildContent>@Signs(Tr("Tury idą w tej kolejności, od lewej. Pierwszego gracza wylosuje zatwierdzenie mapy.",
+            "Turns go in this order, from the left. Confirming the map draws the first player."))</ChildContent>
+    </Help>
+
+    <p class="hint">@Tr("Cywilizacje:", "Civilizations:")</p>
+    <div class="picks tiles" role="group" aria-label="@Tr("Cywilizacje", "Civilizations")">
+        @Civs(CivilizationMode.None, Tr("Brak", "None"), Tr("Bez cywilizacji", "No civilizations"), Art.NoneIcon)
+        @Civs(CivilizationMode.Chosen, Tr("Wybrana", "Chosen"),
+            Tr("Cywilizacje wybrane dla graczy – każde kliknięcie losuje je od nowa",
+                "Civilizations chosen for the players – every click draws them anew"), Art.PickIcon)
+        @Civs(CivilizationMode.Random, Tr("Losowa", "Random"),
+            Tr("Cywilizacje losowane dla graczy", "Civilizations drawn at random for the players"), Art.DiceIcon)
+    </div>
+    @if (Game.CivilizationMode == CivilizationMode.Chosen)
+    {
+        <p class="hint">@Tr("Gracze dostają losowe cywilizacje, które można zmienić pod ich kolorem; kolejne " +
+            "„Wybrana” losuje od nowa. Jedną ma najwyżej jeden gracz.",
+            "Players get random civilizations, which can be changed under their color; pressing “Chosen” again draws " +
+            "anew. No two players share one.")</p>
+    }
+    else if (Game.CivilizationMode == CivilizationMode.Random)
+    {
+        <p class="hint">@Tr("Cywilizacje zostaną wylosowane przy zatwierdzeniu mapy, każda inna.",
+            "Civilizations will be drawn when the map is confirmed, each one different.")</p>
+    }
+
+    <p class="hint">@Signs(Tr("Na każdym polu startowym:", "On each starting space:"))</p>
+    <div class="picks tiles start-set" role="group"
+         aria-label="@Tr("Osada i osadnik na polu startowym", "Settlement and settler on a starting space")">
+        @Founders(Tr("Osada", "Settlement"), Tr("Osada", "Settlement"), settlement: true, settler: false)
+        @Founders(Tr("Osadnik", "Settler"), Tr("Osadnik", "Settler"), settlement: false, settler: true)
+        @Founders(Tr("Oba", "Both"), Tr("Osada i osadnik", "Settlement and settler"), settlement: true, settler: true)
+    </div>
+    <ul class="unit-tiles tiles">
+        @Piece(UnitType.Infantry, Game.StartingSet.Infantry, n => Game.StartingSet with { Infantry = n })
+        @Piece(UnitType.Cavalry, Game.StartingSet.Cavalry, n => Game.StartingSet with { Cavalry = n })
+        @Piece(UnitType.Elephant, Game.StartingSet.Elephants, n => Game.StartingSet with { Elephants = n })
+    </ul>
+    @if (Game.LimitedPieces)
+    {
+        <Help>
+            <Short>@Signs(Tr("Więcej osad: wskaż więcej pól.", "More settlements: pick more spaces."))</Short>
+            <ChildContent>@Signs(Tr("Jednostki trafiają na pola w kolejności ich wskazywania, dopóki są w pudełku.",
+                "Units go onto the spaces in the order they were picked, while the box has them."))</ChildContent>
+        </Help>
+    }
+    else
+    {
+        <p class="hint">@Signs(Tr("Więcej osad: wskaż więcej pól.", "More settlements: pick more spaces."))</p>
+    }
+</section>
+
+<section>
+    <h2>@Tr("Zasady", "Rules")</h2>
+    <label class="check switch" title="@Tr("Ograniczone elementy", "Limited pieces")">
+        <input type="checkbox" role="switch" id="limited-pieces" checked="@Game.LimitedPieces"
+               disabled="@(!Game.CanSetLimitedPieces(!Game.LimitedPieces))"
+               @onchange="e => SetLimitedPieces(e.Value is true)" />
+        <span class="only-full">@Tr("Ograniczone elementy", "Limited pieces")</span>
+        <svg class="only-compact" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="@Art.BoxIcon" />
+        </svg>
+    </label>
+    <Help>
+        <Short>@(Game.LimitedPieces ? Tr("Tyle, ile w pudełku.", "As many as in the box.")
+            : Tr("Bez limitu liczby sztuk.", "No limit on the number of pieces."))</Short>
+        <ChildContent>
+            @Signs(Game.LimitedPieces
+                ? Tr("Gracz: 7 osad, po 5 budynków każdego rodzaju, 16 piechoty, po 4 osadników, 4 słonie, 4 " +
+                    "kawalerie i 4 statki, 1 przywódca. Barbarzyńcy: 10 osad, 20 piechoty, po 4 słonie, kawalerie i " +
+                    "statki.", "Player: 7 settlements, 5 buildings of each kind, 16 infantry, 4 each of settlers, " +
+                    "elephants, cavalry and ships, 1 leader. Barbarians: 10 settlements, 20 infantry, 4 each of " +
+                    "elephants, cavalry and ships.")
+                : Tr("Pozostałe ograniczenia działają.", "The other limits still apply."))
+        </ChildContent>
+    </Help>
+    @if (!Game.CanSetLimitedPieces(!Game.LimitedPieces))
+    {
+        <p class="hint warning-hint">@Signs(Tr("Nie da się włączyć: któryś kolor ma więcej pól startowych, niż " +
+            "pozwala pudełko.", "Cannot be turned on: a color has more starting spaces than the box allows."))</p>
+    }
+</section>
+
+<section class="variants">
+    <h2>@Tr("Warianty", "Variants")</h2>
+
+    <p class="hint">@Tr("Wydarzenia:", "Events:")</p>
+    <div class="picks tiles" role="group" aria-label="@Tr("Wydarzenia", "Events")">
+        @Pick(Game.Variants with { Events = EventRule.Full }, "events-full", Tr("Zwykłe", "Normal"),
+            Tr("Wydarzenia w całości", "Events in full"), Sign(Art.WholeCardIcon))
+        @Pick(Game.Variants with { Events = EventRule.SignOnly }, "events-sign", Tr("Sam znak", "Sign only"),
+            Tr("Brak Wydarzeń – tylko znak w rogu karty", "No Events – only the sign in the card's corner"),
+            Sign(Art.CornerIcon))
+        @Pick(Game.Variants with { Events = EventRule.Choice }, "events-choice", Tr("Do wyboru", "Optional"),
+            Tr("Opcjonalne Wydarzenia", "Optional Events"), Sign(Art.HalfCardIcon))
+    </div>
+    <Help>
+        <Short>
+            @(Game.Variants.Events switch
+            {
+                EventRule.SignOnly => Tr("Z karty liczy się tylko znak w rogu.",
+                    "Only the sign in the card's corner counts."),
+                EventRule.Choice => Tr("Cała karta albo sam znak – przed dobraniem.",
+                    "The whole card or just the sign – said before drawing."),
+                _ => Tr("Karta rozpatrywana w całości.", "The card is resolved in full."),
+            })
+        </Short>
+        <ChildContent>
+            @Signs(Tr("Brak Wydarzeń: kartę Wydarzenia dobiera się jak zwykle, ale rozpatruje tylko znak w rogu. " +
+                "Opcjonalne Wydarzenia: zanim gracz dobierze kartę, mówi, czy rozpatrzy ją całą, czy sam znak.",
+                "No Events: an event card is drawn as usual, but only the sign in its corner is resolved. Optional " +
+                "Events: before drawing the card, the player says whether to resolve all of it or only the sign."))
+        </ChildContent>
+    </Help>
+
+    <p class="hint">@Tr("Koniec gry:", "Game end:")</p>
+    <div class="picks tiles four" role="group" aria-label="@Tr("Koniec gry", "Game end")">
+        @Pick(Game.Variants with { Length = GameLength.Standard }, "length-standard", Tr("6 Wieków", "6 Ages"),
+            Tr("Koniec po VI Wieku", "Ends after Age VI"), Mark("VI"))
+        @Pick(Game.Variants with { Length = GameLength.Short }, "length-short", Tr("4 Wieki", "4 Ages"),
+            Tr("Skrócona gra", "Short game"), Mark("IV"))
+        @Pick(Game.Variants with { Length = GameLength.DieRoll }, "length-roll", Tr("Rzut", "Roll"),
+            Tr("Zmienny koniec gry: Rzut na Zakończenie", "Variable game end: End Roll"), Sign(Art.DiceIcon))
+        @Pick(Game.Variants with { Length = GameLength.Wonder }, "length-wonder", Tr("Cud", "Wonder"),
+            Tr("Zmienny koniec gry: Cudowne Zakończenie", "Variable game end: Wonder Ending"),
+            Sign(Art.Glyph(Wonder.Pyramid)))
+    </div>
+    <Help>
+        <Short>
+            @(Game.Variants.Length switch
+            {
+                GameLength.Short => Tr("Skrócona gra: 4 Wieki.", "Short game: 4 Ages."),
+                GameLength.DieRoll => Tr("7 Wieków; pod koniec rzut może skończyć grę.",
+                    "7 Ages; near the end a roll may end the game."),
+                GameLength.Wonder => Tr("7 Wieków; pod koniec cud kończy grę.",
+                    "7 Ages; near the end a wonder ends the game."),
+                _ => Tr("Zwykła gra: 6 Wieków.", "Normal game: 6 Ages."),
+            })
+        </Short>
+        <ChildContent>
+            @Signs(Game.Variants.Length switch
+            {
+                GameLength.Short => Tr("Każdy zaczyna z jednym Osadnikiem więcej. W Fazie Podsumowania wszyscy biorą " +
+                    "darmowe rozwinięcie, a potem drugie – jego kostka jest z zapasu, nie z toru Wydarzeń. Gra " +
+                    "kończy się po IV Wieku.", "Everyone starts with one more settler. In the Status Phase everyone " +
+                    "takes a free advance, and then a second one – its cube comes from the supply, not from the " +
+                    "event track. The game ends after Age IV."),
+                GameLength.DieRoll => Tr("Na początku każdej z pięciu ostatnich Rund Pierwszy Gracz rzuca kością: VI " +
+                    "Wiek, runda 2. – 6, runda 3. – 5–6; VII Wiek – 4–6, 3–6 i 2–6. Trafienie kończy grę od razu " +
+                    "Podsumowaniem z samymi Celami, a po VII Wieku kończy się ona na pewno.",
+                    "At the start of each of the last five rounds the First Player rolls a die: Age VI, round 2 – on " +
+                    "a 6, round 3 – 5–6; Age VII – 4–6, 3–6 and 2–6. Such a roll ends the game at once with a Status " +
+                    "Phase of objectives only, and after Age VII it ends for certain."),
+                GameLength.Wonder => Tr("Od 2. rundy VI Wieku wzniesienie Cudu kończy grę: dogrywa się tę rundę, a " +
+                    "potem Podsumowanie z samymi Celami. Bez Cudu gra kończy się po VII Wieku.",
+                    "From round 2 of Age VI, building a wonder ends the game: the round is played out, then a Status " +
+                    "Phase of objectives only. Without a wonder the game ends after Age VII."),
+                _ => Tr("Gra kończy się po VI Wieku albo z końcem Wieku, w którym któryś gracz nie ma już miasta.",
+                    "The game ends after Age VI, or at the end of an Age in which a player has no city left."),
+            })
+        </ChildContent>
+    </Help>
+
+    @Toggle("random-leaders", Tr("Losowi przywódcy", "Random leaders"), Sign(Art.DiceIcon), Game.Variants.RandomLeaders,
+        on => Game.Variants with { RandomLeaders = on })
+    <Help>
+        <Short>@(Game.Variants.RandomLeaders ? Tr("Przywódcę losuje się przy werbunku.",
+            "The leader is drawn on recruitment.") : Tr("Przywódcę wybierasz przy werbunku.",
+            "You pick the leader on recruitment."))</Short>
+        <ChildContent>@Signs(Tr("Zamiast wybierać, kto z pozostałych przywódców zostanie zwerbowany, losujesz go.",
+            "Instead of choosing which of the remaining leaders to recruit, you draw one."))</ChildContent>
+    </Help>
+    @Toggle("shared-wonders", Tr("Wspólne Cuda", "Shared Wonders"), Sign(Art.Glyph(Wonder.Pyramid)),
+        Game.Variants.SharedWonders, on => Game.Variants with { SharedWonders = on },
+        locked: Game.HasIbo ? Tr("z IBO zawsze włączone", "always on with IBO") : null)
+    <Help>
+        <Short>
+            @(Game.HasIbo ? Tr("Z IBO zawsze włączone.", "Always on with IBO.")
+            : Game.Variants.SharedWonders
+                ? Tr("Karty Cudów leżą na stole dla wszystkich.", "Wonder cards lie on the table for everyone.")
+                : Tr("Karty Cudów trafiają na rękę.", "Wonder cards go to your hand."))
+        </Short>
+        <ChildContent>@Signs(Tr("Każda dobrana karta Cudu trafia odkryta na stół. Wznieść go może każdy, kto ma " +
+            "Inżynierię, spełnia warunki i zapłaci. Niezalecane dla nowych graczy.",
+            "Every wonder card drawn goes face up on the table. Anyone with Engineering who meets the requirements " +
+            "and pays may build it. Not recommended for new players."))</ChildContent>
+    </Help>
+    @Toggle("alternative-history", Tr("Historia Alternatywna", "Alternative History"), Sign(Art.ShuffleIcon),
+        Game.Variants.AlternativeHistory, on => Game.Variants with { AlternativeHistory = on })
+    <Help>
+        <Short>@(Game.Variants.AlternativeHistory ? Tr("Każdy dostanie 3 losowych przywódców.",
+            "Everyone gets 3 random leaders.") : Tr("Przywódcy swojej cywilizacji.",
+            "Leaders of your own civilization."))</Short>
+        <ChildContent>@Signs(Tr("Przy zatwierdzeniu mapy wszyscy przywódcy są tasowani i każdy gracz dostaje trzech, " +
+            "z dowolnych cywilizacji. Można łączyć z Losowymi Przywódcami.",
+            "When the map is confirmed, all leaders are shuffled and every player gets three, from any " +
+            "civilizations. Can be combined with random leaders."))</ChildContent>
+    </Help>
+</section>
+
+<section class="actions">
+    @* the tile that closes the stage, as ending a turn does in the game *@
+    @{
+        var missing = Tr($"Pola startowe musi mieć co najmniej {GameState.MinPlayers} graczy.",
+            $"At least {GameState.MinPlayers} players need starting spaces.");
+    }
+    <div class="picks tiles labelled one">
+        @if (Game.CanAcceptMap)
+        {
+            <ConfirmButton Text="@Tr("Zatwierdź mapę", "Confirm map")" Icon="@Art.CheckIcon" CssClass="primary"
+                           OnConfirm="Accept"
+                           Question="@Tr("Po zatwierdzeniu terenu nie da się już zmienić. Zatwierdzić?",
+                                         "The terrain cannot be changed after confirming. Confirm?")" />
+        }
+        else
+        {
+            <button type="button" class="primary" disabled
+                    title="@($"{Tr("Zatwierdź mapę", "Confirm map")} – {missing}")"
+                    aria-label="@Tr("Zatwierdź mapę", "Confirm map")">
+                <ButtonLabel Text="@Tr("Zatwierdź mapę", "Confirm map")" Icon="@Art.CheckIcon" />
+            </button>
+        }
+    </div>
+    @if (!Game.CanAcceptMap)
+    {
+        <p class="hint warning-hint">@missing</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter] public Terrain Brush { get; set; }
+    [Parameter] public EventCallback<Terrain> BrushChanged { get; set; }
+
+    /// <summary>The color whose starting fields are being chosen instead of painting terrain, if any.</summary>
+    [Parameter] public PlayerColor? Start { get; set; }
+    [Parameter] public EventCallback<PlayerColor> StartChanged { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    // the number of players whose standard table was asked for and awaits the yes
+    private int? _layout;
+
+    // the scenario asked for and awaiting the yes, the same way
+    private Scenario? _scenario;
+
+    // whether the tables and colors for five to eight players are shown, once the triangle has been pressed;
+    // until then they show only when the map already needs them
+    private bool? _more;
+
+    private bool More => _more ?? (_layout > 4 || Game.Players.Count > 4 || Game.Scenario is not null
+                                     || Game.Seating.Skip(4).Any(color => Game.StartFields(color).Count > 0));
+
+    private string MoreName => More ? Tr("Ukryj układy dla 5–8 graczy", "Hide the layouts for 5–8 players")
+        : Tr("Pokaż układy dla 5–8 graczy", "Show the layouts for 5–8 players");
+
+    // the color on its way to another place in the order of turns
+    private PlayerColor? _dragged;
+
+    // the actions the level has in the ages of the game as it is set, one after another
+    private string PerAge(IboDifficulty level)
+    {
+        var cards = GameState.IboCardTable(level, Game.Variants.Length);
+        return string.Join('/', Enumerable.Range(0, Game.LastAge).Select(age => cards[Math.Min(age, cards.Count - 1)]));
+    }
+
+    // what a level means in the game as it is set: its cards age by age, its objectives and when it meets them
+    private string Explain(IboDifficulty level)
+    {
+        var objectives = Game.IboObjectivesAt(level);
+        var when = Game.IboObjectiveAges(level).GroupBy(age => age)
+            .Select(age => age.Count() == 1 ? $"{age.Key}" : $"{age.Key} (×{age.Count()})");
+        return Tr(
+            $"Akcje: {PerAge(level)}\nCele: {objectives} ({objectives * GameState.ObjectivePoints} PZ), "
+            + $"po Wiekach {string.Join(", ", when)}",
+            $"Actions: {PerAge(level)}\n"
+            + $"Objectives: {objectives} ({objectives * GameState.ObjectivePoints} VP), "
+            + $"after Ages {string.Join(", ", when)}");
+    }
+
+    private Task SetHuman(PlayerColor color)
+    {
+        var changed = Game.SetIbo(color, false) | Game.SetBot(color, false);
+        return changed ? OnChanged.InvokeAsync() : Task.CompletedTask;
+    }
+
+    private static string BotExplain(BotKind kind) => kind switch
+    {
+        BotKind.New => Tr("Bot nowy – poprawiana kopia klasycznego",
+            "Bot: new – a reworked copy of the classic one"),
+        BotKind.Planning => Tr("Bot planujący – planuje całą turę na wycenach nowego",
+            "Bot: planning – plans the whole turn with the new one's valuations"),
+        BotKind.Strategic => Tr("Bot strategiczny – cel-stan na koniec tury i horyzont poza nią",
+            "Bot: strategic – a target state for the end of the turn and a horizon beyond it"),
+        BotKind.Master => Tr("Bot mistrzowski – próbuje każdego ruchu na kopii gry i planuje całą turę",
+            "Bot: master – tries every move on a copy of the game and plans the whole turn"),
+        _ => Tr("Bot klasyczny – dotychczasowy bot", "Bot: classic – the original bot"),
+    };
+
+    private Task SetBot(PlayerColor color, object? value)
+    {
+        if (!Enum.TryParse<BotKind>(value?.ToString(), out var kind))
+        {
+            return Task.CompletedTask;
+        }
+
+        return Game.SetBot(color, kind) ? OnChanged.InvokeAsync() : Task.CompletedTask;
+    }
+
+    private Task SetLevel(PlayerColor color, object? value)
+    {
+        if (!Enum.TryParse<IboDifficulty>(value?.ToString(), out var level))
+        {
+            return Task.CompletedTask;
+        }
+
+        var leveled = Game.SetDifficulty(color, level);
+        return Game.SetIbo(color, true) || leveled ? OnChanged.InvokeAsync() : Task.CompletedTask;
+    }
+
+    private Task Drop(PlayerColor onto)
+    {
+        var moved = _dragged is { } color && Game.MoveSeat(color, onto);
+        _dragged = null;
+        return moved ? OnChanged.InvokeAsync() : Task.CompletedTask;
+    }
+
+    // the color of the pieces that show what a starting field gets
+    private PlayerColor SetColor => Start ?? Game.Players.DefaultIfEmpty(PlayerColor.Blue).First();
+
+    // turned a quarter or three, the columns of the grid run across the screen as rows
+    private bool Sideways => Game.Turns % 2 == 1;
+
+    private int ShownWidth => Sideways ? Game.Height : Game.Width;
+
+    private int ShownHeight => Sideways ? Game.Width : Game.Height;
+
+    // the map is cut at the end of its grid, which the turn takes around the screen
+    private string CutSides => Game.Turns switch
+    {
+        1 => Tr("z dołu i z lewej", "at the bottom and on the left"),
+        2 => Tr("z lewej i z góry", "on the left and at the top"),
+        3 => Tr("z góry i z prawej", "at the top and on the right"),
+        _ => Tr("z prawej i z dołu", "on the right and at the bottom"),
+    };
+
+    private RenderFragment Turn(int quarters, string text, string name, string icon) => __builder =>
+    {
+        <button type="button" title="@name" aria-label="@name" @onclick="() => Rotate(quarters)">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="@icon" />
+            </svg>
+            <span class="only-full">@text</span>
+        </button>
+    };
+
+    private Task Rotate(int quarters)
+    {
+        Game.Rotate(quarters);
+        return OnChanged.InvokeAsync();
+    }
+
+    /// <summary>One way for the players to get their civilizations.</summary>
+    private RenderFragment Civs(CivilizationMode mode, string text, string name, string icon) => __builder =>
+    {
+        var active = Game.CivilizationMode == mode;
+
+        <button type="button" class="@(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
+                title="@name" aria-label="@name" data-civs="@mode" @onclick="() => SetCivilizationMode(mode)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="@icon" />
+            </svg>
+            <span class="only-full">@text</span>
+        </button>
+    };
+
+    private Task SetCivilizationMode(CivilizationMode mode)
+    {
+        Game.SetCivilizationMode(mode);
+        return OnChanged.InvokeAsync();
+    }
+
+    /// <summary>One choice of who is on a starting field to found or to hold a city.</summary>
+    private RenderFragment Founders(string text, string name, bool settlement, bool settler) => __builder =>
+    {
+        var set = Game.StartingSet with { Settlement = settlement, Settlers = settler ? 1 : 0 };
+        var active = set == Game.StartingSet;
+        var possible = active || Game.CanSetStartingSet(set);
+        // only doing without a settlement can be too much for the box
+        var title = possible ? name
+            : Tr($"{name} – bez osady pól jednego koloru może być najwyżej {GameState.MostStartFields(set)}",
+                $"{name} – without a settlement one color can have at most {GameState.MostStartFields(set)} spaces");
+
+        <button type="button" class="@(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
+                title="@title" aria-label="@name" disabled="@(!possible)" @onclick="() => SetStartingSet(set)">
+            <span class="pieces">
+                @if (settlement)
+                {
+                    <PieceIcon Color="SetColor" Glyph="@Art.Glyph(CityElement.Settlement)" Shape="Art.Shape(CityElement.Settlement)" />
+                }
+                @if (settler)
+                {
+                    <PieceIcon Color="SetColor" Glyph="@Art.Glyph(UnitType.Settler)" Shape="Art.Shape(UnitType.Settler)" />
+                }
+            </span>
+            <span class="only-full">@text</span>
+        </button>
+    };
+
+    /// <summary>One kind of starting unit with its number; <paramref name="with"/> gives the set for another.</summary>
+    private RenderFragment Piece(UnitType unit, int count, Func<int, StartingSet> with) => __builder =>
+    {
+        var name = Labels.Of(unit);
+        // the three kinds share what a field holds of an army
+        var full = Game.StartingSet.ArmySize() >= GameState.ArmyLimit
+            ? Tr($"{name} – na polu stoi najwyżej {GameState.ArmyLimit} jednostki wojska",
+                $"{name} – at most {GameState.ArmyLimit} army units stand on a space")
+            : name;
+        <li title="@full">
+            <CountStepper Name="@name" Value="count" CanRemove="count > 0 && Game.CanSetStartingSet(with(count - 1))"
+                          CanAdd="Game.CanSetStartingSet(with(count + 1))" OnStep="by => SetStartingSet(with(count + by))"
+                          AddTitle="@full">
+                <Icon><PieceIcon Color="SetColor" Glyph="@Art.Glyph(unit)" Shape="Art.Shape(unit)" /></Icon>
+            </CountStepper>
+            <span class="only-full">@name</span>
+        </li>
+    };
+
+    private Task Resize(object? width, object? height)
+    {
+        // An empty or non-numeric input keeps the current size.
+        var across = Parse(width, ShownWidth);
+        var down = Parse(height, ShownHeight);
+        Game.Resize(Sideways ? down : across, Sideways ? across : down);
+        return OnChanged.InvokeAsync();
+
+        static int Parse(object? value, int fallback) => int.TryParse(value?.ToString(), out var number) ? number : fallback;
+    }
+
+    private Task Divide()
+    {
+        Game.Divide();
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task LeaveUnknown()
+    {
+        Game.LeaveUnknown();
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetStartingSet(StartingSet set)
+    {
+        Game.SetStartingSet(set);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetLimitedPieces(bool limited)
+    {
+        Game.SetLimitedPieces(limited);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetVariants(Variants variants)
+    {
+        Game.SetVariants(variants);
+        return OnChanged.InvokeAsync();
+    }
+
+    /// <summary>One way of playing by a rule that has several.</summary>
+    private RenderFragment Pick(Variants set, string data, string text, string name, RenderFragment icon) => __builder =>
+    {
+        var active = set == Game.Variants;
+
+        <button type="button" class="@(active ? "active" : "")" aria-pressed="@(active ? "true" : "false")"
+                title="@name" aria-label="@name" data-variant="@data" @onclick="() => SetVariants(set)">
+            @icon
+            <span class="only-full">@text</span>
+        </button>
+    };
+
+    /// <summary>A variant that is either played or not; <paramref name="locked"/> says why it is on for good.</summary>
+    private RenderFragment Toggle(string id, string name, RenderFragment icon, bool on, Func<bool, Variants> with,
+        string? locked = null) =>
+        __builder =>
+        {
+            <label class="check switch" title="@(locked is null ? name : $"{name} – {locked}")">
+                <input type="checkbox" role="switch" id="@id" checked="@(on || locked is not null)"
+                       disabled="@(locked is not null)" @onchange="e => SetVariants(with(e.Value is true))" />
+                <span class="only-full">@name</span>
+                <span class="only-compact">@icon</span>
+            </label>
+        };
+
+    private static RenderFragment Sign(string path) => __builder =>
+    {
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
+            <path d="@path" />
+        </svg>
+    };
+
+    // the number of the last age, which needs no picture
+    private static RenderFragment Mark(string roman) => __builder =>
+    {
+        <b class="age-mark" aria-hidden="true">@roman</b>
+    };
+
+    private Task Accept()
+    {
+        Game.AcceptMap(Random.Shared);
+        return OnChanged.InvokeAsync();
+    }
+
+    // asks first only when a shape or starting fields of one's own would be lost
+    private Task ChooseLayout(int players)
+    {
+        if (!Game.IsCustomMap)
+        {
+            return UseStandardMap(players);
+        }
+
+        _layout = _layout == players ? null : players;
+        return Task.CompletedTask;
+    }
+
+    private Task UseStandardMap(int players)
+    {
+        _layout = null;
+        _scenario = null;
+        Game.UseStandardMap(players);
+        return OnChanged.InvokeAsync();
+    }
+
+    // short enough for a tile; the whole name is in the title
+    private static string ScenarioName(Scenario scenario) => scenario switch
+    {
+        Scenario.Mediterranean => Tr("Śródziemne", "Med. Sea"),
+        _ => Labels.Of(scenario),
+    };
+
+    private static int ScenarioPlayers(Scenario scenario) => Scenarios.For(scenario).Seats.Length;
+
+    private static readonly Scenario[] ScenariosBySize = [.. Enum.GetValues<Scenario>().OrderBy(ScenarioPlayers)];
+
+    private Task ChooseScenario(Scenario scenario)
+    {
+        if (!Game.IsCustomMap)
+        {
+            return UseScenario(scenario);
+        }
+
+        _scenario = _scenario == scenario ? null : scenario;
+        return Task.CompletedTask;
+    }
+
+    private Task UseScenario(Scenario scenario)
+    {
+        _scenario = null;
+        _layout = null;
+        Game.UseScenario(scenario);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Clear()
+    {
+        Game.ClearMap();
+        return OnChanged.InvokeAsync();
+    }
+}

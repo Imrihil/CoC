@@ -1,0 +1,11 @@
+@* The shared routes with the pages of this app among them. It takes no parameters but the code of the language, so
+   that the page can hand it over to the circuit. *@
+<Routes AdditionalAssemblies="Own" />
+
+@code {
+    private static readonly System.Reflection.Assembly[] Own = [typeof(ServerRoutes).Assembly];
+
+    [Parameter] public string? Shown { get; set; }
+
+    protected override void OnInitialized() => Lang.Show(Lang.Parse(Shown));
+}

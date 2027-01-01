@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clash of Cultures</title>
+    <base href="/" />
+    <link rel="preload" id="webassembly" />
+    <link rel="icon" type="image/svg+xml" href="_content/CoC.Shared/favicon.svg" />
+    <!-- by subject; the order matters, later rules override earlier ones (as in the server app's App.razor) -->
+    <link rel="stylesheet" href="_content/CoC.Shared/css/base.css" />
+    <link rel="stylesheet" href="_content/CoC.Shared/css/table.css" />
+    <link rel="stylesheet" href="_content/CoC.Shared/css/supplies.css" />
+    <link rel="stylesheet" href="_content/CoC.Shared/css/turn.css" />
+    <link rel="stylesheet" href="_content/CoC.Shared/css/players.css" />
+    <link rel="stylesheet" href="_content/CoC.Shared/css/board.css" />
+    <link rel="stylesheet" href="_content/CoC.Shared/css/panels.css" />
+    <link rel="stylesheet" href="_content/CoC.Shared/css/steppers.css" />
+    <link rel="stylesheet" href="_content/CoC.Shared/css/tiles.css" />
+    <link rel="stylesheet" href="CoC.WebAssembly.styles.css" />
+    <style>.loading { padding: 24px; text-align: center; }</style>
+    <script type="importmap"></script>
+</head>
+
+<body>
+    <div id="app">
+        <p class="loading" role="status">Wczytywanie gry…</p>
+    </div>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
+    <script src="_content/CoC.Shared/language.js"></script>
+    <script src="_content/CoC.Shared/device.js"></script>
+    <script>
+        // the few words shown before the game can pick its own
+        if (window.cocLanguage.get() === 'en') document.querySelector('.loading').textContent = 'Loading the game…';
+    </script>
+    <script src="_content/CoC.Shared/questions.js"></script>
+    <script src="_content/CoC.Shared/history.js"></script>
+    <script src="_content/CoC.Shared/cards.js"></script>
+    <script src="_content/CoC.Shared/edges.js"></script>
+    <script src="_content/CoC.Shared/advances.js"></script>
+    <script src="_content/CoC.Shared/battle.js"></script>
+    <script src="_content/CoC.Shared/files.js"></script>
+    <script src="storage.js"></script>
+    <script src="drive.js"></script>
+    <script>
+        Blazor.start().catch(() => document.querySelector('.loading').textContent = window.cocLanguage.get() === 'en'
+            ? 'The game could not be started. Reload the page.'
+            : 'Nie udało się uruchomić gry. Odśwież stronę.');
+    </script>
+</body>
+
+</html>

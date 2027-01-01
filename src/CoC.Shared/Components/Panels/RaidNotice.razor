@@ -1,0 +1,164 @@
+@* What a raid of barbarians or pirates waits for. *@
+@inherits FlowPanel
+
+@if (Game.Raid is { } raid && !Game.IsFighting)
+{
+    <fieldset class="asked-of" disabled="@(!Game.Here(raid.Player))">
+    <div class="notice" role="alert" data-raid-step="@raid.Step">
+        @switch (raid.Step)
+        {
+            case RaidStep.Barren:
+                <span>@Signs(Tr("Jałowa Ziemia: wskaż na mapie puste pole obok swojego miasta.",
+                    "Barren Land: pick an empty space on the map next to your city."))</span>
+                break;
+            case RaidStep.Settle:
+                <span>@Signs(Tr("Barbarzyńcy: wskaż na mapie pole dla ich nowej osady.",
+                    "Barbarians: pick a space on the map for their new settlement."))</span>
+                break;
+            case RaidStep.Reinforce:
+                <span>@Signs(Tr($"Barbarzyńcy rosną: wybierz jednostkę i wskaż ich miasto (zostało: {raid.Count}).",
+                    $"Barbarians grow: choose a unit and pick their city (left: {raid.Count})."))</span>
+                <div class="picks tiles figures">
+                    @foreach (var type in new[] { UnitType.Infantry, UnitType.Cavalry, UnitType.Elephant })
+                    {
+                        <button type="button" data-recruit="@type" class="@(Flow.BarbarianType == type ? "active" : "")"
+                                aria-pressed="@(Flow.BarbarianType == type ? "true" : "false")"
+                                title="@Labels.Of(type)" aria-label="@Labels.Of(type)"
+                                @onclick="() => Do(() => Flow.ChooseBarbarianType(type))">
+                            @PieceIcon.Of(PlayerColor.Barbarians, type)
+                            <span class="only-full">@Labels.Of(type)</span>
+                        </button>
+                    }
+                </div>
+                break;
+            case RaidStep.March when raid.Hired && Game.SullaDue is null:
+                <span>@Signs(Tr("Najemnicy: wskaż armię Barbarzyńców, potem sąsiednie pole. Za każdą armię płacisz:",
+                    "Mercenaries: pick a Barbarian army, then an adjacent space. For each army you pay:"))</span>
+                <div class="picks tiles four">
+                    @foreach (var resource in GameState.HireGoods.Order())
+                    {
+                        <button type="button" data-hire="@resource" class="@(Flow.HirePay == resource ? "active" : "")"
+                                aria-pressed="@(Flow.HirePay == resource ? "true" : "false")"
+                                disabled="@(!Game.CanSpend(raid.Player, resource))"
+                                title="@(Game.CanSpend(raid.Player, resource) ? Labels.Of(resource)
+                                    : Tr($"{Labels.Of(resource)} – nie masz",
+                                        $"{Labels.Of(resource)} – you have none"))"
+                                aria-label="@Labels.Of(resource)" @onclick="() => Do(() => Flow.ChooseHirePay(resource))">
+                            <ResourceIcon Resource="resource" />
+                        </button>
+                    }
+                </div>
+                <button type="button" data-hired-done @onclick="() => Do(() => Game.EndHire())">
+                    <ButtonLabel Text="@Tr("Gotowe", "Done")" Icon="@Art.CheckIcon" />
+                </button>
+                break;
+            case RaidStep.March:
+                if (Game.SullaDue is { } sulla)
+                {
+                    <span>@Game.Called(sulla) · @Tr("Sulla: Barbarzyńcy w pobliżu nie ruszą bez jego zgody.",
+                        "Sulla: nearby Barbarians move only if allowed.")</span>
+                    <button type="button" data-sulla="hold" @onclick="() => Do(() => Game.AnswerSulla(false))">
+                        @Tr("Zatrzymaj ich", "Hold them back")
+                    </button>
+                    <button type="button" data-sulla="go" @onclick="() => Do(() => Game.AnswerSulla(true))">
+                        @Tr("Pozwól ruszyć", "Let them move")
+                    </button>
+                    break;
+                }
+
+                <span>
+                    @if (raid.Steered)
+                    {
+                        @Signs(Tr("Kierujesz Barbarzyńcami: wskaż ich armię, potem dowolne sąsiednie pole.",
+                            "You steer the Barbarians: pick their army, then any adjacent space."))
+                    }
+                    else if (Game.CanDeclineSteering)
+                    {
+                        @Signs(Tr(
+                            $"Barbarzyńcy nie mają jak ruszyć na miasta ({Game.Called(raid.Player)}): " +
+                            "można nimi pokierować.",
+                            $"The Barbarians cannot march on any city ({Game.Called(raid.Player)}): " +
+                            "they can be steered."))
+                    }
+                    else
+                    {
+                        @Signs(Tr(
+                            $"Barbarzyńcy ruszają na miasta ({Game.Called(raid.Player)}): wskaż ich armię, potem pole.",
+                            $"Barbarians march on cities ({Game.Called(raid.Player)}): pick their army, then a space."))
+                    }
+                </span>
+                @if (Game.BarbarianAlly is { } ally)
+                {
+                    @foreach (var held in Game.HoldableArmies())
+                    {
+                        <button type="button" data-hold="@($"{held.Column},{held.Row}")" class="in-color" style="--player:@Art.Fill(ally); --ink:@Art.Ink(ally)"
+                                title="@Tr("Sojusze Plemienne: ta armia się nie ruszy",
+                                    "Tribal Allies: this army will not move")"
+                                @onclick="() => Do(() => Game.HoldArmy(held))">
+                            @Game.Called(ally): @Tr("wstrzymaj armię",
+                                "hold the army") @($"({held.Column + 1}, {held.Row + 1})")
+                            (@Signs("1 {Food}"))
+                        </button>
+                    }
+                }
+                @foreach (var hun in Game.CanSteerBarbarians)
+                {
+                    @foreach (var with in new[] { Resource.Gold, Resource.CultureToken })
+                    {
+                        <button type="button" data-steer="@hun" class="in-color" style="--player:@Art.Fill(hun); --ink:@Art.Ink(hun)" disabled="@(!Game.CanSpend(hun, with))"
+                                title="@(Game.CanSpend(hun, with)
+                                    ? Tr("Plemiona Hunów: po zapłacie pokierujesz Barbarzyńcami po swojemu",
+                                        "Hunnic Tribes: pay and steer the Barbarians your way")
+                                    : Tr($"{Labels.Of(with)} – nie masz", $"{Labels.Of(with)} – you have none"))"
+                                @onclick="() => Do(() => Game.SteerBarbarians(hun, with))">
+                            @Tr($"{Game.Called(hun)} kieruje",
+                                Labels.Does(Game, hun, "steers", "steer")) (<TextIcon Name="@with.ToString()" />)
+                        </button>
+                    }
+                }
+                @if (Game.CanDeclineSteering)
+                {
+                    <button type="button" data-steer="none" @onclick="() => Do(() => Game.DeclineSteering())">
+                        @Tr("Nie kieruję", "Don’t steer")
+                    </button>
+                }
+                break;
+            case RaidStep.Recall:
+                <span>@Signs(Tr("Brakuje statków Piratów: wskaż na mapie statek do zdjęcia.",
+                    "Not enough Pirate ships: pick a ship on the map to remove."))</span>
+                break;
+            case RaidStep.Sail:
+                <span>@Signs(Tr($"Piraci: wskaż na mapie morze dla ich statku (zostało: {raid.Count}).",
+                    $"Pirates: pick a sea on the map for their ship (left: {raid.Count})."))</span>
+                break;
+            case RaidStep.Tribute when Game.TributeDue is { } payer:
+                @if (Game.TributeGoods() is { Count: > 0 } goods)
+                {
+                    <span>@Tr($"Piraci: {Game.Called(payer)} oddaje 1:",
+                        $"Pirates: {Labels.Does(Game, payer, "gives", "give")} 1:")</span>
+                    <div class="picks tiles four">
+                        @foreach (var resource in goods)
+                        {
+                            <button type="button" data-tribute="@resource"
+                                    title="@Labels.Of(resource)" aria-label="@Labels.Of(resource)"
+                                    @onclick="() => Do(() => Game.PayTribute(resource))">
+                                <ResourceIcon Resource="resource" />
+                            </button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <span>
+                        @Signs(Tr(
+                            $"Piraci: {Labels.Does(Game, payer, "nie ma", "nie mają")} czego oddać – " +
+                            "wskaż na mapie miasto, które straci nastrój.",
+                            $"Pirates: {Labels.Does(Game, payer, "has", "have")} nothing to give – " +
+                            "pick a city on the map to lose mood."))
+                    </span>
+                }
+                break;
+        }
+    </div>
+    </fieldset>
+}

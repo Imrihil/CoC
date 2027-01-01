@@ -1,0 +1,459 @@
+@* The active player's advances: an icon for every group, with how many of its four they have, grey when none, and
+   beside them one for the leader over one for the civilization's advances. Any of the icons unfolds the whole board
+   above them, where the advances are marked and unmarked. *@
+@{
+    var civilization = Game.CivilizationOf(Color);
+}
+@if (Open || Unfolded)
+{
+    @* a change of government costs what was marked of the old one, so it is asked about; the question stands above
+       the board, which so stays where it was *@
+    @if (_pending is { } next && Game.GivenUpFor(Color, next) is { Count: > 0 } given)
+    {
+        <div class="confirm government-change" role="group"
+             aria-label="@Tr("Zmiana formy rządów", "Change of government")">
+            <span>
+                @Signs(Tr("Zmienić formę rządów:",
+                    "Change government:")) @Labels.Of(given[0].Group()) → <b>@Labels.Of(next.Group())</b>?
+                @Tr("Odznaczone zostaną:", "This unmarks:") @string.Join(", ", given.Select(Labels.Of)).
+            </span>
+            <button type="button" class="primary" @onclick="() => Mark(next)"><ButtonLabel Text="@Tr("Tak",
+                "Yes")" Icon="@Art.CheckIcon" /></button>
+            <button type="button" data-no @onclick="() => _pending = null"><ButtonLabel Text="@Tr("Nie",
+                "No")" Icon="@Art.CloseIcon" /></button>
+        </div>
+    }
+    @* the advances a wonder's card waits for get a star in their corner *@
+    var lacked = Game.LackedForWonders(Color, HandShown);
+    <div class="advance-board @(ReadOnly && Offer is null ? "readonly" : "") @(Offer is null ? "" : "picking")" id="advance-board">
+        @foreach (var part in Parts)
+        {
+            <div class="@(part.Key ? "governments" : "others")">
+                @foreach (var group in part)
+                {
+                    <section class="advance-group" data-group="@group"
+                             style="--group:@Art.Fill(group); --group-ink:@Art.Ink(group)">
+                        <h3>@Labels.Of(group)</h3>
+                        <ul>
+                            @foreach (var advance in group.All())
+                            {
+                                var name = Labels.Of(advance);
+                                var owned = Game.HasAdvance(Color, advance);
+                                // while an advance is being picked in the game, its rules decide, not those of marking
+                                var offered = Offer?.Invoke(advance);
+                                var refusal = Offer is null ? Game.CheckToggleAdvance(Color, advance) : AdvanceRefusal.None;
+                                // the token still to be had: what is owned has given its own already
+                                var gain = owned ? null : advance.Token();
+                                var note = offered is { } no && no != TurnRefusal.None && !owned ? Labels.Of(no)
+                                    : refusal != AdvanceRefusal.None ? Labels.Of(refusal, advance)
+                                    : Game.TradesWholeGovernment(Color, advance)
+                                        ? Tr("zmiana formy rządów: wszystkie rozwinięcia",
+                                            "change of government: all advances")
+                                    : Game.GivenUpFor(Color, advance).Count > 0
+                                        ? Tr("zmiana formy rządów", "change of government")
+                                    : advance.Token() switch
+                                    {
+                                        Resource.MoodToken => Tr("daje żeton nastroju", "gives a Mood token"),
+                                        Resource.CultureToken => Tr("daje żeton kultury", "gives a Culture token"),
+                                        _ => null,
+                                    };
+                                var waiting = lacked[advance].ToList();
+                                var star = waiting.Count == 0 ? ""
+                                    : $"\n★ {Tr("potrzebne do Cudu",
+                                        "needed for a wonder")}: {string.Join(", ", waiting.Select(Labels.Of))}";
+                                // one that works without being theirs, lent by the great library or given by their
+                                // civilization, is half the player's
+                                var lent = !owned && Game.Uses(Color, advance);
+                                var loan = !lent ? ""
+                                    : Game.Borrowed == advance && Color == Game.CurrentPlayer
+                                        ? Tr("\nZ Wielkiej Biblioteki do końca tury",
+                                            "\nFrom the Great Library until the end of the turn")
+                                    : $"\n{Tr("Równy Bogom: działa razem z rozwinięciem",
+                                        "Man God: works along with")} {Labels.Of(advance + Advances.PerGroup)}";
+                                <li title="@($"{(note is null ? name : $"{name} – {note}")}{star}{loan}\n{Labels.Effect(advance)}")">
+                                    <button type="button" data-advance="@advance"
+                                            class="advance @(owned ? "owned" : "") @(lent ? "borrowed" : "") @(_pending == advance || (Offer is not null && Chosen == advance) ? "pending" : "")"
+                                            data-gain="@gain"
+                                            aria-pressed="@(owned ? "true" : "false")"
+                                            disabled="@(offered is null ? refusal != AdvanceRefusal.None : offered != TurnRefusal.None)"
+                                            @onclick="() => Toggle(advance)">@Tile(name, Gists.Of(advance))</button>
+                                    @if (gain is { } token)
+                                    {
+                                        <ResourceIcon Resource="token" />
+                                    }
+                                    @if (!owned && Cost is not null)
+                                    {
+                                        var units = Cost(advance);
+                                        @* on the color of food, which it is paid in; greyed where nothing is *@
+                                        <span class="advance-cost @(units == 0 ? "free" : "")"
+                                              style="--food:@Art.Fill(Resource.Food)"
+                                              aria-label="@Tr("koszt", "cost"): @units">@units</span>
+                                    }
+                                    @if (waiting.Count > 0)
+                                    {
+                                        <svg class="wonder-star" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="@Art.WonderIcon" />
+                                        </svg>
+                                    }
+                                    @if (!owned && Color == Game.CurrentPlayer)
+                                    {
+                                        <BotValue Game="Game" Open="offered == TurnRefusal.None"
+                                                  Of="move => Takes(move, advance)" />
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+            </div>
+        }
+
+        @* the last column: a card of one leader at a time, chosen by the tabs on it, over the civilization's four, which
+           come with the others and are only shown *@
+        <section class="leader-card" style="--group:@Art.Fill(Color); --group-ink:@Art.Ink(Color)"
+                 aria-label="@Tr("Przywódcy", "Leaders")">
+            @if (Game.LeadersOf(Color) is { Count: > 0 } leaders)
+            {
+                var initials = leaders.LeaderInitials();
+                var states = Enumerable.Range(0, leaders.Count).Select(i => Game.StateOf(Color, i)).ToList();
+                // whoever was had last, on the map or just lost, until a tab is pressed
+                var shown = _leader ?? (Game.LeadersDrawn(Color) is [.., var last] ? last : 0);
+                var here = states[shown];
+                string State(int i) => states[i] switch
+                {
+                    LeaderState.OnMap => Tr("na mapie", "on the map"),
+                    LeaderState.Chosen => Tr("wybrany", "chosen"),
+                    LeaderState.Lost => Tr("stracony", "lost"),
+                    _ => Tr("w puli", "in the pool"),
+                };
+
+                <div class="leader-tabs" role="tablist" aria-label="@Tr("Przywódcy", "Leaders")">
+                    @for (var i = 0; i < leaders.Count; i++)
+                    {
+                        var leader = i;
+                        var state = State(leader);
+                        <button type="button" role="tab" data-leader="@leader"
+                                class="@(states[leader] == LeaderState.OnMap ? "there" : states[leader] == LeaderState.Lost ? "gone" : "")"
+                                aria-selected="@(shown == leader ? "true" : "false")"
+                                aria-label="@($"{leaders[leader].Name} – {state}")"
+                                title="@($"{leaders[leader].Name} – {state}")"
+                                @onclick="() => _leader = leader">@initials[leader]</button>
+                    }
+                </div>
+                <div class="leader-face @(here == LeaderState.OnMap ? "there" : here == LeaderState.Lost ? "lost" : "")"
+                     role="tabpanel">
+                    <div class="leader-head">
+                        <h3>@leaders[shown].Name</h3>
+                        @if (!ReadOnly && here == LeaderState.Lost)
+                        {
+                            <button type="button" title="@Tr("Wróć do puli", "Return to the pool")"
+                                    aria-label="@Tr("Wróć do puli", "Return to the pool")"
+                                    @onclick="() => ReturnLeader(shown)">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Art.UndoIcon" /></svg>
+                            </button>
+                        }
+                        else if (!ReadOnly && here == LeaderState.Chosen)
+                        {
+                            <button type="button" title="@Tr("Odrzuć jako straconego", "Discard as lost")"
+                                    aria-label="@Tr("Odrzuć", "Discard")"
+                                    @onclick="() => DiscardLeader(shown)">✕</button>
+                        }
+                        else if (!ReadOnly && Game.CanChooseLeader(Color, shown))
+                        {
+                            <button type="button" aria-label="@Tr("Wybierz",
+                                "Choose")" @onclick="() => ChooseLeader(shown)"
+                                    title="@(states.Contains(LeaderState.OnMap)
+                                        ? Tr("Wybierz – ten na mapie zostanie stracony",
+                                            "Choose – the one on the map will be lost")
+                                        : Tr("Wybierz dla figurki na mapie",
+                                            "Choose for the piece on the map"))">✓</button>
+                        }
+                    </div>
+                    <p class="leader-state">@State(shown)</p>
+                    @foreach (var ability in LeaderText(leaders[shown]).Split("\n\n"))
+                    {
+                        var parts = ability.Split('\n', 2);
+                        <h4>@parts[0]</h4>
+                        @if (parts.Length > 1)
+                        {
+                            <p>@Words(GameTerms.Bold(parts[1].Replace(" CV", " {CV}")))</p>
+                        }
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="leader-face">
+                    <p class="leader-state">@Signs(Tr("Przywódcy pojawią się po wybraniu cywilizacji.",
+                        "Leaders appear once a civilization is chosen."))</p>
+                </div>
+            }
+        </section>
+        <section class="advance-group civ-group" style="--group:@Art.Fill(Color); --group-ink:@Art.Ink(Color)">
+            @if (civilization is null || !ReadOnly)
+            {
+                <CivSelect Game="Game" Color="Color" OnChanged="OnChanged" />
+            }
+            else
+            {
+                <h3 title="@Labels.Of(civilization.Value)">@Labels.Of(civilization.Value)</h3>
+            }
+            @if (civilization is { } civ)
+            {
+                <ul>
+                    @foreach (var advance in civ.Advances())
+                    {
+                        // an IBO has what its overlay gives for it, on the terms of the overlay
+                        var overlay = Game.IsIbo(Color) ? IboBoards.Powers[advance.Power] : null;
+                        var had = Had(advance);
+                        // it has the color of what brings it; any government does for some
+                        var from = (overlay is null ? advance.With?.Group() : overlay.Group) ?? Government;
+                        <li title="@(overlay is null ? Tip(advance) : $"{advance.Name} – IBO: {IboBoards.Needs(overlay)}\n{overlay.Text}")">
+                            <button type="button" class="advance info @(had ? "owned" : "")" data-civ-advance="@advance.Power"
+                                    style="--group:@(from is { } f ? Art.Fill(f) : AnyFill); --group-ink:@(from is { } i ? Art.Ink(i) : Art.Dark)"
+                                    aria-pressed="@(had ? "true" : "false")">@Tile(advance.Name, overlay is null ? Gists.Of(advance.Power) : Gists.OfIbo(advance.Power),
+                                    had ? null : overlay is not null ? NeedsOf(overlay) : NeedsOf(advance))</button>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+}
+<div class="advance-strip">
+    @foreach (var part in Parts)
+    {
+        <div class="@(part.Key ? "governments" : "others")">
+            @foreach (var group in part)
+            {
+                var count = Game.AdvanceCount(Color, group);
+                var label = $"{Labels.Of(group)}: {count} {Tr("z", "of")} {Advances.PerGroup}";
+                <button type="button" data-group="@group" title="@label" aria-label="@label"
+                        aria-expanded="@(Open || Unfolded ? "true" : "false")" aria-controls="advance-board"
+                        @onclick="Unfold">
+                    <svg viewBox="0 0 34 34" aria-hidden="true">
+                        <rect x="1" y="1" width="28" height="28" rx="6" fill="@(count > 0 ? Art.Fill(group) : NoneFill)"
+                              stroke="@(count > 0 ? "#ffffff59" : NoneRim)" />
+                        <path d="@Art.Glyph(group)" fill="@(count > 0 ? Art.Ink(group) : NoneInk)"
+                              transform="translate(5.4 5.4) scale(0.8)" />
+                        @Count(count)
+                    </svg>
+                </button>
+            }
+        </div>
+    }
+    @{
+        var brought = civilization?.Advances().Count(Had) ?? 0;
+        var civLabel = civilization is { } named
+            ? $"{Labels.Of(named)}: {brought} {Tr("z", "of")} {named.Advances().Count}"
+            : Tr("Cywilizacja: niewybrana", "Civilization: not chosen");
+        var leaderThere = Game.FindLeader(Color) is not null;
+        var leading = Game.CurrentLeader(Color) is { } at && Game.LeadersOf(Color) is { Count: > 0 } led ? led[at] : null;
+        var leaderLabel = !leaderThere ? Tr("Brak przywódcy na mapie", "No leader on the map")
+            : leading is null ? Tr("Przywódca na mapie", "Leader on the map")
+            : Tr($"Przywódca: {leading.Name} – na mapie", $"Leader: {leading.Name} – on the map");
+    }
+    @* the leader has the shape of its piece on the map, apart from the crown of autocracy *@
+    <button type="button" class="leader-tab" aria-label="@leaderLabel"
+            title="@(leading is null ? leaderLabel : $"{leaderLabel}\n{LeaderText(leading)}")"
+            aria-expanded="@(Open || Unfolded ? "true" : "false")" aria-controls="advance-board" @onclick="Unfold">
+        <svg viewBox="0 0 34 34" aria-hidden="true">
+            <PieceBadge Color="Color" Glyph="@Art.Glyph(UnitType.Leader)" Shape="PieceBadge.BadgeShape.Patch"
+                        Size="26" X="15" Y="15" Absent="!leaderThere" />
+        </svg>
+    </button>
+    <button type="button" class="civ-tab" title="@civLabel" aria-label="@civLabel"
+            aria-expanded="@(Open || Unfolded ? "true" : "false")" aria-controls="advance-board" @onclick="Unfold">
+        <svg viewBox="0 0 34 34" aria-hidden="true">
+            <rect x="1" y="1" width="28" height="28" rx="6" fill="@(brought > 0 ? Art.Fill(Color) : NoneFill)"
+                  stroke="@(brought > 0 ? "#ffffff59" : NoneRim)" />
+            <path d="@Art.BannerIcon" fill="@(brought > 0 ? Art.Ink(Color) : NoneInk)"
+                  transform="translate(5.4 5.4) scale(0.8)" />
+            @Count(brought)
+        </svg>
+    </button>
+</div>
+
+@code {
+    // the other groups, then the forms of government, which are framed together
+    private static readonly IGrouping<bool, AdvanceGroup>[] Parts =
+        [.. Enum.GetValues<AdvanceGroup>().GroupBy(group => group.IsGovernment())];
+
+    // an icon of what the color has nothing of
+    private const string NoneFill = "#3b4049";
+    private const string NoneRim = "#565d69";
+    private const string NoneInk = "#878e9a";
+
+    // a civilization advance that any government brings, before there is one
+    private const string AnyFill = "#cbd5e1";
+
+    // an advance of another government, waiting for a yes
+    private Advance? _pending;
+    private PlayerColor _shown;
+    // the tab of the leader card pressed, if any was
+    private int? _leader;
+
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter] public PlayerColor Color { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The board only shows what is owned; a click on it changes nothing.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>Whether the color's cards are seen as the board is, so that it may show what they wait for.</summary>
+    [Parameter] public bool HandShown { get; set; }
+
+    /// <summary>What each advance would take of the color; written on those it lacks, where given.</summary>
+    [Parameter] public Func<Advance, int>? Cost { get; set; }
+
+    /// <summary>While an advance can be taken: what keeps each one from being picked.</summary>
+    [Parameter] public Func<Advance, TurnRefusal>? Offer { get; set; }
+
+    /// <summary>The board has been unfolded by one of the icons.</summary>
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>Holds the board up, as while an advance is being picked.</summary>
+    [Parameter] public bool Unfolded { get; set; }
+
+    [Parameter] public Advance? Chosen { get; set; }
+    [Parameter] public EventCallback<Advance> OnPick { get; set; }
+
+    // the color's form of government, if it has one
+    private AdvanceGroup? Government => Game.Government(Color);
+
+    // the name of an advance over what it does; both scroll where that takes more than its line (advances.js)
+    /// <summary>The face of an advance's tile: its name over what it does.</summary>
+    public static RenderFragment Tile(string name, string gist, RenderFragment? needs = null) => __builder =>
+    {
+        <span class="advance-scroll">
+            <span class="advance-name">@name</span>
+            <span class="advance-gist">
+                <span>@CardFace.Words(gist, openings: false)</span>
+                @if (needs is not null)
+                {
+                    <span class="advance-needs">@needs</span>
+                }
+            </span>
+        </span>
+    };
+
+    private static RenderFragment Count(int count) => __builder =>
+    {
+        @if (count > 0)
+        {
+            <circle cx="25.5" cy="25.5" r="8" fill="#ffffff" stroke="@Art.Dark" />
+            @((MarkupString)$"<text x=\"25.5\" y=\"29.3\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"{Art.Dark}\">{count}</text>")
+        }
+    };
+
+    // whether the move of a bot takes the advance, bought or given
+    private static bool Takes(BotMove move, Advance advance) =>
+        (move is AdvanceMove bought && bought.Advance == advance)
+        || (move is FreeAdvanceMove free && free.Advance == advance);
+
+    private bool Had(CivAdvance advance) =>
+        Game.IsIbo(Color) ? Game.IboHas(Color, advance.Power) : Game.HasCivAdvance(Color, advance);
+
+    // what a leader does for whoever leads with them: an IBO has its own overlay of them
+    private string LeaderText(CivLeader leader) =>
+        Game.IsIbo(Color) ? $"{Tr("Jako IBO", "As IBO")}\n{IboBoards.Leaders[leader.Leader]}" : leader.Text;
+
+    // what a civilization's advance waits for, as it is named behind what it does
+    private static RenderFragment NeedsOf(CivAdvance advance) => __builder =>
+    {
+        @(advance.With is { } needed ? Labels.Of(needed) : Tr("forma rządów", "government"))
+    };
+
+    // an IBO waits for so many advances of a group: their number and the group's sign, as its name would leave the
+    // description no room
+    private static RenderFragment NeedsOf(IboPower power) => __builder =>
+    {
+        if (power.Group is { } group)
+        {
+            @($"{power.Count}×")
+            <svg viewBox="0 0 24 24" role="img" aria-label="@Labels.Of(group)"><path d="@Art.Glyph(group)" /></svg>
+        }
+        else
+        {
+            @Tr("rządy", "gov’t")
+        }
+    };
+
+    private static string Tip(CivAdvance advance)
+    {
+        var with = advance.With is { } needed ? $"{Tr("z rozwinięciem", "with the advance")}: {Labels.Of(needed)}"
+            : Tr("z dowolną formą rządów", "with any government");
+        return $"{advance.Name} – {with}\n{advance.Text}";
+    }
+
+    protected override void OnParametersSet()
+    {
+        // the tab pressed was of another player's leaders
+        if (Color != _shown)
+        {
+            _leader = null;
+        }
+
+        // the question was about another player's government
+        if (Color != _shown || ReadOnly)
+        {
+            _shown = Color;
+            _pending = null;
+        }
+    }
+
+    private Task Unfold()
+    {
+        _pending = null;
+        return OpenChanged.InvokeAsync(!Open);
+    }
+
+    private Task ChooseLeader(int leader) =>
+        !ReadOnly && Game.ChooseLeader(Color, leader) ? OnChanged.InvokeAsync() : Task.CompletedTask;
+
+    private Task DiscardLeader(int leader) =>
+        !ReadOnly && Game.DiscardLeader(Color, leader) ? OnChanged.InvokeAsync() : Task.CompletedTask;
+
+    private Task ReturnLeader(int leader)
+    {
+        // the card stays in view, though it is no longer the last one had
+        _leader = leader;
+        return !ReadOnly && Game.ReturnLeader(Color, leader) ? OnChanged.InvokeAsync() : Task.CompletedTask;
+    }
+
+    private Task Toggle(Advance advance)
+    {
+        if (Offer is not null)
+        {
+            return OnPick.InvokeAsync(advance);
+        }
+
+        if (ReadOnly)
+        {
+            return Task.CompletedTask;
+        }
+
+        // pressed again, the one asked about takes the question back
+        if (_pending == advance)
+        {
+            _pending = null;
+            return Task.CompletedTask;
+        }
+
+        // a government held whole moves over whole, which loses nothing, so there is nothing to ask
+        if (Game.GivenUpFor(Color, advance).Count > 0 && !Game.TradesWholeGovernment(Color, advance))
+        {
+            _pending = advance;
+            return Task.CompletedTask;
+        }
+
+        return Mark(advance);
+    }
+
+    private Task Mark(Advance advance)
+    {
+        _pending = null;
+        return Game.ToggleAdvance(Color, advance) ? OnChanged.InvokeAsync() : Task.CompletedTask;
+    }
+}

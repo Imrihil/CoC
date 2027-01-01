@@ -1,0 +1,142 @@
+@* A player piece: colored plate + icon, in the shape it has on the board. Rendered inside a parent <svg>. *@
+<g transform="translate(@Art.N(X) @Art.N(Y))" class="piece">
+    @switch (Shape)
+    {
+        case BadgeShape.Settlement:
+            <circle r="@Art.N(Size / 2)" fill="@Plate" stroke="@Rim" stroke-width="0.8" />
+            break;
+        case BadgeShape.Building:
+            <path d="@BuildingPath" fill="@Plate" stroke="@Rim" stroke-width="0.8" />
+            break;
+        case BadgeShape.Arch:
+            <path d="@ArchPath" fill="@Plate" stroke="@Rim" stroke-width="0.8" />
+            break;
+        case BadgeShape.Patch:
+            <polygon points="@PatchPoints" fill="@Plate" stroke="@Rim" stroke-width="0.8" />
+            break;
+        case BadgeShape.Pill:
+            <rect x="@Art.N(-Size / 2)" y="@Art.N(-Size * 0.3)" width="@Art.N(Size)" height="@Art.N(Size * 0.6)"
+                  rx="@Art.N(Size * 0.3)" fill="@Plate" stroke="@Rim" stroke-width="0.8" />
+            break;
+        case BadgeShape.Wonder:
+            <path d="@WonderPath" fill="@Plate" stroke="#ffd54a" stroke-width="1.6" />
+            break;
+    }
+    <path d="@Glyph" fill="@(Absent ? "#878e9a" : Art.Ink(Color))" fill-rule="evenodd"
+          transform="translate(@Art.N(GlyphX - GlyphSize / 2) @Art.N(GlyphY - GlyphSize / 2)) scale(@(Art.N(GlyphSize / 24)))" />
+</g>
+
+@code {
+    public enum BadgeShape
+    {
+        /// <summary>A disc, as in the middle of a city.</summary>
+        Settlement,
+        /// <summary>A quarter of the cake around the settlement: the first one, up and to the right.</summary>
+        Building,
+        /// <summary>A patch with a round top instead of the triangle. Settlers.</summary>
+        Arch,
+        /// <summary>A shoulder mark: a rectangle with a triangle on top. Military units.</summary>
+        Patch,
+        /// <summary>A rectangle with rounded sides. Ships.</summary>
+        Pill,
+        /// <summary>The quarter with a golden rim, up and to the left: the wonder's place in a full city.</summary>
+        Wonder,
+    }
+
+    // the hole the settlement sits in, as a part of a quarter's radius
+    private const double Hole = 0.33;
+
+    [Parameter, EditorRequired] public PlayerColor Color { get; set; }
+    [Parameter, EditorRequired] public string Glyph { get; set; } = "";
+    [Parameter, EditorRequired] public BadgeShape Shape { get; set; }
+
+    /// <summary>
+    /// Width of the disc, the quarter and the pill; the patch and the arch are a bit taller than it is wide.
+    /// </summary>
+    [Parameter] public double Size { get; set; } = 13;
+
+    [Parameter] public double X { get; set; }
+    [Parameter] public double Y { get; set; }
+
+    /// <summary>Drawn grey: a piece that is not on the map, where one is shown beside the map.</summary>
+    [Parameter] public bool Absent { get; set; }
+
+    /// <summary>A piece standing on the board, not the picture of one in a panel.</summary>
+    [Parameter] public bool OnMap { get; set; }
+
+    private string Plate => Absent ? "#3b4049" : OnMap ? Art.Plate(Color) : Art.Fill(Color);
+
+    private string Rim => Absent ? "#565d69" : Art.Dark;
+
+    private double GlyphSize => Size * Shape switch
+    {
+        BadgeShape.Building or BadgeShape.Wonder => 0.5,
+        BadgeShape.Patch or BadgeShape.Arch => 0.68,
+        BadgeShape.Pill => 0.57,
+        _ => 0.66,
+    };
+
+    // in a quarter the glyph sits half way across the ring, a little off the middle of its box
+    private double GlyphX => Shape switch
+    {
+        BadgeShape.Building => -QuarterGlyph,
+        BadgeShape.Wonder => QuarterGlyph,
+        _ => 0,
+    };
+
+    // the patch and the arch have their glyph low, below the triangle or the round top
+    private double GlyphY => Shape switch
+    {
+        BadgeShape.Building or BadgeShape.Wonder => QuarterGlyph,
+        BadgeShape.Patch or BadgeShape.Arch => Size * 0.12,
+        _ => 0,
+    };
+
+    private double QuarterGlyph => Size * ((1 + Hole) / 2 * Math.Sqrt(0.5) - 0.5);
+
+    // the cake's center is the lower left corner of the box
+    private string BuildingPath
+    {
+        get
+        {
+            var (half, outer, inner) = (Size / 2, Art.N(Size), Art.N(Size * Hole));
+            var (low, high, hole) = (Art.N(half), Art.N(-half), Size * Hole);
+            return $"M{high},{high} A{outer},{outer} 0 0 1 {low},{low} H{Art.N(hole - half)} "
+                   + $"A{inner},{inner} 0 0 0 {high},{Art.N(half - hole)} Z";
+        }
+    }
+
+    // and here the lower right one
+    private string WonderPath
+    {
+        get
+        {
+            var (half, outer, inner) = (Size / 2, Art.N(Size), Art.N(Size * Hole));
+            var (low, high, hole) = (Art.N(half), Art.N(-half), Size * Hole);
+            return $"M{high},{low} A{outer},{outer} 0 0 1 {low},{high} V{Art.N(half - hole)} "
+                   + $"A{inner},{inner} 0 0 0 {Art.N(half - hole)},{low} Z";
+        }
+    }
+
+    // as wide and as tall as the patch
+    private string ArchPath
+    {
+        get
+        {
+            var (halfWidth, halfHeight) = (Size * 0.45, Size * 0.56);
+            var (w, shoulder) = (Art.N(halfWidth), Art.N(halfWidth - halfHeight));
+            return $"M-{w},{Art.N(halfHeight)} V{shoulder} A{w},{w} 0 0 1 {w},{shoulder} V{Art.N(halfHeight)} Z";
+        }
+    }
+
+    private string PatchPoints
+    {
+        get
+        {
+            var (halfWidth, halfHeight) = (Size * 0.45, Size * 0.56);
+            var shoulder = -halfHeight + Size * 0.32;
+            return $"0,{Art.N(-halfHeight)} {Art.N(halfWidth)},{Art.N(shoulder)} {Art.N(halfWidth)},{Art.N(halfHeight)} "
+                   + $"{Art.N(-halfWidth)},{Art.N(halfHeight)} {Art.N(-halfWidth)},{Art.N(shoulder)}";
+        }
+    }
+}

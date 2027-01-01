@@ -1,0 +1,221 @@
+@* The summary between two ages: its steps in their order, and what the one under way offers the player whose turn
+   it is. Objectives settle themselves; only a choice of which card to use is asked about. In the turn of an IBO only
+   the steps stand, worded by what it does in them, as its own button takes it through. *@
+@inherits FlowPanel
+@{ var ibo = Game.IsIboTurn; }
+<div class="summary">
+    <ol aria-label="@Tr("Etapy Fazy Podsumowania", "Status Phase steps")">
+        <li class="@Now(SummaryStep.Objectives)">@Signs(ibo ? Tr("**Cele**", "**Objectives**")
+            : Tr("**Cele** – zaliczane same, płatne po zgodzie",
+                "**Objectives** – automatic, paid ones ask first"))</li>
+        <li class="@Now(SummaryStep.FreeAdvance)">@Signs(Tr("Darmowe rozwinięcie", "Free advance"))</li>
+        @if (Game.Variants.Length == GameLength.Short)
+        {
+            <li class="@Now(SummaryStep.SecondAdvance)">@Signs(Tr("Drugie darmowe rozwinięcie",
+                "Second free advance"))</li>
+        }
+        <li>@Signs(Tr("**Karty Akcji** i **Celu** – dobierane same",
+            "**Action** and **Objective Cards** – drawn automatically"))</li>
+        <li class="@Now(SummaryStep.RazeCity)">@Signs(ibo
+            ? Tr("Nastrój miast (zamiast burzenia)", "City mood (instead of razing)")
+            : Tr("Zburzenie miasta", "Raze a city"))</li>
+        <li class="@Now(SummaryStep.Government)">
+            @Signs(ibo
+                ? Tr("Kultura za **Tradycje** (zamiast rządów)",
+                    "Culture for the **Culture** group (instead of government)")
+                : Tr("Zmiana formy rządów", "Change of government"))
+        </li>
+        <li class="@Now(SummaryStep.FirstPlayer)">@Tr("Pierwszy gracz", "First player")</li>
+    </ol>
+
+    @if (!ibo && Game.TurnHere)
+    {
+        <div class="action-details">
+            @switch (Game.Step)
+            {
+                case SummaryStep.Objectives when Game.PaidOffers() is { Count: > 0 } paid:
+                    <p class="hint">@Signs(Tr($"{Game.Called(Player)}: te **Cele** kosztują surowce – czy zrealizować?",
+                        $"{Game.Called(Player)}: these **Objectives** cost resources – complete them?"))</p>
+                    @foreach (var (card, name, cost) in paid)
+                    {
+                        <div class="paid-goal" data-paid="@card.Id"
+                             title="@Tr($"{CardMarkup.About(card)}\nKarta {card.Id}",
+                                 $"{CardMarkup.About(card)}\nCard {card.Id}")">
+                            <span><em>@name</em> @Tr("za", "for") @Signs($"2 {{{cost}}}")</span>
+                            <button type="button" data-take="@card.Id"
+                                    @onclick="() => Do(() => Game.AnswerPaidGoal(card.Id, cost, true))"><ButtonLabel
+                                    Text="@Tr("Zrealizuj", "Complete")" Icon="@Art.CheckIcon" /></button>
+                            <button type="button" data-leave="@card.Id"
+                                    @onclick="() => Do(() => Game.AnswerPaidGoal(card.Id, cost, false))"><ButtonLabel
+                                    Text="@Tr("Zachowaj", "Keep")" Icon="@Art.CloseIcon" /></button>
+                        </div>
+                    }
+                    break;
+
+                case SummaryStep.Objectives:
+                    var shared = Game.ChoosesCard;
+                    <p class="hint">@Signs(shared
+                        ? Tr(
+                            $"{Game.Called(Player)}: ten **Cel** masz na dwóch kartach – którą zrealizować? " +
+                            "Druga zostaje na ręce.",
+                            $"{Game.Called(Player)}: two cards hold this **Objective** – which one? " +
+                            "The other stays in hand.")
+                        : Tr($"{Game.Called(Player)}: tylko jeden z tych **Celów** można teraz zrealizować.",
+                            $"{Game.Called(Player)}: only one of these **Objectives** can be completed now."))</p>
+                    <div class="choices">
+                        @foreach (var card in Game.ObjectiveChoices())
+                        {
+                            <button type="button" data-objective="@card.Id"
+                                    title="@Tr($"{CardMarkup.About(card)}\nKarta {card.Id}",
+                                        $"{CardMarkup.About(card)}\nCard {card.Id}")"
+                                    @onclick="() => Do(() => Game.ChooseObjective(card.Id))">
+                                @* for one goal the cards are told apart by both their names *@
+                                @if (shared)
+                                {
+                                    <span><em>@card.Name</em> / <em>@card.BottomName</em></span>
+                                }
+                                else
+                                {
+                                    <em>@Game.ChoiceName(card)</em>
+                                }
+                            </button>
+                        }
+                    </div>
+                    break;
+
+                case SummaryStep.FreeAdvance or SummaryStep.SecondAdvance when Game.SummaryHeld:
+                    <p class="hint">@Signs(Tr("Najpierw rozpatrz wydarzenie, które przyniosło rozwinięcie.",
+                        "First resolve the event that the advance brought."))</p>
+                    <button type="button" class="wide primary" data-continue disabled="@(!Game.CanContinueSummary)"
+                            title="@(Game.CanContinueSummary
+                                ? null : Tr("Najpierw dokończ to, co czeka", "Finish what is waiting first"))"
+                            @onclick="() => Do(() => Game.ContinueSummary())"><ButtonLabel Text="@Tr("Dalej", "Next")"
+                            Icon="@Art.PlayIcon" /></button>
+                    break;
+
+                case SummaryStep.FreeAdvance or SummaryStep.SecondAdvance:
+                    <p class="hint">@Signs(Tr("Wybierz darmowe rozwinięcie na planszy u dołu ekranu.",
+                        "Pick a free advance on the board at the bottom of the screen."))</p>
+                    @if (Flow.ChosenAdvance is { } advance)
+                    {
+                        <button type="button" class="wide primary confirm-action"
+                                disabled="@(Game.CheckFreeAdvance(advance) != TurnRefusal.None)"
+                                title="@Labels.Of(Game.CheckFreeAdvance(advance))"
+                                @onclick="() => Do(() => Flow.TakeFreeAdvance())">@Tr("Weź:",
+                                "Take:") @Labels.Of(advance)</button>
+                    }
+                    break;
+
+                case SummaryStep.RazeCity:
+                    <p class="hint">@Signs(Tr(
+                        "Możesz zburzyć miasto o rozmiarze 1 i dostać 1 {Gold}. Wskaż je na mapie.",
+                        "You may raze a city of size 1 and get 1 {Gold}. Pick it on the map."))</p>
+                    @if (Flow.Field is { } city && Game.RazableCities().Contains(city))
+                    {
+                        <button type="button" class="wide primary confirm-action" @onclick="() => Do(() => Flow.Raze())">
+                            @Tr("Zburz miasto", "Raze") @Game.CityName(city)
+                        </button>
+                    }
+                    break;
+
+                case SummaryStep.Government when Game.Government(Player) is { } current:
+                    <p class="hint">@Tr("Teraz:", "Now:") @Labels.Of(current). @Tr(
+                        "Możesz przenieść wszystkie kostki do innej formy.",
+                        "You may move all cubes to another government.")</p>
+                    <div class="picks tiles">
+                        @foreach (var group in Game.GovernmentChoices())
+                        {
+                            <button type="button" class="@(Flow.Government == group ? "active" : "")" title="@Labels.Of(group)"
+                                    aria-label="@Labels.Of(group)" aria-pressed="@(Flow.Government == group ? "true" : "false")"
+                                    @onclick="() => Do(() => Flow.ChooseGovernment(group))">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="@Art.Fill(group)" aria-hidden="true">
+                                    <path d="@Art.Glyph(group)" fill-rule="evenodd" />
+                                </svg>
+                                <span class="only-full">@Labels.Of(group)</span>
+                            </button>
+                        }
+                    </div>
+                    @if (Flow.Government is { } chosen)
+                    {
+                        @* the tiles of the board of advances: the first one goes over in any case *@
+                        <div class="advance-group government-pick" data-group="@chosen"
+                             style="--group:@Art.Fill(chosen); --group-ink:@Art.Ink(chosen)">
+                            <h3>@Labels.Of(chosen)</h3>
+                            <ul>
+                                @foreach (var piece in chosen.All())
+                                {
+                                    var first = piece == chosen.Top();
+                                    var taken = first || Flow.Others.Contains(piece);
+                                    var name = Labels.Of(piece);
+                                    var always = first ? Tr(" – przechodzi zawsze", " – always moves over") : "";
+                                    <li title="@($"{name}{always}\n{Labels.Effect(piece)}")">
+                                        <button type="button" data-advance="@piece"
+                                                class="advance @(taken ? "owned" : "") @(first ? "info" : "")"
+                                                aria-pressed="@(taken ? "true" : "false")"
+                                                disabled="@(!first && !Flow.CanToggleOther(piece))"
+                                                @onclick="() => first ? Task.CompletedTask : Do(() => Flow.ToggleOther(piece))">@AdvancesBar.Tile(name, Gists.Of(piece))</button>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                        <button type="button" class="wide primary confirm-action" disabled="@(Flow.Others.Count != Flow.OtherPlaces)"
+                                title="@(Flow.Others.Count == Flow.OtherPlaces ? null
+                                    : Tr($"Zaznacz jeszcze: {Flow.OtherPlaces - Flow.Others.Count}",
+                                        $"Still to mark: {Flow.OtherPlaces - Flow.Others.Count}"))"
+                                @onclick="() => Do(() => Flow.ChangeGovernment())"><ButtonLabel
+                                Text="@Tr("Zmień formę rządów", "Change government")" Icon="@Art.CheckIcon" /></button>
+                        @if (Flow.Others.Count < Flow.OtherPlaces)
+                        {
+                            <p class="hint">@Tr("Zaznacz jeszcze:",
+                                "Still to mark:") @(Flow.OtherPlaces - Flow.Others.Count).</p>
+                        }
+                    }
+                    break;
+
+                case SummaryStep.FirstPlayer:
+                    var lit = Game.ChooserByLighthouse;
+                    var many = Labels.NamedAsMany(Game, Player);
+                    var deed = (lit, many) switch
+                    {
+                        (true, true) => Tr("mają Wielką Latarnię Morską i wskazują",
+                            "have the Great Lighthouse and choose"),
+                        (true, false) => Tr("ma Wielką Latarnię Morską i wskazuje",
+                            "has the Great Lighthouse and chooses"),
+                        (false, true) => Tr("mają najwięcej żetonów nastroju i kultury i wskazują",
+                            "have the most mood and culture tokens and choose"),
+                        _ => Tr("ma najwięcej żetonów nastroju i kultury i wskazuje",
+                            "has the most mood and culture tokens and chooses"),
+                    };
+                    <p class="hint">
+                        @Signs(Tr($"{Game.Called(Player)} {deed}, kto zacznie następny wiek.",
+                            $"{Game.Called(Player)} {deed} who starts the next age."))
+                    </p>
+                    <div class="picks tiles players">
+                        @foreach (var color in Game.TurnOrder)
+                        {
+                            <button type="button" style="--player:@Art.Fill(color); --ink:@Art.Ink(color)" data-first="@color"
+                                    title="@Game.Called(color)" @onclick="() => Do(() => Game.ChooseFirstPlayer(color))">@Game.Called(color)</button>
+                        }
+                    </div>
+                    break;
+            }
+
+            @* what costs resources has a "keep" of its own beside each card *@
+            @if (Game.CanSkipSummaryStep && Game.PaidOffers().Count == 0)
+            {
+                <button type="button" class="wide" data-skip @onclick="Skip"><ButtonLabel
+                    Text="@Tr("Rezygnuję", "Skip")" Icon="@Art.CloseIcon" /></button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private string Now(SummaryStep step) => Game.Step == step ? "now" : "";
+
+    private Task Skip() => Do(() =>
+    {
+        Game.SkipSummaryStep();
+        Flow.Reset();
+    });
+}

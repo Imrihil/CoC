@@ -1,0 +1,188 @@
+@using System.Globalization
+@using System.Text.RegularExpressions
+
+@* The log of the game, the newest on top, under a heading for every round. The newest goes in at the start, so
+   everything is keyed: without that every line below it would be written to the page anew. *@
+@{
+    // the cards the names of events in the lines stand for, each once however often it is named
+    var tips = new Dictionary<string, IReadOnlyList<Card>>();
+}
+<section class="history @(_unfolded ? "" : "short")">
+    <h2 class="keep">@Tr("Historia", "History")</h2>
+    @* folded, which only the strip of a narrow window does (players.css), this is as tall as the newest lines, and what
+       stands under them is there to scroll to *@
+    @* drawn anew at each folding, so that it starts at the newest line, not where it was scrolled to before *@
+    <div class="history-body" @key="_unfolded">
+        @if (Game.Log.Count == 0)
+        {
+            <p class="hint">@Tr("Jeszcze nic się nie wydarzyło.", "Nothing has happened yet.")</p>
+        }
+
+        @* a round's lines stand in a box of their own, so its heading stays on top only as long as they pass under it *@
+        @foreach (var part in Parts)
+        {
+            <div class="history-part" @key="part.Key">
+            @* a round whose newest line is not among the kept ones goes with its heading *@
+            <h3 class="@Age(part.First().At)">@Tr("Wiek", "Age") @TimeTrack.Roman(part.Key.Age) · @(part.Key.Summary
+                ? Tr("Faza Podsumowania", "Status Phase")
+                : Tr($"Runda {part.Key.Round}", $"Round {part.Key.Round}"))</h3>
+            <ol class="@Age(part.First().At)">
+                @foreach (var (entry, at) in part)
+                {
+                    <li @key="at" class="@(entry.Number is null ? "event" : "") @(entry.Note is null ? "" : "explained") @Age(at)"
+                        style="--player:@Art.Fill(entry.Player)"
+                        title="@(entry.Why is null ? Game.Called(entry.Player) : $"{Game.Called(entry.Player)}: {Game.NoteOf(entry)}")">
+                        <span class="number">@(entry.Number?.ToString(CultureInfo.InvariantCulture) ?? (entry.Extra ? "+" : "!"))</span>
+                        <span class="what">
+                            @foreach (var (text, cards) in Pieces(entry, at))
+                            {
+                                if (cards is null)
+                                {
+                                    @Signs(text)
+                                }
+                                else
+                                {
+                                    var tip = $"card-tip-{string.Join('-', cards.Select(card => card.Id))}";
+                                    tips[tip] = cards;
+                                    @* its own empty title keeps the line's from showing over the card *@
+                                    <em class="card-name" tabindex="0" title="" data-card-tip="@tip">@text</em>
+                                }
+                            }
+                        </span>
+                        @if (entry.Changes.Count > 0)
+                        {
+                            <span class="changes">
+                                @foreach (var (resource, by) in entry.Changes.OrderBy(c => c.Resource))
+                                {
+                                    <span title="@Labels.Of(resource)">
+                                        @by.ToString("+0;−0", CultureInfo.InvariantCulture)
+                                        <ResourceIcon Resource="resource" />
+                                    </span>
+                                }
+                            </span>
+                        }
+                    </li>
+                }
+            </ol>
+            </div>
+        }
+
+        @* under the first lines of the game: what it is played with *@
+        @if (Played.Any())
+        {
+            <div class="history-variants">
+                <h3>@Tr("Warianty", "Variants")</h3>
+                <ul>
+                    @foreach (var (name, icon) in Played)
+                    {
+                        <li data-history-variant>
+                            <span class="variant-icon" aria-hidden="true">
+                                @if (icon is null)
+                                {
+                                    <b>IV</b>
+                                }
+                                else
+                                {
+                                    <svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="@icon" /></svg>
+                                }
+                            </span>
+                            <span>@name</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+
+    <div class="history-foot">
+        @if (Game.Log.Count > Kept)
+        {
+            <button type="button" class="history-more" data-history-more aria-expanded="@(_unfolded ? "true" : "false")"
+                    title="@(_unfolded
+                        ? Tr("Zostaw dwa ostatnie wpisy", "Keep the last two entries")
+                        : Tr("Pokaż całą historię", "Show the whole history"))"
+                    @onclick="() => _unfolded = !_unfolded">@(_unfolded
+                        ? Tr("▴ mniej", "▴ less") : Tr("▾ całość", "▾ all"))</button>
+        }
+        @* history.js moves the list, and shows an arrow only while there is somewhere to go *@
+        <button type="button" class="history-jump" data-history-jump="top"
+                aria-label="@Tr("Przewiń na górę", "Scroll to the top")"
+                title="@Tr("Przewiń na górę – do najnowszych wpisów", "Scroll to the top – the newest entries")">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="@Art.ToTopIcon" /></svg>
+        </button>
+        <button type="button" class="history-jump" data-history-jump="bottom"
+                aria-label="@Tr("Przewiń na dół", "Scroll to the bottom")"
+                title="@Tr("Przewiń na dół – do początku gry", "Scroll to the bottom – the start of the game")">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="@Art.ToBottomIcon" /></svg>
+        </button>
+    </div>
+</section>
+
+@* outside the history, so that its styles do not reach into the cards; history.js shows one by the name pointed at *@
+@foreach (var (tip, cards) in tips)
+{
+    <div class="card-tip" popover="manual" role="tooltip" id="@tip" @key="tip">
+        @foreach (var card in cards)
+        {
+            <CardFace Card="card" Titled />
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+
+    // how many of the newest lines the folded history shows, and whether the rest was asked for
+    private const int Kept = 2;
+    private bool _unfolded;
+
+    // what the list was last drawn from: a line is never changed where it is, only put in place of another
+    private LogEntry[]? _drawn;
+    private (bool Unfolded, Variants? Variants) _shape;
+
+    private string Age(int at) => at < Game.Log.Count - Kept ? "old" : "";
+
+    // a line cut at the names of events, which carry their cards; a card's name is written between single stars
+    private IEnumerable<(string Text, IReadOnlyList<Card>? Cards)> Pieces(LogEntry entry, int at)
+    {
+        var line = Game.TextOf(entry).Replace(" CV", " {CV}");
+        var from = 0;
+        foreach (Match name in CardName.Matches(line))
+        {
+            var cards = Game.CardsNamed(at, name.Groups[1].Value);
+            if (cards.Count > 0)
+            {
+                yield return (line[from..name.Index], null);
+                yield return (name.Groups[1].Value, cards);
+                from = name.Index + name.Length;
+            }
+        }
+
+        yield return (line[from..], null);
+    }
+
+    private static readonly Regex CardName = new(@"(?<!\*)\*([^*]+)\*(?!\*)");
+
+    // the page is drawn at every click, and a long history is most of what it would have to build again
+    protected override bool ShouldRender()
+    {
+        var shape = (_unfolded, Game.Variants);
+        if (_drawn is not null && shape == _shape
+            && Game.Log.SequenceEqual(_drawn, ReferenceEqualityComparer.Instance))
+        {
+            return false;
+        }
+
+        _shape = shape;
+        _drawn = [.. Game.Log];
+        return true;
+    }
+
+    // the variants of this game, under the first lines of its history
+    private IEnumerable<(string Name, string? Icon)> Played => Art.Modes(Game.Variants);
+
+    // each entry with its place from the start of the log, which stays its own as newer ones come
+    private IEnumerable<IGrouping<(int Age, int Round, bool Summary), (LogEntry Entry, int At)>> Parts =>
+        Game.Log.Select((entry, at) => (Entry: entry, At: at)).Reverse()
+            .GroupBy(line => (line.Entry.Age, line.Entry.Round, line.Entry.Summary));
+}

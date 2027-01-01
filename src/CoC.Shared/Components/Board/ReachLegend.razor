@@ -1,0 +1,76 @@
+@* Says what the shade on the map is: whose attack it shows and from where, and what the signs on it mean. It stands
+   in the corner of the map and takes no room from it. *@
+<div class="reach-legend">
+    <div role="status" data-reach="@Threat.Ibo">
+        <p>
+            <span class="reach-chip" style="background:@Art.Fill(Threat.Ibo)"></span>
+            @(From is { } city && Game[city].CityOwner == Threat.Ibo
+                ? Tr($"Zasięg ataku z miasta {Game.CityName(city)}", $"Attack reach from {Game.CityName(city)}")
+                : Tr("Zasięg ataku IBO", "IBO attack reach"))
+        </p>
+        @* a fleet's own reach is all by sea, and needs no excuse for it *@
+        @if (Threat.Land.Count == 0 && (From is not { } at || Game[at].IsLand))
+        {
+            <p class="reach-none">@Why()</p>
+        }
+        @foreach (var kind in Threat.Targets.Select(t => t.Kind).Distinct().Order())
+        {
+            <p>
+                <svg viewBox="-12 -12 24 24" width="18" height="18" aria-hidden="true">
+                    <ReachSign Kind="kind" Color="@Art.Fill(Threat.Ibo)" />
+                </svg>
+                @(kind switch
+                {
+                    ThreatKind.Attack => Tr("może tu uderzyć", "can strike here"),
+                    ThreatKind.Safe => Tr("sięga, ale nie uderzy", "reaches, but will not strike"),
+                    _ => Tr("usunie samotnych Osadników", "will remove lone Settlers"),
+                })
+            </p>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter, EditorRequired] public IboThreat Threat { get; set; } = null!;
+
+    /// <summary>The field looked into, when the reach shown is that from it alone.</summary>
+    [Parameter] public HexCoord? From { get; set; }
+
+    /// <summary>What the tooltip of a threatened field says about it.</summary>
+    public static string Warning(GameState game, ThreatenedField field)
+    {
+        var source = field.From is { } city
+            ? Tr($"z miasta {game.CityName(city)}", $"from {game.CityName(city)}")
+            : Tr("flotą", "with the fleet");
+        var count = $"{field.Attackers} {Tr("przeciw", "against")} {field.Defenders}";
+        return field.Kind switch
+        {
+            ThreatKind.Attack => Tr($"IBO może tu uderzyć {source}: {count}", $"IBO can strike here {source}: {count}"),
+            ThreatKind.Safe when field.Attackers >= field.Defenders =>
+                Tr("W zasięgu IBO, ale wstrzymuje go pakt", "Within the IBO's reach, but a pact holds it back"),
+            ThreatKind.Safe => Tr($"W zasięgu IBO {source}, ale ma za mało wojska: {count}",
+                $"Within the IBO's reach {source}, but it has too few army units: {count}"),
+            _ => Tr("Samotni Osadnicy w zasięgu IBO: jego atak ich usunie",
+                "Lone Settlers within the IBO's reach: its attack will remove them"),
+        };
+    }
+
+    // why nothing is shaded
+    private string Why()
+    {
+        if (From is not { } field)
+        {
+            return Tr("wojsko nie ma skąd uderzyć: potrzeba zadowolonego miasta z wojskiem",
+                "nowhere to strike from: a happy city with army units is needed");
+        }
+
+        var hex = Game[field];
+        return hex.CityOwner != Threat.Ibo
+                ? Tr("armia w polu sama nie atakuje, tylko ta z zadowolonego miasta",
+                    "an army in the field does not attack by itself, only one from a happy city")
+            : hex.Mood != Mood.Happy
+                ? Tr("stąd wojsko nie uderzy: miasto nie jest zadowolone", "no attack from here: the city is not happy")
+            : Tr("stąd wojsko nie uderzy: w mieście go nie ma", "no attack from here: the city has no army units");
+    }
+}

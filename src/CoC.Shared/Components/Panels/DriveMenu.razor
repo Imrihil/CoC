@@ -1,0 +1,605 @@
+@* The button of the top bar for a game two play on two devices, through a file of Google Drive: the keys, the
+   invitation, sharing, joining, and what there is to say of it. It also keeps the open game in step with its file for
+   as long as the page lives. There is one only where the game runs in the browser. *@
+@using CoC.Online
+@implements IDisposable
+
+<div class="games drive">
+    <button type="button" class="tool @Dot" data-tool="drive" aria-label="@Tr("Gra przez Google Drive", "Play over Google Drive")"
+            title="@Says" aria-expanded="@(_open ? "true" : "false")" @onclick="Toggle">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Art.CloudIcon" /></svg>
+        <span>Drive</span>
+    </button>
+
+    @if (_open)
+    {
+        <div class="games-backdrop" @onclick="Close"></div>
+        <div class="games-menu drive-menu">
+            @if (Online.Invitation is { } invitation)
+            {
+                <section data-drive="invitation">
+                    <p>@Tr($"Zaproszenie do gry „{invitation.Title}” przez Google Drive.",
+                        $"An invitation to the game “{invitation.Title}” over Google Drive.")</p>
+                    <p class="hint">@Tr("Przyjęcie zapisze w tej przeglądarce klucze Google od gospodarza " +
+                        "(Client ID, klucz API i numer projektu) i wczyta skrypty Google.",
+                        "Accepting keeps the host's Google keys (Client ID, API key and project number) in this " +
+                        "browser and loads Google's scripts.")</p>
+                    @if (Online.Keys is { } held && held != invitation.Keys)
+                    {
+                        <p class="hint problem">@Tr("Zastąpią klucze zapisane tu wcześniej.",
+                            "They replace the keys kept here before.")</p>
+                    }
+                    <div class="games-actions">
+                        <button type="button" class="primary" data-accept @onclick="Online.AcceptInvitationAsync">
+                            <ButtonLabel Text="@Tr("Przyjmij", "Accept")" Icon="@Art.CheckIcon" />
+                        </button>
+                        <button type="button" data-decline @onclick="Online.DeclineInvitation">
+                            <ButtonLabel Text="@Tr("Odrzuć", "Decline")" Icon="@Art.CloseIcon" />
+                        </button>
+                    </div>
+                </section>
+            }
+            else if (Online.Joining is { } joining)
+            {
+                <section data-drive="joining">
+                    <p>@Tr($"Gra „{joining.Title}”: zaloguj się kontem, któremu gospodarz udostępnił plik, i wskaż " +
+                        "go w oknie Google.",
+                        $"Game “{joining.Title}”: sign in with the account the host shared the file with, and pick " +
+                        "it in Google's window.")</p>
+                    @Problem()
+                    <div class="games-actions">
+                        <button type="button" class="primary" data-join disabled="@Online.Busy" @onclick="Join">
+                            <ButtonLabel Text="@(Online.SignedIn ? Tr("Wybierz plik", "Pick the file")
+                                : Tr("Zaloguj i wybierz plik", "Sign in and pick the file"))" Icon="@Art.PlayIcon" />
+                        </button>
+                        <button type="button" @onclick="Online.DeclineInvitation">
+                            <ButtonLabel Text="@Tr("Anuluj", "Cancel")" Icon="@Art.CloseIcon" />
+                        </button>
+                    </div>
+                </section>
+            }
+            else
+            {
+                @if (Online.BadInvitation)
+                {
+                    <p class="warning" role="alert">@Tr("Link zaproszenia jest niepełny albo uszkodzony.",
+                        "The invitation link is incomplete or damaged.")</p>
+                }
+
+                @if (Online.Keys is null)
+                {
+                    <section data-drive="setup">
+                        <p>@Tr("Gra we dwóch na dwóch urządzeniach, przez plik gry na Google Drive.",
+                            "Two players on two devices, through a game file on Google Drive.")</p>
+                        <p class="hint">@Tr("Masz zaproszenie? Otwórz link od gospodarza. Gospodarz wpisuje klucze " +
+                            "z własnego projektu Google Cloud – jak je zdobyć, mówi README.",
+                            "Invited? Open the host's link. The host enters the keys of their own Google Cloud " +
+                            "project – README says how to get them.")</p>
+                        @KeysForm()
+                    </section>
+                }
+                else if (Link is { } link)
+                {
+                    <section data-drive="linked">
+                        <p><b>@link.Title</b> · @(link.Host ? Tr("jesteś gospodarzem", "you are the host")
+                            : Tr("dołączyłeś do gry", "you joined the game"))</p>
+                        <p class="hint">@Tr("Na tym urządzeniu:", "On this device:")
+                            @string.Join(", ", link.Seats(Game).Colors.Select(Game.Called))</p>
+                        @if (!Online.SignedIn)
+                        {
+                            <p class="hint problem">@Tr("Niezalogowany – ruchy czekają w tej przeglądarce.",
+                                "Not signed in – moves wait in this browser.")</p>
+                        }
+                        else if (Online.Trouble is null)
+                        {
+                            <p class="hint">@Tr("Połączono. Zmiany są sprawdzane co kilka sekund.",
+                                "Connected. Changes are looked for every few seconds.")</p>
+                        }
+                        @Problem()
+                        <div class="games-actions">
+                            @if (!Online.SignedIn)
+                            {
+                                <button type="button" class="primary" data-sign-in @onclick="SignIn">
+                                    <ButtonLabel Text="@Tr("Zaloguj", "Sign in")" Icon="@Art.PersonIcon" />
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" data-sync disabled="@Online.Busy" @onclick="Now">
+                                    <ButtonLabel Text="@Tr("Sprawdź teraz", "Check now")" Icon="@Art.UndoIcon" />
+                                </button>
+                                @if (!link.Host && Online.Trouble == DriveProblem.NoAccess)
+                                {
+                                    <button type="button" data-pick @onclick="PickAgain">
+                                        <ButtonLabel Text="@Tr("Wybierz plik", "Pick the file")" Icon="@Art.FolderIcon" />
+                                    </button>
+                                }
+                            }
+                        </div>
+
+                        @if (link.Host)
+                        {
+                            @if (link.Email is null)
+                            {
+                                <p class="hint problem">@Tr("Plik nie jest jeszcze udostępniony przeciwnikowi.",
+                                    "The file has not been shared with the opponent yet.")</p>
+                                @EmailField()
+                                <button type="button" class="wide" data-share disabled="@(!Online.SignedIn || !Mail)"
+                                        @onclick="Share">
+                                    <ButtonLabel Text="@Tr("Udostępnij", "Share")" Icon="@Art.CheckIcon" />
+                                </button>
+                            }
+                            else
+                            {
+                                <p class="hint">@Tr("Udostępniono:", "Shared with:") @link.Email</p>
+                            }
+
+                            if (Online.InvitationFor(Name) is { } address)
+                            {
+                                <label>
+                                    @Tr("Link zaproszenia – wyślij go przeciwnikowi",
+                                        "Invitation link – send it to your opponent")
+                                    <input type="text" readonly data-link value="@address" />
+                                </label>
+                                <button type="button" class="wide" data-copy @onclick="() => Copy(address)">
+                                    <ButtonLabel Text="@(_copied ? Tr("Skopiowano", "Copied")
+                                        : Tr("Kopiuj link", "Copy the link"))" Icon="@Art.CopyIcon" />
+                                </button>
+                            }
+                        }
+
+                        <ConfirmButton Text="@Tr("Odłącz grę", "Unlink the game")" CssClass="danger wide"
+                                       Icon="@Art.CloseIcon"
+                                       Question="@Tr("Gra zostanie w tej przeglądarce i nie będzie już synchronizowana. Odłączyć?",
+                                           "The game stays in this browser and is no longer synchronized. Unlink?")"
+                                       OnConfirm="() => Online.Leave(Name)" />
+                    </section>
+                }
+                else
+                {
+                    var people = OnlineSession.People(Game);
+                    <section data-drive="share">
+                        @if (Game.Phase != GamePhase.Play || people.Count < 2)
+                        {
+                            <p>@Tr("Żeby zagrać przez Drive, otwórz grę z zatwierdzoną mapą i co najmniej dwoma " +
+                                "graczami (nie botami ani IBO).",
+                                "To play over Drive, open a game with its map confirmed and at least two players " +
+                                "(not bots or IBOs).")</p>
+                            <p class="hint">@Tr("Dołączasz do czyjejś gry? Otwórz link od gospodarza.",
+                                "Joining somebody's game? Open the host's link.")</p>
+                        }
+                        else
+                        {
+                            <p>@Tr($"Zagraj „{Name}” przez Drive. Przeciwnik gra:",
+                                $"Play “{Name}” over Drive. Your opponent plays:")</p>
+                            <div class="drive-colors" role="group">
+                                @foreach (var color in people)
+                                {
+                                    <label class="option">
+                                        <input type="checkbox" data-guest="@color" checked="@Guest.Contains(color)"
+                                               @onchange="e => Pick(color, e.Value is true)" />
+                                        <span class="chip" style="--player:@Art.Fill(color); --ink:@Art.Ink(color)">@Game.Called(color)</span>
+                                    </label>
+                                }
+                            </div>
+                            @EmailField()
+                            <p class="hint">@Tr("Plik zawiera całą grę razem z kartami – to gra na zaufaniu.",
+                                "The file holds the whole game, cards included – it is played on trust.")</p>
+                            @Problem()
+                            <div class="games-actions">
+                                <button type="button" class="primary" data-host
+                                        disabled="@(Online.Busy || !Mail || !OnlineSession.CanShare(Game, Guest))"
+                                        @onclick="Host">
+                                    <ButtonLabel Text="@(Online.SignedIn ? Tr("Udostępnij", "Share")
+                                        : Tr("Zaloguj i udostępnij", "Sign in and share"))" Icon="@Art.PlayIcon" />
+                                </button>
+                            </div>
+                        }
+                    </section>
+                }
+
+                @if (Online.Keys is not null)
+                {
+                    <section data-drive="keys">
+                        <button type="button" class="games-heading" aria-expanded="@(_keysOpen ? "true" : "false")"
+                                @onclick="ToggleKeys">
+                            <span aria-hidden="true">@(_keysOpen ? "▾" : "▸")</span>
+                            <span>@Tr("Klucze Google", "Google keys")</span>
+                        </button>
+                        @if (_keysOpen)
+                        {
+                            @KeysForm()
+                            <ConfirmButton Text="@Tr("Usuń klucze", "Remove the keys")" CssClass="danger wide"
+                                           Icon="@Art.CloseIcon"
+                                           Question="@Tr("Usunąć klucze Google z tej przeglądarki?",
+                                               "Remove the Google keys from this browser?")"
+                                           OnConfirm="Forget" />
+                        }
+                    </section>
+                }
+            }
+        </div>
+    }
+</div>
+
+@* what stops the moves from going through is said without the menu being opened *@
+@if (!_open && Toast is { } toast)
+{
+    <div class="drive-toast" role="alert" data-drive-toast>
+        <span>@toast.Text</span>
+        @if (toast.Act is { } act)
+        {
+            <button type="button" class="primary" @onclick="act">@toast.Label</button>
+        }
+    </div>
+}
+
+@code {
+    private static readonly TimeSpan Tick = TimeSpan.FromSeconds(1);
+    private const int TicksBetweenLooks = 5;
+
+    /// <summary>The keys, the links and the calls, one for the page.</summary>
+    [Parameter, EditorRequired] public OnlineSession Online { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+
+    /// <summary>A game has been joined and is to be put on the table.</summary>
+    [Parameter] public EventCallback<(string Name, GameState Game)> OnSwitched { get; set; }
+
+    /// <summary>What the other side has done is now on the table.</summary>
+    [Parameter] public EventCallback OnReceived { get; set; }
+
+    /// <summary>The menu is about to open or close.</summary>
+    [Parameter] public EventCallback OnToggling { get; set; }
+
+    private readonly CancellationTokenSource _stop = new();
+    private bool _open;
+    private bool _keysOpen;
+    private bool _copied;
+    private bool _changed;
+
+    // the form of the keys, filled in as it is opened
+    private string _client = "";
+    private string _key = "";
+    private string _number = "";
+    private string? _wrong;
+
+    private string _email = "";
+    // the colors ticked for the guest; null while the boxes have not been touched
+    private HashSet<PlayerColor>? _guest;
+    private GameState? _watched;
+
+    private OnlineLink? Link => Online.LinkOf(Name);
+
+    private bool Mail => _email.Trim() is { Length: > 3 } mail && mail.IndexOf('@') > 0 && !mail.Contains(' ');
+
+    // the colors ticked for the guest that the game still has; until a box is touched, the last of the players
+    private List<PlayerColor> Guest
+    {
+        get
+        {
+            var people = OnlineSession.People(Game);
+            return _guest is not null ? [.. people.Where(_guest.Contains)] : people.Count < 2 ? [] : [people[^1]];
+        }
+    }
+
+    public void Close() => _open = false;
+
+    private async Task Toggle()
+    {
+        await OnToggling.InvokeAsync();
+        _open = !_open;
+        _copied = false;
+        _keysOpen = false;
+        FillKeys();
+    }
+
+    protected override void OnInitialized() => Online.Changed += Redraw;
+
+    protected override void OnParametersSet()
+    {
+        if (_watched != Game)
+        {
+            Unwatch();
+            _watched = Game;
+            _watched.Changed += Changed;
+            _changed = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        await Online.StartAsync();
+        if (Online.Invitation is not null || Online.BadInvitation)
+        {
+            _open = true;
+        }
+
+        FillKeys();
+        StateHasChanged();
+        _ = Watch(_stop.Token);
+    }
+
+    // a look at the file every few seconds, and right after something is done here
+    private async Task Watch(CancellationToken stop)
+    {
+        using var timer = new PeriodicTimer(Tick);
+        var ticks = 0;
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stop))
+            {
+                if (++ticks >= TicksBetweenLooks || _changed)
+                {
+                    ticks = 0;
+                    await Look(false);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task Look(bool now)
+    {
+        _changed = false;
+        var outcome = await Online.SyncAsync(Name, Game, now);
+        if (outcome is SyncOutcome.Received or SyncOutcome.Conflict)
+        {
+            // taking it over told of a change too, which is not one of this device
+            _changed = false;
+            await OnReceived.InvokeAsync();
+        }
+    }
+
+    private void Changed() => _changed = true;
+
+    private void Unwatch()
+    {
+        if (_watched is not null)
+        {
+            _watched.Changed -= Changed;
+        }
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _stop.Dispose();
+        Online.Changed -= Redraw;
+        Unwatch();
+    }
+
+    private async Task SignIn()
+    {
+        if (await Online.SignInAsync())
+        {
+            await Look(true);
+        }
+    }
+
+    private Task Now() => Look(true);
+
+    private async Task Join()
+    {
+        if (!Online.SignedIn && !await Online.SignInAsync())
+        {
+            return;
+        }
+
+        if (await Online.JoinAsync() is { } joined)
+        {
+            _open = false;
+            await OnSwitched.InvokeAsync(joined);
+        }
+    }
+
+    private async Task Host()
+    {
+        var (name, game, guest) = (Name, Game, Guest);
+        if (!Online.SignedIn && !await Online.SignInAsync())
+        {
+            return;
+        }
+
+        await Online.HostAsync(name, game, _email.Trim(), guest);
+    }
+
+    private async Task Share() => await Online.ShareAsync(Name, _email);
+
+    private async Task PickAgain()
+    {
+        await Online.PickAgainAsync(Name);
+        await Look(true);
+    }
+
+    private async Task Copy(string address)
+    {
+        await Online.CopyAsync(address);
+        _copied = true;
+    }
+
+    private void Pick(PlayerColor color, bool guest)
+    {
+        _guest ??= [.. Guest];
+        if (guest)
+        {
+            _guest.Add(color);
+        }
+        else
+        {
+            _guest.Remove(color);
+        }
+    }
+
+    private void ToggleKeys()
+    {
+        _keysOpen = !_keysOpen;
+        FillKeys();
+    }
+
+    private void FillKeys()
+    {
+        (_client, _key, _number) = Online.Keys is { } keys
+            ? (keys.ClientId, keys.ApiKey, keys.ProjectNumber)
+            : ("", "", "");
+        _wrong = null;
+    }
+
+    private async Task KeepKeys()
+    {
+        var keys = new DriveKeys(_client, _key, _number).Trimmed();
+        _wrong = keys.Problem();
+        if (_wrong is null)
+        {
+            _keysOpen = false;
+            await Online.KeepKeysAsync(keys);
+        }
+    }
+
+    private async Task Forget()
+    {
+        await Online.KeepKeysAsync(null);
+        _keysOpen = false;
+        FillKeys();
+    }
+
+    // ----- what there is to say -----
+
+    private string Dot =>
+        Link is null ? Online.Invitation is not null || Online.Joining is not null ? "drive-problem" : ""
+        : !Online.SignedIn || Online.Trouble is not null || Online.News is OnlineNews.Conflict or OnlineNews.Unreadable
+            ? "drive-problem"
+        : Game.MovesHere ? "drive-move"
+        : "drive-wait";
+
+    private string Says =>
+        Link is null ? Tr("Gra przez Google Drive", "Play over Google Drive")
+        : !Online.SignedIn ? Tr("Gra przez Drive – zaloguj się", "Drive game – sign in")
+        : Online.Trouble is { } trouble ? Told(trouble)
+        : Game.MovesHere ? Tr("Gra przez Drive – Twój ruch", "Drive game – your move")
+        : Tr("Gra przez Drive – ruch przeciwnika", "Drive game – the opponent's move");
+
+    private sealed record Notice(string Text, string? Label = null, EventCallback? Act = null);
+
+    private Notice? Toast
+    {
+        get
+        {
+            if (Link is null)
+            {
+                return null;
+            }
+
+            if (Online.News == OnlineNews.Conflict)
+            {
+                return new(
+                    Tr("Przeciwnik zrobił ruch wcześniej: wczytano jego stan, a Twój odłożono jako kopię gry " +
+                       "„… – odłożone”.",
+                        "The opponent moved first: their state is loaded, and yours is kept as a copy of the game, " +
+                        "“… – set aside”."),
+                    "OK", Act(Online.DismissNews));
+            }
+
+            if (Online.News == OnlineNews.Unreadable)
+            {
+                return new(Tr("Pliku gry na Drive nie da się wczytać albo gry stąd nie da się wysłać. " +
+                              "Czy obie strony mają tę samą wersję (odśwież stronę)?",
+                    "The game file on Drive cannot be read, or the game here cannot be sent. Do both sides have " +
+                    "the same version (reload the page)?"), "OK", Act(Online.DismissNews));
+            }
+
+            if (!Online.SignedIn)
+            {
+                return new(
+                    Online.Trouble == DriveProblem.SignedOut ? Told(DriveProblem.SignedOut)
+                        : Tr("Zaloguj się do Google, żeby ruchy szły przez Drive.",
+                            "Sign in to Google so that moves go through Drive."),
+                    Tr("Zaloguj", "Sign in"), EventCallback.Factory.Create(this, SignIn));
+            }
+
+            return Online.Trouble is { } trouble && trouble != DriveProblem.Busy ? new(Told(trouble)) : null;
+        }
+    }
+
+    private EventCallback Act(Action action) => EventCallback.Factory.Create(this, action);
+
+    private string Told(DriveProblem problem) => problem switch
+    {
+        DriveProblem.SignedOut => Online.Detail switch
+        {
+            "popup_failed_to_open" => Tr("Przeglądarka zablokowała okno logowania – zezwól na wyskakujące okienka " +
+                                         "i spróbuj znowu.",
+                "The browser blocked the sign-in window – allow pop-ups and try again."),
+            "popup_closed" => Tr("Okno logowania zamknięto przed końcem.",
+                "The sign-in window was closed before the end."),
+            "access_denied" => Tr("Google odmówiło dostępu temu kontu.", "Google refused access to this account."),
+            "scope" => Tr("Przy logowaniu trzeba zaznaczyć dostęp do plików tej aplikacji.",
+                "While signing in, access to this app's files has to be ticked."),
+            _ => Tr("Sesja Google wygasła – zaloguj się ponownie.",
+                "The Google session has run out – sign in again."),
+        },
+        DriveProblem.Offline => Tr("Brak połączenia z Google – ruchy czekają w tej przeglądarce i pójdą, gdy " +
+                                   "wróci sieć.",
+            "No connection to Google – moves wait in this browser and go out once it is back."),
+        DriveProblem.NoAccess => Link is { Host: true }
+            ? Tr("Brak dostępu do pliku gry. Czy nie został usunięty z Twojego Dysku? Możesz odłączyć grę " +
+                 "i udostępnić ją od nowa.",
+                "No access to the game file. Has it been removed from your Drive? You can unlink the game and " +
+                "share it anew.")
+            : Tr("Brak dostępu do pliku gry. Czy gospodarz go nie usunął ani nie cofnął udostępnienia? Możesz " +
+                 "wybrać go ponownie w menu Drive.",
+                "No access to the game file. Has the host removed it, or stopped sharing it? You can pick it again " +
+                "in the Drive menu."),
+        DriveProblem.Denied => Tr("To konto może tylko czytać plik – gospodarz musi dać prawo edycji.",
+            "This account may only read the file – the host has to let it edit."),
+        DriveProblem.Busy => Tr("Google każe zaczekać – spróbuję za chwilę.",
+            "Google says to wait – trying again shortly."),
+        _ => Tr($"Google odrzuciło zapytanie ({Online.Detail}).", $"Google refused the request ({Online.Detail})."),
+    };
+
+    private RenderFragment? Problem() =>
+        Online.Trouble is { } trouble && !(trouble == DriveProblem.SignedOut && Online.Detail is null)
+            ? @<p class="warning" role="alert">@Told(trouble)</p>
+            : null;
+
+    private RenderFragment EmailField() =>
+        @<label>
+            @Tr("Adres Google przeciwnika", "Your opponent's Google address")
+            <input type="email" data-email autocomplete="off" @bind="_email" @bind:event="oninput" />
+        </label>;
+
+    private RenderFragment KeysForm() =>
+        @<div class="drive-keys">
+            <label>
+                Client ID
+                <input type="text" data-key="client" autocomplete="off" spellcheck="false" @bind="_client" />
+            </label>
+            <label>
+                @Tr("Klucz API", "API key")
+                <input type="text" data-key="api" autocomplete="off" spellcheck="false" @bind="_key" />
+            </label>
+            <label>
+                @Tr("Numer projektu", "Project number")
+                <input type="text" data-key="number" inputmode="numeric" autocomplete="off" @bind="_number" />
+            </label>
+            @if (_wrong is not null)
+            {
+                <p class="warning" role="alert">@_wrong</p>
+            }
+            <p class="hint">@Tr($"Adres tej gry dla klucza i klienta OAuth: {Online.Address}",
+                $"The address of this game, for the key and the OAuth client: {Online.Address}")</p>
+            <button type="button" class="wide primary" data-keep-keys @onclick="KeepKeys">
+                <ButtonLabel Text="@Tr("Zapisz klucze", "Save the keys")" Icon="@Art.CheckIcon" />
+            </button>
+        </div>;
+}

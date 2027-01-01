@@ -1,0 +1,22 @@
+@* The administration's way back: the last step is taken back whatever happened in it, a die thrown or a card drawn
+   too. *@
+@if (Game.CanRewind)
+{
+    <section data-rewind>
+        <ConfirmButton Text="@Tr("Cofnij ostatnią akcję", "Undo the last action")" Icon="@Art.UndoIcon" CssClass="wide"
+                       Question="@Tr("Cofnąć? Tego nie da się przywrócić.", "Undo it? It cannot be brought back.")"
+                       OnConfirm="Rewind" />
+        @if (Game.RewindFrom is { } line)
+        {
+            <p class="hint">@Tr("Cofnie od:", "Undoes from:") <b>@Game.Called(line.Player)</b> · @Signs(
+                Game.TextOf(line))</p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Task Rewind() => Game.Rewind() ? OnChanged.InvokeAsync() : Task.CompletedTask;
+}

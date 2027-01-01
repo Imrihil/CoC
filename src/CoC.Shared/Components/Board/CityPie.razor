@@ -1,0 +1,88 @@
+@* The city in the middle of a field: the settlement, and around it its buildings and wonders as quarters of a cake. *@
+@{
+    var buildings = Elements.Where(e => e.Key != CityElement.Settlement).ToList();
+    var taken = buildings.Count + Wonders.Count;
+    // more than four can only come from an older save; they still all have to show
+    var places = Math.Max(taken, GameState.CitySlots);
+    var slice = 360.0 / places;
+    // the settlement gives up some room once there is something around it
+    var radius = taken == 0 ? 8 : Inner - 0.5;
+}
+@for (var i = 0; i < buildings.Count; i++)
+{
+    var (element, color) = buildings[i];
+    @Quarter(i * slice, slice, color, Art.Glyph(element), Outer, Art.Dark, 0.8, element)
+}
+@* wonders fill the places from the last one back, so they do not move as buildings are added; they stick out and have
+   a gold rim *@
+@for (var i = 0; i < Wonders.Count; i++)
+{
+    var wonder = Wonders[i];
+    @Quarter((places - 1 - i) * slice, slice, wonder.Color, Art.Glyph(wonder.Type), WonderOuter, "#ffd54a", 1.8)
+}
+@if (Elements.TryGetValue(CityElement.Settlement, out var owner))
+{
+    var scale = radius * 0.0575;
+    <g class="settlement" data-element="@CityElement.Settlement" @onmousedown="() => Press(CityElement.Settlement)">
+        <circle r="@Art.N(radius)" fill="@Art.Plate(owner)" stroke="@Art.Dark" stroke-width="0.8" />
+        <path d="@Art.Glyph(CityElement.Settlement)" fill="@Art.Ink(owner)"
+              transform="translate(@Art.N(-12 * scale) @Art.N(-13 * scale)) scale(@Art.N(scale))" />
+    </g>
+}
+@* over everything else of the city, so that no neighbour covers it *@
+@if (Aimed is { } aimed)
+{
+    var at = buildings.FindIndex(e => e.Key == aimed);
+    var outline = aimed == CityElement.Settlement
+        ? $"M0 {Art.N(-radius - 1)} a{Art.N(radius + 1)} {Art.N(radius + 1)} 0 1 1 -0.01 0 Z"
+        : at < 0 ? null : Sector(at * slice, (at + 1) * slice, Outer);
+    if (outline is not null)
+    {
+        <path class="aim-casing" d="@outline" />
+        <path class="aim" data-aim="@aimed" d="@outline" />
+    }
+}
+
+@code {
+    private const double Inner = 7.5;
+    private const double Outer = 23;
+    private const double WonderOuter = 24.5;
+    private const double GlyphSize = 11.5;
+
+    [Parameter, EditorRequired] public IReadOnlyDictionary<CityElement, PlayerColor> Elements { get; set; } = null!;
+    [Parameter] public IReadOnlyList<PlacedWonder> Wonders { get; set; } = [];
+
+    /// <summary>The element marked out by itself.</summary>
+    [Parameter] public CityElement? Aimed { get; set; }
+
+    /// <summary>The button going down on one of the elements.</summary>
+    [Parameter] public Action<CityElement>? Pressed { get; set; }
+
+    private void Press(CityElement element) => Pressed?.Invoke(element);
+
+    private RenderFragment Quarter(double from, double slice, PlayerColor color, string glyph, double outer,
+        string rim, double rimWidth, CityElement? element = null) => __builder =>
+    {
+        var (x, y) = At(from + slice / 2, (Inner + Outer) / 2);
+        <g class="quarter" data-element="@element" @onmousedown="() => { if (element is { } pressed) Press(pressed); }">
+            <path d="@Sector(from, from + slice, outer)" fill="@Art.Plate(color)" stroke="@rim" stroke-width="@Art.N(rimWidth)" />
+            <path d="@glyph" fill="@Art.Ink(color)" fill-rule="evenodd"
+                  transform="translate(@Art.N(x - GlyphSize / 2) @Art.N(y - GlyphSize / 2)) scale(@(Art.N(GlyphSize / 24)))" />
+        </g>
+    };
+
+    /// <summary>A point of the cake; degrees run clockwise from twelve o'clock.</summary>
+    private static (double X, double Y) At(double degrees, double radius)
+    {
+        var angle = Math.PI / 180 * degrees;
+        return (radius * Math.Sin(angle), -radius * Math.Cos(angle));
+    }
+
+    private static string Sector(double from, double to, double outer)
+    {
+        static string P((double X, double Y) p) => $"{Art.N(p.X)} {Art.N(p.Y)}";
+
+        return $"M{P(At(from, outer))} A{Art.N(outer)} {Art.N(outer)} 0 0 1 {P(At(to, outer))} "
+               + $"L{P(At(to, Inner))} A{Art.N(Inner)} {Art.N(Inner)} 0 0 0 {P(At(from, Inner))} Z";
+    }
+}

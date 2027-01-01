@@ -1,0 +1,28 @@
+@* What the bot watched makes of what this stands on, in victory points, on a shield in the corner. Not while its
+   moves follow one another with no waiting: a shield would be gone before it is read, and working it out takes as long
+   again as the move itself. *@
+
+@if (Game.Watching && Game.BotPlay.Pace != 0)
+{
+    if (Game.BotPlay.Appraisal() is not { } weighed)
+    {
+        if (Open)
+        {
+            <BotShield Worth="null" Color="Game.CurrentPlayer" />
+        }
+    }
+    else if (weighed.Of(Of) is { } worth)
+    {
+        <BotShield Worth="worth" Color="Game.CurrentPlayer" />
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+
+    /// <summary>The moves of the bot this stands for.</summary>
+    [Parameter, EditorRequired] public Func<BotMove, bool> Of { get; set; } = null!;
+
+    /// <summary>Whether it can be done by the rules, so that a value is waited for.</summary>
+    [Parameter] public bool Open { get; set; }
+}

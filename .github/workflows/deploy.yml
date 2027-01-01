@@ -1,0 +1,65 @@
+# Tests the game, publishes the version that runs in the browser and puts it on the gh-pages branch, which GitHub
+# Pages serves. What to set in the repository is in README.md.
+name: Deploy to GitHub Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+
+# a newer push makes the older run pointless
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.x
+
+      # compiling ahead of time needs the WebAssembly tools of the .NET 10 SDK, so that one is used even where the
+      # image has a newer one
+      - name: Install the WebAssembly tools
+        run: |
+          echo '{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }' > global.json
+          dotnet workload install wasm-tools
+
+      - name: Test
+        run: dotnet test tests/CoC.Tests -c Release
+
+      # compiled ahead of time: the bots think several times faster, for a larger download
+      - name: Publish
+        run: dotnet publish src/CoC.WebAssembly -c Release -p:RunAOTCompilation=true -o release
+
+      # a project site lives under the name of the repository
+      - name: Prepare for GitHub Pages
+        env:
+          BASE: /${{ github.event.repository.name }}/
+        run: |
+          cd release/wwwroot
+          sed -i "s|<base href=\"/\" />|<base href=\"$BASE\" />|" index.html
+          grep -F "<base href=\"$BASE\" />" index.html
+          # the compressed copies still name the old base
+          rm -f index.html.br index.html.gz
+          # an address the site does not have shows the app too, which says there is no such page
+          cp index.html 404.html
+          # or else the folders whose names start with an underscore are left out
+          touch .nojekyll
+
+      - name: Push to the gh-pages branch
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: release/wwwroot
+          # one commit, so that the builds of the past do not pile up in the repository
+          single-commit: true

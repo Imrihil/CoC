@@ -1,0 +1,28 @@
+﻿<Router AppAssembly="typeof(Routes).Assembly" AdditionalAssemblies="AdditionalAssemblies"
+        NotFoundPage="typeof(Pages.NotFound)">
+    <Found Context="routeData">
+        @* what breaks off is taken back by the game itself; here the page is only brought up again, with no reload *@
+        <ErrorBoundary @ref="_errors">
+            <ChildContent>
+                <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+                <FocusOnNavigate RouteData="routeData" Selector="h1" />
+            </ChildContent>
+            <ErrorContent>
+                <div class="broken" role="alert">
+                    <p>@Tr("Coś poszło nie tak. Przerwana akcja została wycofana – gra stoi jak przed nią.",
+                        "Something went wrong. The broken action was undone – the game is as it was before it.")</p>
+                    <button type="button" data-recover @onclick="() => _errors?.Recover()">
+                        @Tr("Wróć do gry", "Back to the game")
+                    </button>
+                </div>
+            </ErrorContent>
+        </ErrorBoundary>
+    </Found>
+</Router>
+
+@code {
+    /// <summary>Assemblies of the app with pages of its own.</summary>
+    [Parameter] public Assembly[]? AdditionalAssemblies { get; set; }
+
+    private ErrorBoundary? _errors;
+}

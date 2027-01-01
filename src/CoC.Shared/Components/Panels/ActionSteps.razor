@@ -1,0 +1,222 @@
+@* What the chosen action still needs: what to point out on the map, what to choose here, what it costs, and the
+   button that puts it through. *@
+@inherits FlowPanel
+
+<div class="action-details">
+    @if (Flow.Extra is { } onTop)
+    {
+        <p class="hint">@Signs(Tr($"{Labels.Of(onTop)}: akcja dodatkowa, nie liczy się do limitu.",
+            $"{Labels.Of(onTop)}: a free action, it does not count toward the limit."))</p>
+    }
+    @if (Flow.CardInPlay is { } inPlay)
+    {
+        <p class="hint card-in-play">
+            @Tr("Karta", "Card") <em>@inPlay.Name</em>:
+            @Signs(CardDoes(inPlay.Effect))@(!GameState.Harvests(inPlay) && Game.CardIsExtra(inPlay)
+                ? Tr(", bez akcji.", ", no action.") : ".")
+        </p>
+    }
+
+    @switch (Flow.Action)
+    {
+        case TurnAction.Advance:
+            <p class="hint">@Signs(Tr("Wybierz rozwinięcie na planszy u dołu ekranu.",
+                "Pick an advance on the board at the bottom of the screen."))</p>
+            @if (Flow.ChosenAdvance is { } advance)
+            {
+                var price = Flow.AdvanceCost(advance);
+                <p class="chosen">@Labels.Of(advance)</p>
+                @if (Game.FreeBy(advance) is { } giver)
+                {
+                    <p class="hint">@Tr("Za darmo – daje to", "Free – given by") @Labels.Of(giver).</p>
+                }
+                @if (Flow.CardInPlay is null && Game.Studies(advance) is { Count: > 1 } ways)
+                {
+                    <div class="token-choice" data-study>
+                        @foreach (var way in ways)
+                        {
+                            @* a way that cannot be taken now says why, instead of being chosen *@
+                            var barred = Game.CheckBuyAdvance(advance, way);
+                            <button type="button" class="@(Flow.Study == way ? "active" : "")"
+                                    aria-pressed="@(Flow.Study == way ? "true" : "false")" data-way="@way"
+                                    disabled="@(barred != TurnRefusal.None)" title="@Labels.Of(barred)"
+                                    @onclick="() => Do(() => Flow.ChooseStudy(way))">@Signs(StudyName(advance, way))</button>
+                        }
+                    </div>
+                }
+                <PaymentPicker Flow="Flow" Price="price" OnChanged="OnChanged" />
+                @if (Game.CanEducate(advance, Flow.PaymentFor(price)))
+                {
+                    <p class="asked">@Labels.Of(Advance.FreeEducation), 1×: @Signs(Tr("+1 {MoodToken} za",
+                        "+1 {MoodToken} for"))</p>
+                    <div class="picks tiles">
+                        @foreach (var token in Game.EducationPrices(advance, Flow.PaymentFor(price)))
+                        {
+                            <button type="button" class="@(Flow.Educate == token ? "active" : "")" data-educate="@token"
+                                    aria-pressed="@(Flow.Educate == token ? "true" : "false")"
+                                    title="@Labels.Of(token)" aria-label="@Labels.Of(token)"
+                                    @onclick="() => Do(() => Flow.Educate = Flow.Educate == token ? null : token)">
+                                <ResourceIcon Resource="token" />
+                            </button>
+                        }
+                    </div>
+                }
+                @Gains(Game.AdvanceBonuses(advance, Flow.CardInPlay), price)
+                @Confirm(Tr("Rozwiń", "Advance"), Game.CheckBuyAdvance(advance, Flow.Study, Flow.CardInPlay), price,
+                    Flow.BuyAdvance)
+            }
+            break;
+
+        case TurnAction.FoundCity:
+            <p class="hint">
+                @Signs(Flow.Marks().Count == 0
+                    ? Tr("Nie ma gdzie: potrzebny osadnik na lądzie bez miasta, poza pustkowiem.",
+                        "Nowhere to found: you need a settler on land without a city, not on wasteland.")
+                    : Tr("Wskaż na mapie pole ze swoim osadnikiem.", "Point to a space with your settler on the map."))
+            </p>
+            @if (Flow.Field is { } site)
+            {
+                @Gains(Game.FoundBonuses())
+                @Confirm(Tr("Załóż miasto", "Found city"), Game.CheckFoundCity(site), null, Flow.FoundCity,
+                    asking: Flow.AsksToKeepSettler)
+                @if (Flow.AsksToKeepSettler)
+                {
+                    @* asked only once founding is pressed, in the box of what waits for an answer, so it is not missed *@
+                    <div class="notice confirm settler-question">
+                        <span>@Signs(Tr("Boudika: zachować osadnika za 1 {Food}?",
+                            "Boudica: keep the settler for 1 {Food}?"))</span>
+                        <button type="button" class="primary" data-keep-settler="yes"
+                                @onclick="() => Do(() => Flow.AnswerSettler(true))"><ButtonLabel
+                                    Text="@Tr("Tak", "Yes")" Icon="@Art.CheckIcon" /></button>
+                        <button type="button" data-keep-settler="no"
+                                @onclick="() => Do(() => Flow.AnswerSettler(false))"><ButtonLabel
+                                    Text="@Tr("Nie", "No")" Icon="@Art.CloseIcon" /></button>
+                    </div>
+                }
+            }
+            break;
+
+        case TurnAction.Happiness:
+            var improvable = Game.CheerableCities();
+            @if (improvable.Count == 0)
+            {
+                <p class="hint">@Signs(Tr("Wszystkie Twoje miasta są zadowolone.", "All your cities are happy."))</p>
+            }
+            else
+            {
+                <Help>
+                    <Short>@Tr("Ustaw, o ile poprawić nastrój.", "Set how much to raise the mood.")</Short>
+                    <ChildContent>@Signs(Tr("Klikaj miasta na mapie albo użyj „+”. Poziom kosztuje tyle {MoodToken}, " +
+                        "ile wynosi rozmiar miasta.", "Click cities on the map or use “+”. A level costs as many " +
+                        "{MoodToken} as the city size."))</ChildContent>
+                </Help>
+            }
+            <ul class="rows">
+                @foreach (var city in improvable)
+                {
+                    var level = Flow.Levels.GetValueOrDefault(city);
+                    <li title="@CityTitle(city)">
+                        <span class="only-full">@CityHeading(city)</span>
+                        <span class="only-compact">@Game.CityName(city)</span>
+                        @* the face the city will wear, with how many levels it takes to get there *@
+                        @Stepper(Face(Raised(Game[city].Mood, level)),
+                            $"{Tr("Poziomy nastroju", "Mood levels")}: {Game.CityName(city)}", level,
+                            level > 0, level < Game.MoodSteps(city), by => Flow.Raise(city, by))
+                    </li>
+                }
+            </ul>
+            @if (Flow.Levels.Count > 0)
+            {
+                var price = Game.HappinessPrice(Flow.Levels, Flow.Extra is not null);
+                <PaymentPicker Flow="Flow" Price="price" OnChanged="OnChanged" />
+                @Confirm(Tr("Zwiększ szczęśliwość", "Increase happiness"),
+                    Game.CheckHappiness(Flow.Levels, Flow.Extra is not null), price,
+                    Flow.IncreaseHappiness)
+            }
+            break;
+
+        case TurnAction.ActivateCity:
+            <ActivateSteps Flow="Flow" OnChanged="OnChanged" />
+            break;
+
+        case TurnAction.Move:
+            <MoveSteps Flow="Flow" OnChanged="OnChanged" />
+            break;
+
+        case TurnAction.Influence:
+            <InfluenceSteps Flow="Flow" OnChanged="OnChanged" />
+            break;
+    }
+
+    @if (Flow.Problem is { } problem)
+    {
+        <p class="hint problem" role="alert">@Signs(problem)</p>
+    }
+</div>
+
+@code {
+    private static string CardDoes(CardEffect? effect) => effect switch
+    {
+        CardEffect.CityDevelopment => Tr("budynek bez surowców", "a building without resources"),
+        CardEffect.GreatExplorer => Tr("darmowe rozwinięcie żeglugi, potem odkrycie obszaru",
+            "a free Seafaring advance, then exploring a region"),
+        CardEffect.GreatArtist => Tr("darmowe rozwinięcie tradycji, potem zadowolone miasto",
+            "a free Culture advance, then a happy city"),
+        CardEffect.GreatProphet => Tr("darmowe rozwinięcie duchowości, potem świątynia",
+            "a free Spirituality advance, then a temple"),
+        CardEffect.GreatPhilosopher => Tr("darmowe rozwinięcie edukacji i 2 {Ideas}",
+            "a free Education advance and 2 {Ideas}"),
+        CardEffect.GreatScientist => Tr("darmowe rozwinięcie nauki, 1 {Ideas} i karta akcji",
+            "a free Science advance, 1 {Ideas} and an action card"),
+        CardEffect.GreatPolitician => Tr("darmowe rozwinięcie formy rządów i 2 karty akcji",
+            "a free government advance and 2 action cards"),
+        CardEffect.GreatCommander => Tr("darmowe rozwinięcie wojskowości, potem akcja ruchu",
+            "a free Warfare advance, then a movement action"),
+        CardEffect.GreatMerchant => Tr("darmowe rozwinięcie ekonomii, potem dochód ze szlaków",
+            "a free Economy advance, then trade route income"),
+        CardEffect.GreatEngineer => Tr("darmowe rozwinięcie budownictwa, potem budynek",
+            "a free Construction advance, then a building"),
+        CardEffect.GreatAthlete => Tr("darmowe rozwinięcie tradycji, potem wymiana żetonów",
+            "a free Culture advance, then a token exchange"),
+        CardEffect.BigHarvest => Tr("dwa surowce więcej", "two more resources"),
+        CardEffect.SeasonalHarvest => Tr("te same pola lądu można zbierać wielokrotnie",
+            "the same land spaces may be collected from repeatedly"),
+        CardEffect.TechExchange => Tr("rozwinięcie od sąsiada, a on jedno od Ciebie",
+            "an advance from a neighbor, who takes one of yours"),
+        CardEffect.FreeAdvance => Tr("rozwinięcie za darmo, bez kostki z toru",
+            "a free advance, with no cube from the track"),
+        CardEffect.Inspiration => Tr("rozwinięcie od sąsiada za darmo", "a neighbor's advance for free"),
+        CardEffect.TeachUs => Tr("rozwinięcie pokonanego za darmo", "the defeated player's advance for free"),
+        CardEffect.TechSynergy => Tr("dwa rozwinięcia jednej grupy bez kostki z toru",
+            "two advances of one group with no cube from the track"),
+        _ => Tr("rozwinięcie bez kostki z toru, potem 2 {Ideas}",
+            "an advance with no cube from the track, then 2 {Ideas}"),
+    };
+
+    private string StudyName(Advance advance, Study study) => study switch
+    {
+        Study.Second => Tr("Synergia: bez akcji", "Synergy: no action"),
+        Study.Patron => $"{Game.Patron(advance) switch
+        {
+            Leader.WuZetian => "Wu Zetian",
+            Leader.SunTzu => "Sun Tzu",
+            Leader.Pericles => Tr("Perykles", "Pericles"),
+            _ => "Hiram",
+        }}: {Tr("za 1 żeton", "for 1 token")}",
+        Study.NewField => Tr("Gupta: bez akcji, +1 {CultureToken}", "Gupta: no action, +1 {CultureToken}"),
+        Study.Aqueducts => Tr("Akwedukty: bez akcji", "Aqueducts: no action"),
+        // the aqueducts' other way: nothing is paid, so there is no usual purchase to speak of
+        Study.Usual when advance == Advance.Sanitation && Game.Has(Player, CivPower.Aqueducts) =>
+            Tr("Akwedukty: za darmo", "Aqueducts: free"),
+        _ => Tr("zwykły zakup", "usual purchase"),
+    };
+
+    // the city's mood once it has gone up so many levels
+    private static Mood Raised(Mood mood, int levels) =>
+        levels == 0 ? mood : mood == Mood.Angry && levels == 1 ? Mood.None : Mood.Happy;
+
+    private static RenderFragment Face(Mood mood) => __builder =>
+    {
+        <TextIcon Name="@mood.ToString()" />
+    };
+}

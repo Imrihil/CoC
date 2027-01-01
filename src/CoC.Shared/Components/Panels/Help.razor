@@ -1,0 +1,26 @@
+@* An instruction in one line, with the whole of it folded under a "?". The browser opens and closes it by itself. *@
+<details class="help @(Heading ? "heading" : null)">
+    <summary title="@Tr("Pokaż albo schowaj całą instrukcję", "Show or hide the full instructions")">
+        @* a text is kept as one piece; a heading stands as it is, being no thing to put in a span *@
+        @if (Heading)
+        {
+            @Short
+        }
+        else
+        {
+            <span>@Short</span>
+        }
+        <b aria-hidden="true">?</b>
+    </summary>
+    <p>@ChildContent</p>
+</details>
+
+@code {
+    /// <summary>What is said without unfolding.</summary>
+    [Parameter, EditorRequired] public RenderFragment Short { get; set; } = null!;
+
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+
+    /// <summary>What is said in short is the heading of a list.</summary>
+    [Parameter] public bool Heading { get; set; }
+}

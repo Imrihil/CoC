@@ -1,0 +1,120 @@
+@* Moving: who goes and how. *@
+@inherits FlowPanel
+
+<p class="only-compact tally">@Tr("Grupy:", "Groups:") @(GameState.GroupsPerMove - Game.GroupsLeft) @Tr("z",
+    "of") @GameState.GroupsPerMove</p>
+<Help>
+    <Short>@Signs(Tr(
+        $"Przeciągnij na cel. Grupy: {GameState.GroupsPerMove - Game.GroupsLeft} z {GameState.GroupsPerMove}.",
+        "Drag to the target. " +
+        $"Groups: {GameState.GroupsPerMove - Game.GroupsLeft} of {GameState.GroupsPerMove}."))</Short>
+    <ChildContent>@Signs(Tr(
+        "Przeciągnij jednostki na inne pole albo wskaż pole, a potem cel. " +
+        "Kliknięta jednostka wypada z grupy albo do niej wraca.",
+        "Drag units to another space, or pick a space, then the target. " +
+        "A clicked unit leaves the group or comes back."))</ChildContent>
+</Help>
+@if (Flow.Field is { } source)
+{
+    <ul class="unit-grid pieces">
+        @foreach (var (type, most) in Flow.MovableAt(source))
+        {
+            var count = Flow.Units.GetValueOrDefault(type);
+            <li class="@(count == 0 ? "staying" : "")" title="@Labels.Of(type)">
+                @Stepper(PieceIcon.Of(Player, type), Labels.Of(type), count, count > 0, count < most,
+                    by => Flow.Count(type, by, most))
+            </li>
+        }
+        @if (Game.MovablePirates(source) is > 0 and var pirates)
+        {
+            var going = Flow.PiratesGoing(source);
+            <li class="@(going == 0 ? "staying" : "")" data-pirates
+                title="@Tr("Statki Piratów płyną z grupą, gdy płynie z nimi Twoja jednostka",
+                    "Pirate ships sail with the group when your unit sails with them")">
+                @Stepper(PieceIcon.Of(PlayerColor.Barbarians, UnitType.Ship), Tr("Statek Piratów", "Pirate ship"),
+                    going, going > 0, going < pirates, by => Flow.CountPirates(by))
+            </li>
+        }
+    </ul>
+    // ships that are turned into something else do not sail
+    var sailing = Flow.Into is null
+                  && (Flow.Units.GetValueOrDefault(UnitType.Ship) > 0 || Flow.PiratesGoing(source) > 0);
+    @Gains(Game.MoveBonuses(sailing, Flow.Units.GetValueOrDefault(UnitType.Leader) > 0),
+        caption: Tr("Przy tym ruchu", "With this move"))
+    var boarding = Game.CheckBoard(source);
+    @if (boarding != TurnRefusal.WrongField)
+    {
+        <button type="button" class="wide" data-board disabled="@(boarding != TurnRefusal.None)"
+                title="@(boarding == TurnRefusal.None
+                    ? Tr("Statki zostają na polu i atakują", "The ships stay on the space and attack")
+                    : Labels.Of(boarding))"
+                @onclick="() => Do(() => Flow.BoardPirates(source))">
+            @Tr("Zaatakuj Piratów na tym polu", "Attack the Pirates on this space")
+        </button>
+    }
+    @if (Game.CanMoveCity(source))
+    {
+        <label class="option"
+               title="@Tr("Nomadzi: miasto rusza z grupą na sąsiedni ląd; liczy się jako jego aktywacja",
+                   "Nomads: the city moves with the group to adjacent land; this counts as activating it")">
+            <input type="checkbox" data-city checked="@Flow.WithCity" @onchange="() => Do(Flow.ToggleCity)" />
+            @Tr("Miasto", "City") @Game.CityName(source)
+        </label>
+        @if (Flow.WithCity)
+        {
+            <p class="hint">@Signs(Tr("Zbierze z nowego pola: {Food} z równiny, {Wood} z lasu, {Ore} z gór.",
+                "At the new space it collects {Food} from plains, {Wood} from forest, {Ore} from mountains."))</p>
+        }
+    }
+}
+@if (Game.Uses(Player, Advance.Roads))
+{
+    <label class="option"
+           title="@(Game.CanUseRoads
+               ? Tr("Z własnego miasta lub do niego: 2 pola i bez kar terenu. Płatne za każdą grupę.",
+                   "From or to your own city: 2 spaces and no terrain penalties. Paid for each group.")
+               : Tr("Potrzeba 1 żywności i 1 rudy", "Needs 1 Food and 1 Ore"))">
+        <input type="checkbox" data-roads checked="@Flow.Roads" disabled="@(!Game.CanUseRoads)"
+               @onchange="() => Do(Flow.ToggleRoads)" />
+        @Tr("Drogi", "Roads") (@Signs(Tr("1 {Food} i 1 {Ore}", "1 {Food} and 1 {Ore}")))@(
+            Game.Has(Player, CivPower.ImperialRoads)
+                ? Tr(", między miastami do 4 pól", ", up to 4 spaces between cities") : "")
+    </label>
+}
+@if (Game.Has(Player, CivPower.Shipcraft))
+{
+    <div class="token-choice" data-refit>
+        <span>@Signs(Tr("Szkutnictwo: na sąsiednim polu", "Shipcraft: on an adjacent space"))</span>
+        @foreach (var (into, name) in Refits)
+        {
+            <button type="button" class="@(Flow.Into == into ? "active" : "")"
+                    aria-pressed="@(Flow.Into == into ? "true" : "false")"
+                    @onclick="() => Do(() => Flow.Refit(into))">@Signs(name)</button>
+        }
+    </div>
+}
+@if (!Game.Uses(Player, Advance.Tactics) && Flow.Problem != Labels.Of(TurnRefusal.NeedsTactics))
+{
+    <p class="hint">@(Labels.Of(TurnRefusal.NeedsTactics)).</p>
+}
+@if (Game.IsMoving)
+{
+    <button type="button" class="wide" @onclick="() => Do(EndMoving)"><ButtonLabel
+        Text="@Tr("Zakończ ruch", "End move")" Icon="@Art.CheckIcon" /></button>
+}
+
+@code {
+    // in the order of the advances they ask for
+    private static readonly (UnitType? Into, Bilingual Name)[] Refits =
+    [
+        (null, Both("zwykły ruch", "normal move")), (UnitType.Ship, Both("w {Ship}", "into {Ship}")),
+        (UnitType.Settler, Both("w {Settler}", "into {Settler}")),
+        (UnitType.Infantry, Both("w {Infantry}", "into {Infantry}")),
+    ];
+
+    private void EndMoving()
+    {
+        Game.EndMove();
+        Flow.Reset();
+    }
+}

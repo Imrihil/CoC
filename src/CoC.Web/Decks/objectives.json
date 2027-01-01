@@ -1,0 +1,612 @@
+{
+  "cards": [
+    {
+      "id": "O1",
+      "kind": "Objective",
+      "name": "Cywilizacja!",
+      "bottomName": "Pobór",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 6 **Miast**.",
+      "bottom": "**Natychmiast**: Po dwukrotnym wykonaniu **Akcji Werbunku** w jednej **Turze** i dwukrotnym użyciu **Rozwinięcia** „*Pobór*” do zapłacenia {MoodToken} jako kosztu **Jednostki**.",
+      "goal": "Civilisation",
+      "bottomGoal": "Levy",
+      "en": {
+        "name": "Civilization!",
+        "bottomName": "Draft",
+        "top": "**Status Phase**: You have at least 6 **Cities**.",
+        "bottom": "**Immediately**: After taking the **Recruit Action** twice in one **Turn** and using the “*Draft*” **Advance** twice to pay {MoodToken} as the cost of a **Unit**."
+      }
+    },
+    {
+      "id": "O2",
+      "kind": "Objective",
+      "name": "Wykształcony",
+      "bottomName": "Zdobywca",
+      "top": "**Faza Podsumowania**: Posiadasz więcej **Miast** z {Academy} niż każdy z pozostałych graczy.",
+      "bottom": "**Natychmiast**: Po przejęciu **Miasta** innego gracza, które było bronione (oznacza to **Miasto** z **Armią** i/lub {Fortress}).",
+      "goal": "Educated",
+      "bottomGoal": "Conqueror",
+      "en": {
+        "name": "Educated",
+        "bottomName": "Conqueror",
+        "top": "**Status Phase**: You have more **Cities** with an {Academy} than each of the other players.",
+        "bottom": "**Immediately**: After capturing another player's **City** that was defended (meaning a **City** with an **Army** and/or a {Fortress})."
+      }
+    },
+    {
+      "id": "O3",
+      "kind": "Objective",
+      "name": "Kultura Wybrzeża",
+      "bottomName": "Podżegacz",
+      "top": "**Faza Podsumowania**: Posiadasz więcej **Miast** z {Port} niż każdy z pozostałych graczy.",
+      "bottom": "**Natychmiast**: Po stoczeniu dwóch **Bitew** w swojej **Turze** z dwoma różnymi **Armiami** lub **Miastami** (w tym {Barbarians}) i wygraniu co najmniej jednej z tych **Bitew**.",
+      "goal": "CoastalCulture",
+      "bottomGoal": "Warmonger",
+      "en": {
+        "name": "Coastal Culture",
+        "bottomName": "Warmonger",
+        "top": "**Status Phase**: You have more **Cities** with a {Port} than each of the other players.",
+        "bottom": "**Immediately**: After fighting two **Battles** in your **Turn** with two different **Armies** or **Cities** (including {Barbarians}) and winning at least one of those **Battles**."
+      }
+    },
+    {
+      "id": "O4",
+      "kind": "Objective",
+      "name": "Rozwinięty",
+      "bottomName": "Podżegacz",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 6 **Rozwinięć** (wyłączając **Rozwinięcia Cywilizacji**) i więcej **Rozwinięć** niż każdy z pozostałych graczy.",
+      "bottom": "**Natychmiast**: Po stoczeniu dwóch **Bitew** w swojej **Turze** z dwoma różnymi **Armiami** lub **Miastami** (w tym {Barbarians}) i wygraniu co najmniej jednej z tych **Bitew**.",
+      "goal": "Developed",
+      "bottomGoal": "Warmonger",
+      "en": {
+        "name": "Developed",
+        "bottomName": "Warmonger",
+        "top": "**Status Phase**: You have at least 6 **Advances** (excluding **Civilization Advances**) and more **Advances** than each of the other players.",
+        "bottom": "**Immediately**: After fighting two **Battles** in your **Turn** with two different **Armies** or **Cities** (including {Barbarians}) and winning at least one of those **Battles**."
+      }
+    },
+    {
+      "id": "O5",
+      "kind": "Objective",
+      "name": "Religijny",
+      "bottomName": "Wódz",
+      "top": "**Faza Podsumowania**: Posiadasz więcej **Miast** z {Temple} niż każdy z pozostałych graczy.",
+      "bottom": "**Natychmiast**: Po wyeliminowaniu co najmniej 3 **Jednostek Wojskowych** w jednej **Bitwie** (w tym z {Barbarians}).",
+      "goal": "Religious",
+      "bottomGoal": "Warlord",
+      "en": {
+        "name": "Religious",
+        "bottomName": "Warlord",
+        "top": "**Status Phase**: You have more **Cities** with a {Temple} than each of the other players.",
+        "bottom": "**Immediately**: After eliminating at least 3 **Army Units** in one **Battle** (including {Barbarians} ones)."
+      }
+    },
+    {
+      "id": "O6",
+      "kind": "Objective",
+      "name": "Architekt Miast",
+      "bottomName": "Wielka Bitwa",
+      "top": "**Faza Podsumowania**: Posiadasz wszystkie cztery **Rozwinięcia Budownictwa**.",
+      "bottom": "**Natychmiast**: Po wygraniu **Bitwy**, w której brało udział łącznie co najmniej 6 **Jednostek Wojskowych**, licząc **Jednostki** obu stron (w tym {Barbarians}).",
+      "goal": "CityArchitect",
+      "bottomGoal": "GreatBattle",
+      "en": {
+        "name": "City Architect",
+        "bottomName": "Great Battle",
+        "top": "**Status Phase**: You have all four **Construction Advances**.",
+        "bottom": "**Immediately**: After winning a **Battle** that involved at least 6 **Army Units** in total, counting the **Units** of both sides (including {Barbarians})."
+      }
+    },
+    {
+      "id": "O7",
+      "kind": "Objective",
+      "name": "Pomysły!",
+      "bottomName": "Na Przekór Przeciwnościom",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 5 {Ideas}. Następnie musisz zapłacić 2 {Ideas}, aby zrealizować ten **Cel**. {Gold} nie może być użyte w zamian.",
+      "bottom": "**Natychmiast**: Po wygraniu **Bitwy** (**Lądowej** lub **Morskiej**) przeciwko innemu graczowi, w której miałeś mniej **Jednostek Wojskowych** lub {Ship}.",
+      "goal": "Ideas",
+      "bottomGoal": "AgainstTheOdds",
+      "en": {
+        "name": "Ideas!",
+        "bottomName": "Against the Odds",
+        "top": "**Status Phase**: You have at least 5 {Ideas}. You must then pay 2 {Ideas} to complete this **Objective**. {Gold} cannot be used instead.",
+        "bottom": "**Immediately**: After winning a **Battle** (**Land** or **Sea**) against another player in which you had fewer **Army Units** or {Ship}."
+      }
+    },
+    {
+      "id": "O8",
+      "kind": "Objective",
+      "name": "Szczęśliwy",
+      "bottomName": "Zdobywca",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 4 {Happy} **Miasta**.",
+      "bottom": "**Natychmiast**: Po przejęciu **Miasta** innego gracza, które było bronione (oznacza to **Miasto** z **Armią** i/lub {Fortress}).",
+      "goal": "Happy",
+      "bottomGoal": "Conqueror",
+      "en": {
+        "name": "Happy",
+        "bottomName": "Conqueror",
+        "top": "**Status Phase**: You have at least 4 {Happy} **Cities**.",
+        "bottom": "**Immediately**: After capturing another player's **City** that was defended (meaning a **City** with an **Army** and/or a {Fortress})."
+      }
+    },
+    {
+      "id": "O9",
+      "kind": "Objective",
+      "name": "Oświecony",
+      "bottomName": "Blokada",
+      "top": "**Faza Podsumowania**: Posiadasz wszystkie cztery **Rozwinięcia Edukacji**.",
+      "bottom": "**Faza Podsumowania**: Posiadasz co najmniej 2 {Ship} na **Polu Morza** sąsiadującym z wrogim {Port}.",
+      "goal": "Enlightened",
+      "bottomGoal": "Blockade",
+      "en": {
+        "name": "Enlightened",
+        "bottomName": "Blockade",
+        "top": "**Status Phase**: You have all four **Education Advances**.",
+        "bottom": "**Status Phase**: You have at least 2 {Ship} on a **Sea Space** adjacent to an enemy {Port}."
+      }
+    },
+    {
+      "id": "O10",
+      "kind": "Objective",
+      "name": "Dobrze Zaopatrzony",
+      "bottomName": "Desant z Morza",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 3 {Food}, 3 {Ore} i 3 {Wood}.",
+      "bottom": "**Natychmiast**: Po przejęciu **Miasta** innego gracza **Armią** atakującą ze {Ship}.",
+      "goal": "WellSupplied",
+      "bottomGoal": "SeaLanding",
+      "en": {
+        "name": "Well Supplied",
+        "bottomName": "Sea Landing",
+        "top": "**Status Phase**: You have at least 3 {Food}, 3 {Ore} and 3 {Wood}.",
+        "bottom": "**Immediately**: After capturing another player's **City** with an **Army** attacking from a {Ship}."
+      }
+    },
+    {
+      "id": "O11",
+      "kind": "Objective",
+      "name": "Bogaty",
+      "bottomName": "Wielka Flota",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 5 {Gold}. Następnie musisz zapłacić 2 {Gold}, aby zrealizować ten **Cel**.",
+      "bottom": "**Faza Podsumowania**: Posiadasz 4 {Ship} lub co najmniej o 2 więcej niż każdy z pozostałych graczy.",
+      "goal": "Rich",
+      "bottomGoal": "GreatFleet",
+      "en": {
+        "name": "Rich",
+        "bottomName": "Great Fleet",
+        "top": "**Status Phase**: You have at least 5 {Gold}. You must then pay 2 {Gold} to complete this **Objective**.",
+        "bottom": "**Status Phase**: You have 4 {Ship}, or at least 2 more than each of the other players."
+      }
+    },
+    {
+      "id": "O12",
+      "kind": "Objective",
+      "name": "Złoża Rudy!",
+      "bottomName": "Wielka Armia",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 5 {Ore}. Następnie musisz zapłacić 2 {Ore}, aby zrealizować ten **Cel**. {Gold} nie może być użyte w zamian.",
+      "bottom": "**Faza Podsumowania**: Posiadasz co najmniej o 4 **Jednostki Wojskowe** więcej niż każdy z pozostałych graczy.",
+      "goal": "OreDeposits",
+      "bottomGoal": "GreatArmy",
+      "en": {
+        "name": "Ore Deposits!",
+        "bottomName": "Great Army",
+        "top": "**Status Phase**: You have at least 5 {Ore}. You must then pay 2 {Ore} to complete this **Objective**. {Gold} cannot be used instead.",
+        "bottom": "**Status Phase**: You have at least 4 **Army Units** more than each of the other players."
+      }
+    },
+    {
+      "id": "O13",
+      "kind": "Objective",
+      "name": "Drewno!",
+      "bottomName": "Ufortyfikowany",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 5 {Wood}. Następnie musisz zapłacić 2 {Wood}, aby zrealizować ten **Cel**. {Gold} nie może być użyte w zamian.",
+      "bottom": "**Faza Podsumowania**: Posiadasz więcej **Miast** z {Fortress} niż każdy z pozostałych graczy.",
+      "goal": "Timber",
+      "bottomGoal": "Fortified",
+      "en": {
+        "name": "Wood!",
+        "bottomName": "Fortified",
+        "top": "**Status Phase**: You have at least 5 {Wood}. You must then pay 2 {Wood} to complete this **Objective**. {Gold} cannot be used instead.",
+        "bottom": "**Status Phase**: You have more **Cities** with a {Fortress} than each of the other players."
+      }
+    },
+    {
+      "id": "O14",
+      "kind": "Objective",
+      "name": "Żywność!",
+      "bottomName": "Armia w Gotowości",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 5 {Food}. Następnie musisz zapłacić 2 {Food}, aby zrealizować ten **Cel**. {Gold} nie może być użyte w zamian.",
+      "bottom": "**Faza Podsumowania**: Posiadasz co najmniej 4 **Miasta** z **Jednostkami Wojskowymi**. (Nie możesz zrealizować **Celów** „*Potęga Militarna*” i „*Armia w Gotowości*” podczas tej samej **Fazy Podsumowania**).",
+      "goal": "Granary",
+      "bottomGoal": "ArmyInReadiness",
+      "en": {
+        "name": "Food!",
+        "bottomName": "Standing Army",
+        "top": "**Status Phase**: You have at least 5 {Food}. You must then pay 2 {Food} to complete this **Objective**. {Gold} cannot be used instead.",
+        "bottom": "**Status Phase**: You have at least 4 **Cities** with **Army Units**. (You cannot complete the “*Military Might*” and “*Standing Army*” **Objectives** in the same **Status Phase**)."
+      }
+    },
+    {
+      "id": "O15",
+      "kind": "Objective",
+      "name": "Różnorodny",
+      "bottomName": "Zmilitaryzowany",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej cztery różne typy **Budynków** na **Mapie**. (**Budynki** pod **Wpływem Kulturowym** w twoich **Miastach** lub **Miastach** wroga nie są liczone).",
+      "bottom": "**Faza Podsumowania**: Posiadasz wszystkie cztery **Rozwinięcia Wojskowości**.",
+      "goal": "Diverse",
+      "bottomGoal": "Militarized",
+      "en": {
+        "name": "Diverse",
+        "bottomName": "Militarized",
+        "top": "**Status Phase**: You have at least four different types of **Buildings** on the **Map**. (**Buildings** under **Cultural Influence** in your **Cities** or enemy **Cities** are not counted).",
+        "bottom": "**Status Phase**: You have all four **Warfare Advances**."
+      }
+    },
+    {
+      "id": "O16",
+      "kind": "Objective",
+      "name": "Skupiony",
+      "bottomName": "Śmiały",
+      "top": "**Faza Podsumowania**: Posiadasz więcej kategorii **Rozwinięć** ze wszystkimi czterema **Rozwinięciami** niż każdy z pozostałych graczy (wyłączając **Rozwinięcia Cywilizacji**).",
+      "bottom": "**Natychmiast**: Po wygraniu **Bitwy Lądowej** przeciwko graczowi posiadającemu więcej **Rozwinięć Wojskowości** lub przeciwko **Armii** posiadającej więcej **Jednostek Wojskowych** niż twoja (w tym {Barbarians}).",
+      "goal": "Focused",
+      "bottomGoal": "Bold",
+      "en": {
+        "name": "Focused",
+        "bottomName": "Bold",
+        "top": "**Status Phase**: You have more **Advance** groups with all four **Advances** than each of the other players (excluding **Civilization Advances**).",
+        "bottom": "**Immediately**: After winning a **Land Battle** against a player with more **Warfare Advances**, or against an **Army** with more **Army Units** than yours (including {Barbarians})."
+      }
+    },
+    {
+      "id": "O17",
+      "kind": "Objective",
+      "name": "Kolonia",
+      "bottomName": "Zagrożenie",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej jedno **Miasto** oddalone o 5 lub więcej **Pól** od **Pola Startowego** z twoim pierwszym **Miastem**. (Nie możesz zrealizować **Celu** „*Kolonia*” w tym samym **Wieku**, w którym zrealizowałeś **Cel** „*Nowy Założyciel*”).",
+      "bottom": "**Faza Podsumowania**: Posiadasz co najmniej 4 **Jednostki Wojskowe** na **Polach Lądu** sąsiadujących z **Miastem** innego gracza. (Twoje **Jednostki Wojskowe** mogą być na tym samym lub na różnych **Polach Lądu**).",
+      "goal": "Colony",
+      "bottomGoal": "Threat",
+      "en": {
+        "name": "Colony",
+        "bottomName": "Threat",
+        "top": "**Status Phase**: You have at least one **City** 5 or more **Spaces** away from the **Starting Space** with your first **City**. (You cannot complete the “*Colony*” **Objective** in the same **Age** in which you completed the “*New Founder*” **Objective**).",
+        "bottom": "**Status Phase**: You have at least 4 **Army Units** on **Land Spaces** adjacent to another player's **City**. (Your **Army Units** may be on the same or on different **Land Spaces**)."
+      }
+    },
+    {
+      "id": "O18",
+      "kind": "Objective",
+      "name": "Kultura",
+      "bottomName": "Legenda",
+      "top": "**Faza Podsumowania**: Posiadasz wszystkie cztery **Rozwinięcia Tradycji**.",
+      "bottom": "**Natychmiast**: Po ataku **Armią** składającą się z co najmniej 3 **Jednostek Wojskowych** i rozstrzygnięciu **Bitwy** (niezależnie od jej rezultatu) przeciwko **Miastu** o rozmiarze 5 lub **Miastu** z {Wonder}.",
+      "goal": "Culture",
+      "bottomGoal": "Legend",
+      "en": {
+        "name": "Culture",
+        "bottomName": "Legend",
+        "top": "**Status Phase**: You have all four **Culture Advances**.",
+        "bottom": "**Immediately**: After attacking with an **Army** of at least 3 **Army Units** and resolving the **Battle** (whatever its outcome) against a size 5 **City** or a **City** with a {Wonder}."
+      }
+    },
+    {
+      "id": "O19",
+      "kind": "Objective",
+      "name": "Konsulaty",
+      "bottomName": "Wielka Bitwa",
+      "top": "**Faza Podsumowania**: Posiadasz swój **Wpływ Kulturowy** co najmniej w 2 różnych wrogich **Miastach**.",
+      "bottom": "**Natychmiast**: Po wygraniu **Bitwy**, w której brało udział łącznie co najmniej 6 **Jednostek Wojskowych**, licząc **Jednostki** obu stron (w tym {Barbarians}).",
+      "goal": "Consulates",
+      "bottomGoal": "GreatBattle",
+      "en": {
+        "name": "Consulates",
+        "bottomName": "Great Battle",
+        "top": "**Status Phase**: You have your **Cultural Influence** in at least 2 different enemy **Cities**.",
+        "bottom": "**Immediately**: After winning a **Battle** that involved at least 6 **Army Units** in total, counting the **Units** of both sides (including {Barbarians})."
+      }
+    },
+    {
+      "id": "O20",
+      "kind": "Objective",
+      "name": "Nauka",
+      "bottomName": "Desant z Morza",
+      "top": "**Faza Podsumowania**: Posiadasz wszystkie cztery **Rozwinięcia Nauki**.",
+      "bottom": "**Natychmiast**: Po przejęciu **Miasta** innego gracza **Armią** atakującą ze {Ship}.",
+      "goal": "Science",
+      "bottomGoal": "SeaLanding",
+      "en": {
+        "name": "Science",
+        "bottomName": "Sea Landing",
+        "top": "**Status Phase**: You have all four **Science Advances**.",
+        "bottom": "**Immediately**: After capturing another player's **City** with an **Army** attacking from a {Ship}."
+      }
+    },
+    {
+      "id": "O21",
+      "kind": "Objective",
+      "name": "Kupiec",
+      "bottomName": "Maruder",
+      "top": "**Faza Podsumowania**: Posiadasz wszystkie cztery **Rozwinięcia Ekonomii**.",
+      "bottom": "**Natychmiast**: Po **Bitwie**, w której wyeliminowałeś {Settler} lub {Ship}, który mógłby być użyty w przyszłej **Turze** do **Szlaków Handlowych**. (Wróg musi posiadać **Rozwinięcie** „*Szlaki Handlowe*”).",
+      "goal": "Merchant",
+      "bottomGoal": "Marauder",
+      "en": {
+        "name": "Merchant",
+        "bottomName": "Marauder",
+        "top": "**Status Phase**: You have all four **Economy Advances**.",
+        "bottom": "**Immediately**: After a **Battle** in which you eliminated a {Settler} or {Ship} that could have been used for **Trade Routes** in a future **Turn**. (The enemy must have the “*Trade Routes*” **Advance**)."
+      }
+    },
+    {
+      "id": "O22",
+      "kind": "Objective",
+      "name": "Cytadela",
+      "bottomName": "Wódz",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej jedno **Miasto** złożone z 5 elementów **Miasta**.",
+      "bottom": "**Natychmiast**: Po wyeliminowaniu co najmniej 3 **Jednostek Wojskowych** w jednej **Bitwie** (w tym z {Barbarians}).",
+      "goal": "Citadel",
+      "bottomGoal": "Warlord",
+      "en": {
+        "name": "Citadel",
+        "bottomName": "Warlord",
+        "top": "**Status Phase**: You have at least one **City** made of 5 **City** pieces.",
+        "bottom": "**Immediately**: After eliminating at least 3 **Army Units** in one **Battle** (including {Barbarians} ones)."
+      }
+    },
+    {
+      "id": "O23",
+      "kind": "Objective",
+      "name": "Żeglarz",
+      "bottomName": "Agresor",
+      "top": "**Faza Podsumowania**: Posiadasz wszystkie cztery **Rozwinięcia Żeglugi**.",
+      "bottom": "**Natychmiast**: Po wyeliminowaniu co najmniej 2 **Jednostek Wojskowych** w **Bitwie**, którą rozpocząłeś przeciwko innemu graczowi.",
+      "goal": "Sailor",
+      "bottomGoal": "Aggressor",
+      "en": {
+        "name": "Sailor",
+        "bottomName": "Aggressor",
+        "top": "**Status Phase**: You have all four **Seafaring Advances**.",
+        "bottom": "**Immediately**: After eliminating at least 2 **Army Units** in a **Battle** you started against another player."
+      }
+    },
+    {
+      "id": "O24",
+      "kind": "Objective",
+      "name": "Rządy",
+      "bottomName": "Asymilator",
+      "top": "**Faza Podsumowania**: Posiadasz wszystkie cztery **Rozwinięcia** z jednej **Formy Rządów**. (Możesz zrealizować tylko jeden **Cel** „*Rządy*” na grę).",
+      "bottom": "**Natychmiast**: Po przejęciu **Miasta** {Barbarians} bronionego przez co najmniej 2 **Jednostki** {Barbarians}.",
+      "goal": "Government",
+      "bottomGoal": "Assimilator",
+      "en": {
+        "name": "Government",
+        "bottomName": "Assimilator",
+        "top": "**Status Phase**: You have all four **Advances** of one **Government**. (You can complete only one “*Government*” **Objective** per game).",
+        "bottom": "**Immediately**: After capturing a {Barbarians} **City** defended by at least 2 {Barbarians} **Units**."
+      }
+    },
+    {
+      "id": "O25",
+      "kind": "Objective",
+      "name": "Rządy",
+      "bottomName": "Agresor",
+      "top": "**Faza Podsumowania**: Posiadasz wszystkie cztery **Rozwinięcia** z jednej **Formy Rządów**. (Możesz zrealizować tylko jeden **Cel** „*Rządy*” na grę).",
+      "bottom": "**Natychmiast**: Po wyeliminowaniu co najmniej 2 **Jednostek Wojskowych** w **Bitwie**, którą rozpocząłeś przeciwko innemu graczowi.",
+      "goal": "Government",
+      "bottomGoal": "Aggressor",
+      "en": {
+        "name": "Government",
+        "bottomName": "Aggressor",
+        "top": "**Status Phase**: You have all four **Advances** of one **Government**. (You can complete only one “*Government*” **Objective** per game).",
+        "bottom": "**Immediately**: After eliminating at least 2 **Army Units** in a **Battle** you started against another player."
+      }
+    },
+    {
+      "id": "O26",
+      "kind": "Objective",
+      "name": "Dominium",
+      "bottomName": "Potęga Militarna",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 4 **Miasta** niesąsiadujące z innymi **Miastami** (twoimi **Miastami**, **Miastami** innych graczy oraz **Miastami** {Barbarians}).",
+      "bottom": "**Faza Podsumowania**: Posiadasz na **Mapie** łącznie co najmniej 12 **Jednostek Wojskowych** i {Ship}. (Nie możesz zrealizować **Celów** „*Potęga Militarna*” i „*Armia w Gotowości*” podczas tej samej **Fazy Podsumowania**).",
+      "goal": "Dominion",
+      "bottomGoal": "MilitaryMight",
+      "en": {
+        "name": "Dominion",
+        "bottomName": "Military Might",
+        "top": "**Status Phase**: You have at least 4 **Cities** not adjacent to other **Cities** (your own **Cities**, other players' **Cities** and {Barbarians} **Cities**).",
+        "bottom": "**Status Phase**: You have at least 12 **Army Units** and {Ship} on the **Map** in total. (You cannot complete the “*Military Might*” and “*Standing Army*” **Objectives** in the same **Status Phase**)."
+      }
+    },
+    {
+      "id": "O27",
+      "kind": "Objective",
+      "name": "Nowy Założyciel",
+      "bottomName": "Bunt",
+      "top": "**Natychmiast**: Po **Założeniu Miasta** oddalonego o co najmniej 5 **Pól** od **Pola** twojego startowego **Miasta**.",
+      "bottom": "**Natychmiast**: Po **Bitwie**, w której zostałeś zaatakowany i wyeliminowałeś co najmniej 2 **Jednostki Wojskowe** (w tym {Barbarians}).",
+      "goal": "NewFounder",
+      "bottomGoal": "Revolt",
+      "en": {
+        "name": "New Founder",
+        "bottomName": "Revolt",
+        "top": "**Immediately**: After **Founding a City** at least 5 **Spaces** away from the **Space** of your starting **City**.",
+        "bottom": "**Immediately**: After a **Battle** in which you were attacked and eliminated at least 2 **Army Units** (including {Barbarians})."
+      }
+    },
+    {
+      "id": "O28",
+      "kind": "Objective",
+      "name": "Handlarz",
+      "bottomName": "Bunt",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 3 **Szlaki Handlowe**. (Podczas tej samej **Fazy Podsumowania** nie możesz zrealizować zarówno **Celu** „*Szlaki Morskie*”, jak i „*Handlarz*”).",
+      "bottom": "**Natychmiast**: Po **Bitwie**, w której zostałeś zaatakowany i wyeliminowałeś co najmniej 2 **Jednostki Wojskowe** (w tym {Barbarians}).",
+      "goal": "Trader",
+      "bottomGoal": "Revolt",
+      "en": {
+        "name": "Trader",
+        "bottomName": "Revolt",
+        "top": "**Status Phase**: You have at least 3 **Trade Routes**. (You cannot complete both the “*Sea Routes*” and “*Trader*” **Objectives** in the same **Status Phase**).",
+        "bottom": "**Immediately**: After a **Battle** in which you were attacked and eliminated at least 2 **Army Units** (including {Barbarians})."
+      }
+    },
+    {
+      "id": "O29",
+      "kind": "Objective",
+      "name": "Szlaki Morskie",
+      "bottomName": "Despotyczny",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 2 **Szlaki Handlowe** wykorzystujące {Ship}. (Podczas tej samej **Fazy Podsumowania** nie możesz zrealizować zarówno **Celu** „*Szlaki Morskie*”, jak i „*Handlarz*”).",
+      "bottom": "**Natychmiast**: Jeśli posiadasz 4 lub więcej {Angry}\u00a0**Miast**.",
+      "goal": "SeaRoutes",
+      "bottomGoal": "Despotic",
+      "en": {
+        "name": "Sea Routes",
+        "bottomName": "Despotic",
+        "top": "**Status Phase**: You have at least 2 **Trade Routes** using {Ship}. (You cannot complete both the “*Sea Routes*” and “*Trader*” **Objectives** in the same **Status Phase**).",
+        "bottom": "**Immediately**: If you have 4 or more {Angry}\u00a0**Cities**."
+      }
+    },
+    {
+      "id": "O30",
+      "kind": "Objective",
+      "name": "Zrównoważony",
+      "bottomName": "Śmiały",
+      "top": "**Faza Podsumowania**: Masz co najmniej po 1 **Rozwinięciu** w co najmniej dziewięciu kategoriach **Rozwinięć** (z wyłączeniem kategorii **Cywilizacji**).",
+      "bottom": "**Natychmiast**: Po wygraniu **Bitwy Lądowej** przeciwko graczowi posiadającemu więcej **Rozwinięć Wojskowości** lub przeciwko **Armii** posiadającej więcej **Jednostek Wojskowych** niż twoja (w tym {Barbarians}).",
+      "goal": "Balanced",
+      "bottomGoal": "Bold",
+      "en": {
+        "name": "Balanced",
+        "bottomName": "Bold",
+        "top": "**Status Phase**: You have at least 1 **Advance** in each of at least nine **Advance** groups (excluding the **Civilization** group).",
+        "bottom": "**Immediately**: After winning a **Land Battle** against a player with more **Warfare Advances**, or against an **Army** with more **Army Units** than yours (including {Barbarians})."
+      }
+    },
+    {
+      "id": "O31",
+      "kind": "Objective",
+      "name": "Wpływowy",
+      "bottomName": "Asymilator",
+      "top": "**Faza Podsumowania**: Posiadasz więcej **Budynków** wroga pod swoim **Wpływem Kulturowym** niż każdy z pozostałych graczy.",
+      "bottom": "**Natychmiast**: Po przejęciu **Miasta** {Barbarians} bronionego przez co najmniej 2 **Jednostki** {Barbarians}.",
+      "goal": "Influential",
+      "bottomGoal": "Assimilator",
+      "en": {
+        "name": "Influential",
+        "bottomName": "Assimilator",
+        "top": "**Status Phase**: You have more enemy **Buildings** under your **Cultural Influence** than each of the other players.",
+        "bottom": "**Immediately**: After capturing a {Barbarians} **City** defended by at least 2 {Barbarians} **Units**."
+      }
+    },
+    {
+      "id": "O32",
+      "kind": "Objective",
+      "name": "Cudowny",
+      "bottomName": "Posterunki",
+      "top": "**Natychmiast**: W twojej **Turze**, jeśli jesteś jedynym graczem, który **Wzniósł** {Wonder} w tej rozgrywce.\n**LUB**\n**Faza Podsumowania**: Byłeś jedynym graczem, który **Wzniósł** {Wonder} w tym **Wieku**.",
+      "bottom": "**Faza Podsumowania**: Posiadasz **Armie** na co najmniej 3 różnych **Polach Lądu**, które ani nie sąsiadują, ani nie znajdują się w jednym z twoich **Miast**.",
+      "goal": "Marvellous",
+      "bottomGoal": "Outposts",
+      "en": {
+        "name": "Marvelous",
+        "bottomName": "Outposts",
+        "top": "**Immediately**: In your **Turn**, if you are the only player who has **Built** a {Wonder} in this game.\n**OR**\n**Status Phase**: You were the only player who **Built** a {Wonder} in this **Age**.",
+        "bottom": "**Status Phase**: You have **Armies** on at least 3 different **Land Spaces** that are neither adjacent to nor in one of your **Cities**."
+      }
+    },
+    {
+      "id": "O33",
+      "kind": "Objective",
+      "name": "Naukowcy",
+      "bottomName": "Konny",
+      "top": "**Faza Podsumowania**: Posiadasz więcej **Miast** z {Observatory} niż każdy z pozostałych graczy.",
+      "bottom": "**Faza Podsumowania**: Posiadasz {Cavalry} w co najmniej 3 różnych **Armiach**.",
+      "goal": "Scientists",
+      "bottomGoal": "Horsemen",
+      "en": {
+        "name": "Scientists",
+        "bottomName": "Horsemen",
+        "top": "**Status Phase**: You have more **Cities** with an {Observatory} than each of the other players.",
+        "bottom": "**Status Phase**: You have {Cavalry} in at least 3 different **Armies**."
+      }
+    },
+    {
+      "id": "O34",
+      "kind": "Objective",
+      "name": "Handlowy",
+      "bottomName": "Wielki Dowódca",
+      "top": "**Faza Podsumowania**: Posiadasz więcej **Miast** z {Market} niż każdy z pozostałych graczy.",
+      "bottom": "**Natychmiast**: Po wygraniu **Bitwy Lądowej**, w której brał udział twój {Leader} i w której miałeś tyle samo lub mniej **Jednostek Wojskowych** niż twój wróg (w tym {Barbarians}).",
+      "goal": "Commercial",
+      "bottomGoal": "Commander",
+      "en": {
+        "name": "Commercial",
+        "bottomName": "Great Commander",
+        "top": "**Status Phase**: You have more **Cities** with a {Market} than each of the other players.",
+        "bottom": "**Immediately**: After winning a **Land Battle** in which your {Leader} took part and you had as many or fewer **Army Units** than your enemy (including {Barbarians})."
+      }
+    },
+    {
+      "id": "O35",
+      "kind": "Objective",
+      "name": "Taktyczna Różnorodność",
+      "bottomName": "Królobójca",
+      "top": "**Faza Podsumowania**: Masz na **Mapie** co najmniej jeden {Ship}, {Infantry}, {Cavalry}, {Elephant}, {Leader} i {Settler}.",
+      "bottom": "**Natychmiast**: Po wygraniu **Bitwy**, w której pokonałeś wrogiego {Leader} i co najmniej 2 **Jednostki Wojskowe** (a w **Bitwie Morskiej** co najmniej 2 {Ship}).",
+      "goal": "TacticalVariety",
+      "bottomGoal": "Regicide",
+      "en": {
+        "name": "Tactical Variety",
+        "bottomName": "Regicide",
+        "top": "**Status Phase**: You have on the **Map** at least one {Ship}, {Infantry}, {Cavalry}, {Elephant}, {Leader} and {Settler}.",
+        "bottom": "**Immediately**: After winning a **Battle** in which you defeated an enemy {Leader} and at least 2 **Army Units** (and in a **Sea Battle** at least 2 {Ship})."
+      }
+    },
+    {
+      "id": "O36",
+      "kind": "Objective",
+      "name": "Dziedzictwo",
+      "bottomName": "Kość Słoniowa",
+      "top": "**Faza Podsumowania**: Posiadasz na **Mapie** więcej {Obelisk} w swoim kolorze niż każdy z pozostałych graczy.",
+      "bottom": "**Faza Podsumowania**: Posiadasz {Elephant} w co najmniej 3 różnych **Armiach**.",
+      "goal": "Legacy",
+      "bottomGoal": "Ivory",
+      "en": {
+        "name": "Legacy",
+        "bottomName": "Ivory",
+        "top": "**Status Phase**: You have more {Obelisk} of your color on the **Map** than each of the other players.",
+        "bottom": "**Status Phase**: You have {Elephant} in at least 3 different **Armies**."
+      }
+    },
+    {
+      "id": "O37",
+      "kind": "Objective",
+      "name": "Wielka Migracja",
+      "bottomName": "Stratowanie",
+      "top": "**Faza Podsumowania**: Posiadasz co najmniej 3 {Settler} na **Mapie**, a każdy jest w odległości co najmniej 2 **Pól** od pozostałych i co najmniej 2 **Pola** od twoich **Miast**.",
+      "bottom": "**Natychmiast**: Po wygraniu **Bitwy**, którą rozpocząłeś przeciwko **Armii** (w tym {Barbarians}), o ile przeżyła ją co najmniej jedna twoja {Cavalry} lub {Elephant}.",
+      "goal": "Migration",
+      "bottomGoal": "Trample",
+      "en": {
+        "name": "Great Migration",
+        "bottomName": "Trample",
+        "top": "**Status Phase**: You have at least 3 {Settler} on the **Map**, each at least 2 **Spaces** away from the others and at least 2 **Spaces** from your **Cities**.",
+        "bottom": "**Immediately**: After winning a **Battle** you started against an **Army** (including {Barbarians}), provided at least one of your {Cavalry} or {Elephant} survived it."
+      }
+    },
+    {
+      "id": "O38",
+      "kind": "Objective",
+      "name": "Wielowiekowa Cywilizacja",
+      "bottomName": "Oczyścić Morza",
+      "top": "**Faza Podsumowania**: Posiadasz wszystkie cztery **Rozwinięcia** swojej **Cywilizacji** i miałeś w grze co najmniej 2 {Leader}.",
+      "bottom": "**Natychmiast**: Po wygraniu w tej samej **Turze** 2 różnych **Bitew** przeciwko {Ship} **Piratów**.",
+      "goal": "LongLived",
+      "bottomGoal": "ClearTheSeas",
+      "en": {
+        "name": "Long-Lived Civilization",
+        "bottomName": "Clear the Seas",
+        "top": "**Status Phase**: You have all four **Advances** of your **Civilization** and have had at least 2 {Leader} in play.",
+        "bottom": "**Immediately**: After winning 2 different **Battles** against **Pirate** {Ship} in the same **Turn**."
+      }
+    }
+  ]
+}

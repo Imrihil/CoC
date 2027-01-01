@@ -1,0 +1,459 @@
+@* The cards of the color of the supply bar, unfolded in it where the advance board stands: the action cards first,
+   then the objectives. In the game an action card whose effect the app knows is played from here; cards are drawn by
+   the game itself where its rules give them, and by hand only in the administration. *@
+@inject CardStore Cards
+@inject IJSRuntime Js
+
+@{
+    // in the order they were drawn, kind by kind
+    var drawn = Cards.Hand(Table, Color);
+    var hand = Game.InHand(Color, drawn).OrderBy(card => card.FromEvent).ThenBy(card => card.Kind).ToList();
+    var met = Game.Achieved.Where(done => done.Player == Color).ToList();
+    var trophies = Game.Trophies.Where(trophy => trophy.Player == Color && trophy.Points > 0).ToList();
+    var wonders = Game.WonderWorths(Color);
+    // what lies in front of the player is no longer of the hand: with what has been used it makes the table's section
+    var tabled = hand.Where(card => Game.LiesInFront(Color, card.Id)).ToList();
+    // an IBO draws no objective cards: what it has met lies face down
+    var unseen = Game.IboObjectivesMet(Color);
+    var onTable = tabled.Count > 0 || met.Count > 0 || unseen > 0 || trophies.Count > 0 || wonders.Count > 0;
+    var shared = Game.SharedWonders;
+    var events = Game.SharedEvents;
+    // the hand of a color whose turn it is not shows its backs, unless turned over for a battle or asked for from it
+    // across two devices the other one's hand stays covered in the administration too
+    var hidden = (Flow is not null || Game.Device is not null)
+                 && Game.HandHidden(Color, _shown == Color || Summoned);
+    // while an exchange picks cards from this hand, a card is clicked as a whole and nothing on it is played
+    var trading = !hidden && Flow?.PicksForBarter(Color) == true;
+}
+<div class="hand-cards" role="group"
+     aria-label="@Tr($"Karty na ręku: {Game.Called(Color)}", $"Cards in hand: {Game.Called(Color)}")">
+    @if (Flow is null)
+    {
+        <div class="card-draw">
+            @DrawButton(CardKind.Action, Tr("Dobierz kartę akcji", "Draw an action card"))
+            @DrawButton(CardKind.Objective, Tr("Dobierz kartę celu", "Draw an objective card"))
+            @DrawButton(CardKind.Wonder, Tr("Dobierz kartę cudu", "Draw a wonder card"))
+        </div>
+    }
+    @if (!Cards.CanRead(Table))
+    {
+        <p class="hint warning-hint" role="alert">@Tr("Nie da się odczytać plików z kartami.",
+            "The card files cannot be read.")</p>
+    }
+    else if (hand.Count == 0 && !onTable && shared.Count == 0 && events.Count == 0)
+    {
+        <p class="hint">@Tr("Brak kart na ręku.", "No cards in hand.")</p>
+    }
+    @if (hidden && Game.MayTurnOver(Color))
+    {
+        <div class="card-draw">
+            <button type="button" data-reveal @onclick="() => _shown = Color">@Tr("Pokaż karty – walczysz",
+                "Show the cards – you are fighting")</button>
+        </div>
+    }
+    @* one row, scrolled sideways: the cards grow narrower so that four stand in it *@
+    <div class="card-row" @ref="_row">
+    @* the cards a battle asked for can be put away unplayed; it stands in the row, so they keep their height *@
+    @if (Summoned)
+    {
+        <button type="button" class="card-hide" data-hide @onclick="() => OnClose.InvokeAsync()">@Tr("Schowaj karty",
+            "Hide the cards")</button>
+    }
+    @foreach (var card in hand.Except(tabled))
+    {
+        if (hidden)
+        {
+            var back = card.FromEvent ? CardKind.Event : card.Kind;
+            var named = back == CardKind.Event ? Tr("Wydarzenie", "Event") : Labels.Of(back);
+            <article class="card back" @key="card.Id" data-kind="@back" data-back
+                     title="@Tr($"Rewers: {named}", $"Card back: {named}")">
+                <CardIcon Kind="back" />
+                <p class="card-kind">@named</p>
+            </article>
+            continue;
+        }
+
+        @(trading ? Traded(card) : Own(card, tabled: false))
+    }
+    @* in front of the player, seen by everybody: what still works there and, greyed, what has been used and counts *@
+    @if (onTable)
+    {
+        @Section(Tr("Stół", "Table"))
+    }
+    @foreach (var card in tabled)
+    {
+        @Own(card, tabled: true)
+    }
+    @* what has been used and still counts, greyed, with the points it brings *@
+    @foreach (var done in met)
+    {
+        if (drawn.FirstOrDefault(card => card.Id == done.Id) is { } card)
+        {
+            var upper = card.Goal == done.Goal;
+            <article class="card done" data-kind="@card.Kind" data-met="@card.Id" data-half="@(upper ? "upper" : "lower")"
+                     title="@Tr($"Karta {card.Id}", $"Card {card.Id}")">
+                <WorthShield Points="GameState.ObjectivePoints" />
+                <p class="card-kind">@Labels.Of(CardKind.Objective)</p>
+                @if (Flow is null)
+                {
+                    <div class="card-drop">
+                        <ConfirmButton Text="@Tr("Przywróć", "Restore")" Face="↩" CssClass="drop give-back"
+                                       OnConfirm="() => GiveBack(card)"
+                                       Question="@Tr("Przywrócić kartę na rękę? Punkty za ten Cel przepadną.",
+                                           "Return the card to the hand? Its Objective points will be lost.")" />
+                    </div>
+                }
+                <div class="card-face">
+                    <h3>@(upper ? card.Name : card.BottomName)</h3>
+                    <span class="card-body">
+                        <span class="card-line">@CardFace.Words((upper ? card.Top : card.Bottom) ?? "", goal: true)</span>
+                    </span>
+                </div>
+            </article>
+        }
+    }
+    @for (var one = 0; one < unseen; one++)
+    {
+        <article class="card back done" data-kind="@CardKind.Objective" data-unseen
+                 title="@Tr($"Cel spełniony przez IBO: +{GameState.ObjectivePoints} pkt",
+                     $"Objective met by the IBO: +{GameState.ObjectivePoints} pts")">
+            <WorthShield Points="GameState.ObjectivePoints" />
+            <CardIcon Kind="CardKind.Objective" />
+            <p class="card-kind">@Labels.Of(CardKind.Objective)</p>
+        </article>
+    }
+    @{ var deck = Cards.Deck; }
+    @foreach (var trophy in trophies)
+    {
+        if (deck.FirstOrDefault(card => card.Id == trophy.Id) is { } card)
+        {
+            <article class="card done scoring" data-kind="Event" data-trophy="@card.Id"
+                     title="@Tr($"Karta {card.Id}", $"Card {card.Id}")">
+                <p class="card-kind">@Tr("Wydarzenie", "Event")</p>
+                <CardFace Card="card with { Icon = null }" Titled />
+                @* a shield for everybody the event has given points, in the corner the printed one has it *@
+                <div class="scorers">
+                    @foreach (var scored in Game.Trophies.Where(one => one.Id == card.Id && one.Points > 0)
+                                                         .OrderBy(one => one.Player))
+                    {
+                        <WorthShield Points="scored.Points" Color="scored.Player" Who="@Game.Called(scored.Player)" Width="24" />
+                    }
+                </div>
+            </article>
+        }
+    }
+    @foreach (var (wonder, points) in wonders)
+    {
+        if (deck.FirstOrDefault(card => card.Raises == wonder) is { } card)
+        {
+            <article class="card done" data-kind="Wonder" data-raised="@wonder"
+                     title="@Tr($"Karta {card.Id}", $"Card {card.Id}")">
+                <WorthShield Points="points" Width="24" />
+                <p class="card-kind">@Labels.Of(CardKind.Wonder)</p>
+                <CardFace Card="card" Titled HasRequirement="true" />
+            </article>
+        }
+    }
+    @* the shared wonders lie on the table, seen by everybody and raised by whoever can on their turn *@
+    @if (shared.Count > 0 || events.Count > 0)
+    {
+        @Section(Tr("Wspólne", "Shared"))
+    }
+    @foreach (var card in shared)
+    {
+        <article class="card" @key="card.Id" data-kind="Wonder" data-card="@card.Id" data-shared
+                 title="@Tr($"Karta {card.Id}", $"Card {card.Id}")">
+            <p class="card-kind">@Labels.Of(CardKind.Wonder)</p>
+            @if (Flow is null)
+            {
+                <div class="card-drop">
+                    <ConfirmButton Text="@Tr("Odrzuć", "Discard")" Face="✕" CssClass="drop"
+                                   Question="@Tr("Zdjąć ze stołu?", "Remove from the table?")"
+                                   OnConfirm="() => Discard(card)" />
+                </div>
+            }
+            <CardFace Card="card" Titled OnTurn="TurnPlay(card)" HasRequirement="Has(card)" />
+        </article>
+    }
+    @* so do the events waiting for their battle; the sign in the corner has had its say *@
+    @foreach (var card in events)
+    {
+        <article class="card" @key="card.Id" data-kind="Event" data-card="@card.Id" data-shared
+                 title="@Tr($"Karta {card.Id}", $"Card {card.Id}")">
+            <p class="card-kind">@Tr("Wydarzenie", "Event")</p>
+            <CardFace Card="card with { Icon = null }" Titled />
+        </article>
+    }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+
+    /// <summary>The name the game is saved under, which its hands are kept by.</summary>
+    [Parameter, EditorRequired] public string Table { get; set; } = "";
+
+    [Parameter] public PlayerColor Color { get; set; }
+
+    /// <summary>What the turn's actions are put together with; null outside the game, where no card is played.</summary>
+    [Parameter] public ActionFlow? Flow { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The cards are to be put away: they are in the way, or have been looked at.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>A battle or an exchange has asked for these cards, turned up.</summary>
+    [Parameter] public bool Summoned { get; set; }
+
+    // the card that is asking for something
+    private Asking? _asking;
+
+    // whose hand was turned over for a battle
+    private PlayerColor? _shown;
+
+    /// <summary>The kind of card the row is to show first, as the icon that was pressed asks.</summary>
+    [Parameter] public CardKind? At { get; set; }
+
+    private ElementReference _row;
+    private CardKind? _scrolled;
+
+    // only as another kind is asked for: what the player has scrolled to by hand stays
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (At == _scrolled)
+        {
+            return;
+        }
+
+        _scrolled = At;
+        if (At is { } kind)
+        {
+            await Js.InvokeVoidAsync("showCards", _row, kind.ToString());
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_shown != Color || Game.CardSide(Color) is null)
+        {
+            _shown = null;
+        }
+    }
+
+    // a new one with every asking, so that what was picked the time before does not carry over
+    private sealed class Asking(string card)
+    {
+        public string Card => card;
+    }
+
+    // the line between two sections of the row, with the name of the one that follows along it
+    private static RenderFragment Section(string name) => __builder =>
+    {
+        <div class="card-section" role="separator" aria-label="@name"><span>@name</span></div>
+    };
+
+    // a card of a hand an exchange picks from: the whole of it is clicked, to go in or to come back
+    private RenderFragment Traded(Card card) => __builder =>
+    {
+        var may = Flow!.CanPickForBarter(Color, card);
+        var taken = may && Flow.InBarter(card.Id);
+        <article class="card @(may ? "offerable" : "done") @(taken ? "offered" : null)" @key="card.Id"
+                 data-kind="@card.Kind" data-card="@card.Id" data-trade="@(may ? card.Id : null)"
+                 role="@(may ? "button" : null)" tabindex="@(may ? "0" : null)"
+                 aria-pressed="@(may ? (taken ? "true" : "false") : null)"
+                 title="@(!may ? Tr($"Karta {card.Id}", $"Card {card.Id}")
+                     : taken ? Tr("Kliknij, żeby wróciła na rękę", "Click to return it to the hand")
+                     : Tr("Kliknij, żeby dać ją w wymianie", "Click to offer it in the trade"))"
+                 @onclick="() => Trade(card)" @onkeydown="e => TradeByKey(e, card)">
+            <p class="card-kind">@(card.FromEvent ? Tr("Wydarzenie", "Event") : Labels.Of(card.Kind))</p>
+            <CardFace Card="card" Titled />
+            @if (may)
+            {
+                <p class="card-why">@(taken ? Tr("W wymianie", "In the trade") : Tr("Do wymiany", "For trade"))</p>
+            }
+        </article>
+    };
+
+    private async Task Trade(Card card)
+    {
+        if (!Flow!.CanPickForBarter(Color, card))
+        {
+            return;
+        }
+
+        var complete = Flow.PickForBarter(Color, card);
+        await OnChanged.InvokeAsync();
+        // asked for by the panel, the hand is put away once it has given what it was opened for
+        if (complete && Summoned)
+        {
+            await OnClose.InvokeAsync();
+        }
+    }
+
+    private Task TradeByKey(KeyboardEventArgs e, Card card) =>
+        e.Key is "Enter" or " " ? Trade(card) : Task.CompletedTask;
+
+    // one of the color's own cards that has not been used: in the hand, or lying in front of the player
+    private RenderFragment Own(Card card, bool tabled) => __builder =>
+    {
+        <article class="card" @key="card.Id" data-kind="@card.Kind" data-card="@card.Id"
+                 data-event="@(card.FromEvent ? "kept" : null)"
+                 title="@(tabled
+                     ? Tr($"Karta {card.Id} · na stole: nie da się jej odrzucić ani zabrać Szpiegami",
+                         $"Card {card.Id} · on the table: it cannot be discarded or taken with Spies")
+                     : Tr($"Karta {card.Id}", $"Card {card.Id}"))">
+            <p class="card-kind">@(card.FromEvent ? Tr("Wydarzenie", "Event") : Labels.Of(card.Kind))</p>
+            @* in the game a card leaves the hand unplayed only for an ability that takes one: the cross is there only
+               while the card can be given up *@
+            @if (Flow is null)
+            {
+                <div class="card-drop">
+                    <ConfirmButton Text="@Tr("Odrzuć", "Discard")" Face="✕" CssClass="drop"
+                                   Question="@Tr("Zdjąć z ręki (zagrana albo odrzucona)?",
+                                       "Remove from the hand (played or discarded)?")"
+                                   OnConfirm="() => Discard(card)" />
+                </div>
+            }
+            else if (Game.Here(Color) && Flow.CanGiveUp(Color, card))
+            {
+                <div class="card-drop">
+                    <button type="button" class="drop" data-drop aria-label="@Tr("Odrzuć", "Discard")"
+                            title="@Tr("Odrzuć tę kartę", "Discard this card")"
+                            @onclick="() => GiveUp(card)">✕</button>
+                </div>
+            }
+            <CardFace Card="card" Titled OnTurn="Choice(card, lower: false) ?? TurnPlay(card) ?? Mark(card, lower: false)"
+                      InBattle="Choice(card, lower: true) ?? FightPlay(card) ?? Mark(card, lower: true)"
+                      HasRequirement="Has(card)"
+                      Met="@Game.Awaiting(Color, card, lower: false)" MetBelow="@Game.Awaiting(Color, card, lower: true)" />
+            @if (Game.Architect is { } architect && architect.Card == card.Id)
+            {
+                <p class="card-why">@Tr("Na karcie:",
+                    "On the card:") @Signs($"{architect.Tokens} {{CultureToken}}") @Tr("na cud", "for a wonder")</p>
+            }
+            @if (card.IsBlank)
+            {
+                <p class="card-why">@Tr("Treść nieznana – trzeba ją przepisać z karty o tym numerze.",
+                    "Text unknown – it has to be copied from the card with this number.")</p>
+            }
+            @if (Flow is not null && _asking is { } asking && asking.Card == card.Id)
+            {
+                <CardChoices @key="asking" Game="Game" Card="card" Color="Color" OnDone="() => _asking = null"
+                             OnChanged="OnChanged" />
+            }
+        </article>
+    };
+
+    private RenderFragment DrawButton(CardKind kind, string text) => __builder =>
+    {
+        var held = Game.Held(player => Cards.Hand(Table, player));
+        <ConfirmButton Text="@text" Question="@Tr("Dobrać? Tego nie da się cofnąć.", "Draw? This cannot be undone.")"
+                       OnConfirm="() => Draw(kind)"
+                       Unavailable="@(Cards.Pile(Table, kind, held).Count == 0
+                           ? Tr("nie ma z czego dobrać", "nothing to draw from") : null)" />
+    };
+
+    private async Task Draw(CardKind kind)
+    {
+        if (Game.DrawByHand(Color, kind))
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    // the click lands in the card face; bound here, it is this panel that is drawn again, with what the card asks
+    private EventCallback Playing(Func<Task> play) => EventCallback.Factory.Create(this, play);
+
+    private bool? Has(Card card) => Game.MeetsRequirement(Color, card);
+
+    // of two objectives that exclude each other, a click on the half to be completed takes its card
+    private CardFace.Playing? Choice(Card card, bool lower) =>
+        Flow is null || !Game.Here(Color) || !Game.CanChooseHalf(Color, card, lower)
+            ? null
+            : new(null, Playing(async () =>
+            {
+                Game.ChooseObjective(card.Id);
+                await OnChanged.InvokeAsync();
+            }), Tr("Zrealizuj ten cel", "Complete this objective"));
+
+    // in the administration a half of an objective is taken by hand, when the app has not
+    private CardFace.Playing? Mark(Card card, bool lower) =>
+        Flow is not null || card.Kind != CardKind.Objective || (lower ? card.BottomGoal : card.Goal) is null
+            ? null
+            : new(Game.WhyNotComplete(Color, card, lower), Playing(async () =>
+            {
+                Game.CompleteObjective(Color, card.Id, lower);
+                await OnChanged.InvokeAsync();
+            }), Tr("Zrealizuj ten cel", "Complete this objective"));
+
+    private async Task GiveBack(Card card)
+    {
+        if (Game.ReturnObjective(Color, card.Id))
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    // the upper part of a card with an effect the app knows is played on the player's own turn
+    private CardFace.Playing? TurnPlay(Card card) =>
+        Flow is null || !Game.Here(Color) || !Game.HasTurnPart(card) ? null
+        : new(Labels.Of(Game.CheckPlayFromHand(Color, card)), Playing(() => Play(card)),
+            card.Kind == CardKind.Wonder ? Tr("Wznieś", "Build") : Tr("Zagraj", "Play"));
+
+    // and the lower part in a battle the color fights
+    private CardFace.Playing? FightPlay(Card card) =>
+        Flow is null || !Game.Here(Color) || !Game.HasBattlePart(card) ? null
+        : new(Labels.Of(Game.CheckBattleFromHand(Color, card)),
+            Game.CardSide(Color) is { } attacker ? Playing(() => PlayInBattle(card, attacker)) : default,
+            Tr("Zagraj w walce", "Play in combat"));
+
+    private async Task Play(Card card)
+    {
+        var step = Flow!.Play(card);
+        if (step == CardStep.Asks)
+        {
+            _asking = new(card.Id);
+        }
+        else if (step != CardStep.Refused)
+        {
+            // the board is wanted next, or the rival's answer
+            if (step is CardStep.Announced or CardStep.TakenUp)
+            {
+                await OnClose.InvokeAsync();
+            }
+
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    private async Task PlayInBattle(Card card, bool attacking)
+    {
+        // a choice may have to be made first, or a field pointed out
+        if (Game.AsksBeforeBattle(card, attacking))
+        {
+            _asking = new(card.Id);
+        }
+        else if (Game.PlayInBattle(card, attacking, null))
+        {
+            _asking = null;
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    private async Task GiveUp(Card card)
+    {
+        if (Flow!.GiveUp(card))
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    private async Task Discard(Card card)
+    {
+        if (Game.DiscardByHand(Color, card))
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+}

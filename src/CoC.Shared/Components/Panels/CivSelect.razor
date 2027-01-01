@@ -1,0 +1,30 @@
+@* Which civilization a color plays; one already taken by another player cannot be chosen. *@
+<select class="civ-select" aria-label="@Tr($"Cywilizacja: {Labels.Of(Color)}", $"Civilization: {Labels.Of(Color)}")"
+        title="@Tr($"Cywilizacja: {Labels.Of(Color)}", $"Civilization: {Labels.Of(Color)}")" @onchange="Choose">
+    @if (!Required)
+    {
+        <option value="" selected="@(Game.CivilizationOf(Color) is null)">@Tr("bez cywilizacji",
+            "no civilization")</option>
+    }
+    @foreach (var civilization in Enum.GetValues<Civilization>())
+    {
+        <option value="@civilization" selected="@(Game.CivilizationOf(Color) == civilization)"
+                disabled="@Game.IsTaken(civilization, Color)">@Labels.Of(civilization)</option>
+    }
+</select>
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter] public PlayerColor Color { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>Where the player is to have one, there is no choosing none.</summary>
+    [Parameter] public bool Required { get; set; }
+
+    private Task Choose(ChangeEventArgs e)
+    {
+        Game.SetCivilization(Color,
+            Enum.TryParse<Civilization>(e.Value?.ToString(), out var chosen) ? chosen : null);
+        return OnChanged.InvokeAsync();
+    }
+}

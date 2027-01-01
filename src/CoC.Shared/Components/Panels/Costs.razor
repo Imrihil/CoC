@@ -1,0 +1,24 @@
+@* What a piece costs, on the lower left corner of its picture: a disc for every kind asked, in its color, with how
+   many. What may stand in for it is left to the payment. *@
+<span class="costs" role="img" aria-label="@Tr($"Koszt: {Price}", $"Cost: {Price}")" style="--kinds:@Price.Asked.Count">
+    @foreach (var (resource, count) in Price.Asked)
+    {
+        <b data-cost="@resource" style="background:@Plate(resource);color:@Ink(resource)">@count</b>
+    }
+    @if (Price.Waived > 0)
+    {
+        <b data-cost="waived" style="background:@Art.White;color:@Art.Dark">−@Price.Waived</b>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public Price Price { get; set; } = null!;
+
+    // the tokens have the colors they are drawn with: the yellow of a happy face, the blue of the culture's vase
+    private static string Plate(Resource resource) =>
+        resource == Resource.MoodToken ? MoodFace.Yellow : Art.Fill(resource);
+
+    // white does not read on yellow or gold
+    private static string Ink(Resource resource) =>
+        resource is Resource.MoodToken or Resource.Gold ? Art.Dark : Art.White;
+}

@@ -1,0 +1,42 @@
+@* A number set a step at a time: the picture of what is counted, how many of it in a disc at the picture's corner,
+   and "+" over "−" beside it. What is passed inside stands between the picture and the buttons, for a name. *@
+<span class="count-stepper @(ChildContent is null ? null : "named")">
+    <span class="what">
+        @Icon
+        <span class="amount @(Value == 0 ? "zero" : Spent ? "spent" : null)">@(Spent && Value > 0 ? $"−{Value}" : $"{Value}")</span>
+    </span>
+    @ChildContent
+    <span class="updown">
+        <button type="button" class="@AddClass" style="@AddStyle" title="@AddTitle"
+                aria-label="@($"{More ?? Tr("Więcej", "More")}: {Name}")"
+                disabled="@(!CanAdd)" @onclick="() => OnStep.InvokeAsync(1)">+</button>
+        <button type="button" title="@RemoveTitle" aria-label="@($"{Less ?? Tr("Mniej", "Less")}: {Name}")"
+                disabled="@(!CanRemove)"
+                @onclick="() => OnStep.InvokeAsync(-1)">−</button>
+    </span>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment Icon { get; set; } = null!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter, EditorRequired] public int Value { get; set; }
+
+    /// <summary>What is counted leaves the stock: the number takes a minus and turns red.</summary>
+    [Parameter] public bool Spent { get; set; }
+
+    /// <summary>What is counted, said by both buttons.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    [Parameter] public bool CanAdd { get; set; }
+    [Parameter] public bool CanRemove { get; set; }
+
+    /// <summary>One more (1) or one less (-1) is asked for.</summary>
+    [Parameter, EditorRequired] public EventCallback<int> OnStep { get; set; }
+
+    [Parameter] public string? More { get; set; }
+    [Parameter] public string? Less { get; set; }
+    [Parameter] public string? AddClass { get; set; }
+    [Parameter] public string? AddStyle { get; set; }
+    [Parameter] public string? AddTitle { get; set; }
+    [Parameter] public string? RemoveTitle { get; set; }
+}

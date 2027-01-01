@@ -1,0 +1,23 @@
+@* Beside the button of one step: the moves one after another with no waiting, and once that is on, the stop of it.
+   Signed as on a player of recordings. *@
+<button type="button" class="@(On ? "primary" : "") end-turn run-on" aria-label="@Text"
+        title="@(On ? OnTitle ?? Tr("Zatrzymaj ruchy bez czekania", "Stop the moves with no waiting") : Title)"
+        @onclick="OnToggle" @attributes="Rest">
+    <ButtonLabel Text="@Text" Icon="@(On ? Art.PauseIcon : Art.FastForwardIcon)" />
+</button>
+
+@code {
+    [Parameter] public bool On { get; set; }
+
+    /// <summary>What it will do while it is off, for the tooltip.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>A tooltip of its own for the time it is on, where stopping needs saying otherwise.</summary>
+    [Parameter] public string? OnTitle { get; set; }
+
+    [Parameter] public EventCallback OnToggle { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Rest { get; set; }
+
+    private string Text => On ? Tr("Zatrzymaj", "Stop") : Tr("Przewiń", "Fast-forward");
+}

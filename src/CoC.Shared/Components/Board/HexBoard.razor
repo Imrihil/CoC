@@ -1,0 +1,298 @@
+@{
+    var view = new BoardView(Game.Width, Game.Height, Game.Turns);
+    var (width, height) = view.Size;
+    // the fields lie on an old map, which needs room around them to show its torn edge
+    var margin = UnexploredMap.Margin;
+    var (outerWidth, outerHeight) = (width + 2 * margin, height + 2 * margin);
+    var rims = Rims(view);
+    var shaded = Reach is { } area ? area.Land.Concat(area.Sea).ToHashSet() : [];
+    var warnings = Reach?.Targets.ToDictionary(t => t.Field, t => ReachLegend.Warning(Game, t)) ?? [];
+    var picks = Picks.GroupBy(pick => pick.Field).ToDictionary(field => field.Key, field => field.ToArray());
+    // a building or a unit marked by itself leaves its field unmarked
+    var aimed = Marks.Where(mark => mark.OnPiece).ToDictionary(mark => mark.Field);
+}
+<svg class="board" width="@Art.N(outerWidth * Zoom / 100.0)" height="@Art.N(outerHeight * Zoom / 100.0)"
+     viewBox="@Art.N(-margin) @Art.N(-margin) @Art.N(outerWidth) @Art.N(outerHeight)" @onmousedown:preventDefault
+     @onmouseleave="_offFields">
+    @* the bare map under the fields: a drag over it, or out of the board, is over no field *@
+    <g @onmouseenter="_offFields">
+        <UnexploredMap Width="width" Height="height" />
+    </g>
+
+    <defs>
+        @Scenery.Definitions(view.Flat)
+
+        @* what stands on the map is raised from it like its tiles: a darker side below, light along the top edge *@
+        <filter id="raised" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+            <feColorMatrix in="SourceGraphic" type="matrix"
+                           values="0.45 0 0 0 0  0 0.45 0 0 0  0 0 0.45 0 0  0 0 0 1 0" />
+            <feOffset dy="2.6" result="side" />
+            <feOffset in="SourceAlpha" dy="1" result="lower" />
+            <feComposite in="SourceAlpha" in2="lower" operator="out" result="top" />
+            <feFlood flood-color="#fff" flood-opacity="0.45" />
+            <feComposite in2="top" operator="in" result="light" />
+            <feMerge>
+                <feMergeNode in="side" />
+                <feMergeNode in="SourceGraphic" />
+                <feMergeNode in="light" />
+            </feMerge>
+        </filter>
+    </defs>
+
+    @* every position while the map is drawn; in play only the fields there are, the rest is bare map *@
+    @foreach (var hex in Game.Hexes.Where(h => h.IsField || Game.Phase == GamePhase.MapSetup))
+    {
+        <HexTile @key="hex.Coord" Hex="hex" View="view" Rim="@rims.GetValueOrDefault(hex.Coord)"
+                 OnPress="OnPress" OnDragOver="OnDragOver" OnRelease="OnRelease"
+                 Going="@(Going is { } moving && moving.Field == hex.Coord ? moving.Units : null)"
+                 Pickable="@picks.GetValueOrDefault(hex.Coord)"
+                 Aimed="@aimed.GetValueOrDefault(hex.Coord)"
+                 Mover="Game.CurrentPlayer" Gives="Game.BuildingGives" Called="Game.Called"
+                 Shade="@(shaded.Contains(hex.Coord) ? Art.Fill(Reach!.Ibo) : null)"
+                 Warning="@warnings.GetValueOrDefault(hex.Coord)"
+                 Attacker="@(Game.Battle is { } battle && battle.Field == hex.Coord ? battle.Attacker.Color : null)" />
+    }
+
+    @* The map is made of tiles of four fields. The explored ones are raised by their rims; where the map is still bare,
+       a seam sets the tiles apart, with a dark casing to show on the old map. *@
+    @if (Seams(view) is { Length: > 0 } seams)
+    {
+        <path class="seam-edge" d="@seams" />
+        <path class="seam" d="@seams" />
+    }
+
+    @* the line round what an IBO's attack reaches; the sea first, so that the land's lies over it on a shore *@
+    @if (Reach is { } reach)
+    {
+        var color = Art.Fill(reach.Ibo);
+        if (Outline(view, reach.Sea) is { Length: > 0 } sea)
+        {
+            <path class="reach-casing sea" d="@sea" />
+            <path class="reach-edge sea" stroke="@color" d="@sea" />
+        }
+        if (Outline(view, reach.Land) is { Length: > 0 } land)
+        {
+            <path class="reach-casing" d="@land" />
+            <path class="reach-edge" stroke="@color" d="@land" />
+        }
+    }
+
+    @* what the cities are called, and the fields the action under way points out *@
+    @if (Game.Phase == GamePhase.Play)
+    {
+        // the barbarians never act, so their villages need no names; a city they took from a player keeps its own
+        foreach (var hex in Game.Hexes.Where(h => h.CityNumber > 0
+                     && h.CityFounder is { } founder && founder != PlayerColor.Barbarians))
+        {
+            var (cx, cy) = view.Center(hex.Coord);
+            @Word(cx, cy + 39, Game.CityName(hex.Coord), "city-name")
+        }
+    }
+
+    @* where each port leads: a pier from the city into its sea, with an anchor at its end *@
+    @foreach (var hex in Game.Hexes.Where(h => h.CityElements.ContainsKey(CityElement.Port)))
+    {
+        if (Game.PortSea(hex.Coord) is { } sea)
+        {
+            var color = hex.CityElements[CityElement.Port];
+            var (cx, cy) = view.Center(hex.Coord);
+            var (sx, sy) = view.Center(sea);
+            var (dx, dy) = (sx - cx, sy - cy);
+            var far = Math.Sqrt(dx * dx + dy * dy);
+            // the shore is half way; the pier starts at it, clear of the units along that edge, and ends at the anchor
+            var anchor = (far / 2 + 15) / far;
+            <g class="dock" data-dock="@($"{hex.Coord.Column},{hex.Coord.Row}")" transform="translate(@Art.N(cx) @Art.N(cy))">
+                <rect class="pier" x="@Art.N(far / 2 - 3)" y="-4" width="12" height="8" rx="1.5"
+                      transform="rotate(@Art.N(Math.Atan2(dy, dx) * 180 / Math.PI))" />
+                <g transform="translate(@Art.N(dx * anchor) @Art.N(dy * anchor))" filter="url(#raised)">
+                    <circle r="9" fill="@Art.Fill(color)" />
+                    <path transform="translate(-7 -7) scale(.583)" fill="@Art.Ink(color)" fill-rule="evenodd"
+                          d="@Art.Glyph(CityElement.Port)" />
+                </g>
+            </g>
+        }
+    }
+
+    @foreach (var mark in Marks.Where(mark => !mark.OnPiece))
+    {
+        var (mx, my) = view.Center(mark.Field);
+        <polygon class="mark mark-@mark.Kind.ToString().ToLowerInvariant()" data-mark="@($"{mark.Field.Column},{mark.Field.Row}")"
+                 transform="translate(@Art.N(mx) @Art.N(my))" points="@view.Corners" />
+        if (mark.Label is { } label)
+        {
+            @Word(mx, my + 26, label, "mark-label")
+        }
+        if (mark.Worth is { } worth)
+        {
+            <BotShield Worth="worth" Color="Game.CurrentPlayer" X="mx - 29" Y="my - 23" />
+        }
+        if (mark.Resource is { } resource)
+        {
+            <g class="mark-resource" transform="translate(@Art.N(mx - 12) @Art.N(my + 14)) scale(0.75)">
+                <ResourceIcon Resource="resource" />
+            </g>
+        }
+    }
+
+    @* what the attack means for the players' fields, in a corner that the pieces leave free *@
+    @foreach (var target in Reach?.Targets ?? [])
+    {
+        var (tx, ty) = view.Center(target.Field);
+        <g class="threat" data-threat="@($"{target.Field.Column},{target.Field.Row}")" data-kind="@target.Kind"
+           transform="translate(@Art.N(tx - 29) @Art.N(ty - 23))">
+            <ReachSign Kind="target.Kind" Color="@Art.Fill(Reach!.Ibo)" />
+        </g>
+    }
+
+    @* drawn last, so neighbouring fields never cover the outline *@
+    @if (Selected is { } selected)
+    {
+        var (x, y) = view.Center(selected);
+        <polygon class="selection" transform="translate(@Art.N(x) @Art.N(y))" points="@view.Corners" />
+    }
+
+    @* the trade routes, from the units that carry them to the cities they reach *@
+    @foreach (var route in TradeRoutes)
+    {
+        var (x1, y1) = view.Center(route.From);
+        var (x2, y2) = view.Center(route.To);
+        var far = Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+        var turn = Math.Atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+        var neck = far - 34;
+        <g class="trade-arrow" data-route="@($"{route.From.Column},{route.From.Row}-{route.To.Column},{route.To.Row}")"
+           transform="translate(@Art.N(x1) @Art.N(y1)) rotate(@Art.N(turn))">
+            <path class="trade-casing" d="M18,0 H@(Art.N(neck))" />
+            <path class="trade-line" stroke="@Art.Fill(ArrowColor)" d="M18,0 H@(Art.N(neck))" />
+            <path class="trade-head" fill="@Art.Fill(ArrowColor)" d="M@(Art.N(neck)),-9 L@(Art.N(neck + 14)),0 L@(Art.N(neck)),9 Z" />
+        </g>
+    }
+
+    @* one outline for the shaft and the head, turned from the one field towards the other *@
+    @if (Arrow is { } arrow)
+    {
+        var (x1, y1) = view.Center(arrow.From);
+        var (x2, y2) = view.Center(arrow.To);
+        var length = Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+        var degrees = Math.Atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+        var neck = Art.N(length - 22);
+        <path class="drag-arrow" fill="@Art.Fill(ArrowColor)"
+              transform="translate(@Art.N(x1) @Art.N(y1)) rotate(@Art.N(degrees))"
+              d="M10,-5 H@(neck) V-13 L@(Art.N(length - 2)),0 L@(neck),13 V5 H10 Z" />
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter] public HexCoord? Selected { get; set; }
+    [Parameter] public int Zoom { get; set; } = 100;
+    [Parameter] public EventCallback<FieldPress> OnPress { get; set; }
+    [Parameter] public EventCallback<HexCoord> OnDragOver { get; set; }
+    [Parameter] public EventCallback<HexCoord> OnRelease { get; set; }
+
+    /// <summary>A drag has left the fields for the bare map or for somewhere off the board.</summary>
+    [Parameter] public EventCallback OnDragOff { get; set; }
+
+    /// <summary>The field units are being moved from, and which of those standing on it go.</summary>
+    [Parameter] public (HexCoord Field, IReadOnlyList<PieceHit> Units)? Going { get; set; }
+
+    /// <summary>Where a drag runs from and to, while there is one to show.</summary>
+    [Parameter] public (HexCoord From, HexCoord To)? Arrow { get; set; }
+    [Parameter] public PlayerColor ArrowColor { get; set; }
+
+    /// <summary>The trade routes to draw, in the color of the arrow.</summary>
+    [Parameter] public IReadOnlyList<TradeRoute> TradeRoutes { get; set; } = [];
+
+    /// <summary>The fields the action under way points out.</summary>
+    [Parameter] public IReadOnlyList<FieldMark> Marks { get; set; } = [];
+
+    /// <summary>Where the attack of an IBO reaches, while that is being shown.</summary>
+    [Parameter] public IboThreat? Reach { get; set; }
+
+    /// <summary>The units a click gives up, marked out on their fields.</summary>
+    [Parameter] public IReadOnlyList<UnitPick> Picks { get; set; } = [];
+
+    private Func<MouseEventArgs, Task> _offFields = null!;
+
+    // the pointer crosses the bare map far more often with no button held than in a drag, and only a drag matters
+    protected override void OnInitialized() => _offFields = Quiet.Handler<MouseEventArgs>(
+        e => (e.Buttons & 1) != 0 ? OnDragOff.InvokeAsync() : Task.CompletedTask);
+
+    // a map being drawn shows its tiles only once they have been asked for
+    private bool Tiled => Game.Phase != GamePhase.MapSetup || Game.IsDivided;
+
+    // the edges of every field where its tile ends, as the board has them
+    private Dictionary<HexCoord, int> Rims(BoardView view)
+    {
+        var rims = new Dictionary<HexCoord, int>();
+        if (!Tiled)
+        {
+            return rims;
+        }
+
+        var regions = Game.FieldRegions;
+        foreach (var (field, region) in regions)
+        {
+            rims[field] = Enum.GetValues<HexSide>()
+                .Where(side => !regions.TryGetValue(field.Neighbour(side), out var other) || other != region)
+                .Sum(side => 1 << view.Edge(side));
+        }
+
+        return rims;
+    }
+
+    // the edges between the fields of an area and whatever is not in it
+    private static string Outline(BoardView view, IReadOnlySet<HexCoord> area)
+    {
+        var path = new System.Text.StringBuilder();
+        foreach (var field in area)
+        {
+            var (x, y) = view.Center(field);
+            foreach (var side in Enum.GetValues<HexSide>().Where(side => !area.Contains(field.Neighbour(side))))
+            {
+                var ((ax, ay), (bx, by)) = view.EdgeEnds(side);
+                path.Append($"M{Art.N(x + ax)},{Art.N(y + ay)}L{Art.N(x + bx)},{Art.N(y + by)}");
+            }
+        }
+
+        return path.ToString();
+    }
+
+    // the edges between unexplored fields of different tiles
+    private string Seams(BoardView view)
+    {
+        if (!Tiled)
+        {
+            return "";
+        }
+
+        var regions = Game.FieldRegions;
+        var path = new System.Text.StringBuilder();
+        foreach (var (field, region) in regions)
+        {
+            foreach (var next in field.Neighbours())
+            {
+                // each edge once, from the field that comes first; an explored field has its rim there
+                if ((next.Row, next.Column).CompareTo((field.Row, field.Column)) < 0
+                    || !regions.TryGetValue(next, out var other) || other == region
+                    || !Game[field].IsFaceDown || !Game[next].IsFaceDown)
+                {
+                    continue;
+                }
+
+                // the edge lies half way between the centers, across the line joining them
+                var (ax, ay) = view.Center(field);
+                var (bx, by) = view.Center(next);
+                var (mx, my) = ((ax + bx) / 2, (ay + by) / 2);
+                var half = HexGeometry.Radius / 2 / HexGeometry.HexWidth;
+                var (dx, dy) = ((by - ay) * half, (ax - bx) * half);
+                path.Append($"M{Art.N(mx - dx)},{Art.N(my - dy)}L{Art.N(mx + dx)},{Art.N(my + dy)}");
+            }
+        }
+
+        return path.ToString();
+    }
+
+    // an SVG text, which Razor would take for its own tag
+    private static MarkupString Word(double x, double y, string word, string kind) =>
+        new($"<text class=\"{kind}\" x=\"{Art.N(x)}\" y=\"{Art.N(y)}\" text-anchor=\"middle\">{word}</text>");
+}

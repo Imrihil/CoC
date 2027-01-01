@@ -1,0 +1,308 @@
+@* What the player's civilization and leader let them do at the press of a button, or by pointing out a field. *@
+@inherits FlowPanel
+@if (Any)
+{
+    <div class="abilities picks tiles" role="group" aria-label="@Tr("Cywilizacja", "Civilization")">
+        @foreach (var deed in Game.Deeds)
+        {
+            var refusal = Game.CheckDeed(deed);
+            var title = Told(Once(GameState.OncePerTurn(deed)) + Labels.Of(deed), refusal);
+            <button type="button" data-deed="@deed" disabled="@(refusal != TurnRefusal.None)" title="@title"
+                    aria-label="@title" @onclick="() => Do(() => Perform(deed))">
+                @Tile(Giver(deed), Short(Labels.Of(deed)), Cost(deed))
+                <BotValue Game="Game" Of="move => move is OtherMove { About: Deed about } && about == deed"
+                          Open="refusal == TurnRefusal.None" />
+            </button>
+        }
+
+        @foreach (var errand in Errands)
+        {
+            var title = Told(Once(GameState.OncePerTurn(errand)) + Labels.Of(errand), TurnRefusal.None);
+            <button type="button" class="@(Flow.Errand == errand ? "active" : "")" data-errand="@errand"
+                    title="@title" aria-label="@title" aria-pressed="@(Flow.Errand == errand ? "true" : "false")"
+                    @onclick="() => Do(() => Flow.ChooseErrand(errand))">
+                @Tile(Giver(errand), Short(Labels.Of(errand)), Cost(errand))
+                <BotValue Game="Game" Of="move => move is OtherMove { About: ErrandRun run } && run.Errand == errand"
+                          Open="true" />
+            </button>
+        }
+
+        @if (Flow.Boxing || Game.BoxerFields.Count > 0)
+        {
+            // with nothing marked, anything but an empty choice says why they cannot be called now
+            var idle = Game.CheckExchange([]);
+            var title = Told(Once(true) + Tr("Bokserzy: {Settler} ⇄ {Infantry}", "Fighting Bands: {Settler} ⇄ {Infantry}"),
+                idle == TurnRefusal.NothingChosen ? TurnRefusal.None : idle);
+            <button type="button" class="@(Flow.Boxing ? "active" : "")" data-boxers
+                    disabled="@(!Flow.Boxing && idle != TurnRefusal.NothingChosen)" title="@title" aria-label="@title"
+                    aria-pressed="@(Flow.Boxing ? "true" : "false")" @onclick="() => Do(Flow.ChooseBoxers)">
+                @Tile(Art.BannerIcon, Tr("Bokserzy", "Fighting Bands"), "{Settler} ⇄ {Infantry}")
+                <BotValue Game="Game" Of="@(move => move is OtherMove { About: "box" })"
+                          Open="idle == TurnRefusal.NothingChosen" />
+            </button>
+        }
+
+    </div>
+}
+
+@if (Flow.Errand is not null)
+{
+    <div class="action-details">
+        <p class="hint">
+            @Signs(Flow.ErrandFrom is null ? Tr("Wskaż na mapie, skąd.", "Point on the map where from.")
+                : Flow.Colony is null ? Tr("Wskaż na mapie, dokąd.", "Point on the map where to.")
+                : Tr("Ustaw, kto schodzi ze statku.", "Set who goes ashore."))
+        </p>
+        @if (Flow.Colony is { } colony)
+        {
+            <ul class="rows" data-ashore>
+                @foreach (var (type, count) in Game.Aboard(colony.From))
+                {
+                    var going = Flow.Ashore.GetValueOrDefault(type);
+                    var more = new Dictionary<UnitType, int>(Flow.Ashore) { [type] = going + 1 };
+                    <li>
+                        @Stepper(PieceIcon.Of(Player, type), Labels.Of(type), going, going > 0,
+                            going < count && Game.FitsAshore(colony, more), by => Flow.SetAshore(type, going + by))
+                    </li>
+                }
+            </ul>
+            var enough = Game.CanGoAshore(colony, Flow.Ashore);
+            <button type="button" class="wide primary confirm-action" data-colony disabled="@(!enough)"
+                    @onclick="() => Do(() => Flow.FoundColony())"><ButtonLabel Text="@Tr("Załóż miasto",
+                        "Found city")" Icon="@Art.CheckIcon" /></button>
+            @if (!enough)
+            {
+                <p class="hint problem">@Tr($"Reszta nie ma na czym zostać: na ląd musi zejść co najmniej " +
+                    $"{Game.LeastAshore(colony)}.", $"The rest have no ship to stay on: at least " +
+                    $"{Game.LeastAshore(colony)} must go ashore.")</p>
+            }
+        }
+        @if (Flow.ErrandUnits.Count > 1)
+        {
+            <p class="asked">@Tr("Kto", "Who")</p>
+            <div class="picks tiles figures">
+                @foreach (var type in Flow.ErrandUnits)
+                {
+                    <button type="button" class="@(Flow.ErrandUnit == type ? "active" : "")"
+                            title="@Labels.Of(type)" aria-label="@Labels.Of(type)"
+                            @onclick="() => Do(() => Flow.ChooseErrandUnit(type))">
+                        @PieceIcon.Of(Moved(type), type)
+                        <span class="only-full">@Labels.Of(type)</span>
+                    </button>
+                }
+            </div>
+        }
+        @if (Flow.Problem is { } problem)
+        {
+            <p class="hint problem" role="alert">@Signs(problem)</p>
+        }
+    </div>
+}
+
+@if (Flow.Boxing)
+{
+    <div class="action-details" data-boxing>
+        <Help>
+            <Short>@Signs(Tr("Wskaż pole na mapie.", "Point to a space on the map."))</Short>
+            <ChildContent>@Tr("1×: To akcja. Potem ustaw, ilu zamienić.",
+                "1×: This is an action. Then set how many to swap.")</ChildContent>
+        </Help>
+        @if (Flow.BoxerField is { } field)
+        {
+            var made = Flow.ExchangeAt(field);
+            var settlers = Game[field].Units.GetValueOrDefault((Player, UnitType.Settler));
+            var infantry = Game[field].Units.GetValueOrDefault((Player, UnitType.Infantry));
+            <ul class="rows">
+                @if (settlers > 0)
+                {
+                    <li>
+                        @Exchanged(UnitType.Settler, Tr("Osadnicy w piechotę", "Settlers to infantry"),
+                            made.Settlers, settlers, "{Infantry}",
+                            count => Flow.SetExchange(made with { Settlers = count }))
+                    </li>
+                }
+                @if (infantry > 0)
+                {
+                    <li>
+                        @Exchanged(UnitType.Infantry, Tr("Piechota w osadników", "Infantry to settlers"),
+                            made.Infantry, infantry, "{Settler}",
+                            count => Flow.SetExchange(made with { Infantry = count }))
+                    </li>
+                }
+            </ul>
+        }
+        @{ var refusal = Game.CheckExchange(Flow.Exchanges); }
+        <button type="button" class="wide primary confirm-action" disabled="@(refusal != TurnRefusal.None)"
+                title="@Labels.Of(refusal)" @onclick="() => Do(() => Flow.Box())"><ButtonLabel Text="@Tr("Zamień",
+                    "Swap")" Icon="@Art.CheckIcon" /></button>
+        @if (refusal is not (TurnRefusal.None or TurnRefusal.NothingChosen))
+        {
+            <p class="hint problem">@Signs(Labels.Of(refusal) ?? "")</p>
+        }
+    </div>
+}
+
+@if (Game.DecreeCity is { } rome)
+{
+    <div class="token-choice" data-decree>
+        <span>@Signs(Tr($"Cezar: nastrój miasta {Game.CityName(rome)}",
+            $"Caesar: mood of {Game.CityName(rome)}"))</span>
+        @for (var i = 1; i <= Game.MoodSteps(rome); i++)
+        {
+            var levels = i;
+            var refusal = Game.CheckDecree(levels);
+            <button type="button" disabled="@(refusal != TurnRefusal.None)" title="@Labels.Of(refusal)"
+                    @onclick="() => Do(() => Game.Decree(levels))">+@levels</button>
+        }
+    </div>
+}
+
+@if (Game.OffersGathering)
+{
+    var refusal = Game.CheckGather();
+    <p class="asked">Cyrus: @Game.CyrusReach @Tr("za obszary", "for regions")</p>
+    <div class="picks tiles" data-cyrus>
+        @foreach (var token in new[] { Resource.MoodToken, Resource.CultureToken })
+        {
+            var title = Told(Labels.Of(token), refusal);
+            <button type="button" data-token="@token" disabled="@(refusal != TurnRefusal.None)" title="@title"
+                    aria-label="@title" @onclick="() => Do(() => Game.Gather(token))">
+                <ResourceIcon Resource="token" />
+            </button>
+        }
+    </div>
+}
+
+@if (Game.OfferedReversions is { Count: > 0 } lost)
+{
+    <p class="asked">@Tr("Suiko: przywróć za", "Suiko: restore for") @Signs("1 {CultureToken}")</p>
+    <div class="picks tiles figures" data-revert>
+        @foreach (var element in lost)
+        {
+            var refusal = Game.CheckRevert(element);
+            var title = Told(Labels.Of(element), refusal);
+            <button type="button" disabled="@(refusal != TurnRefusal.None)" title="@title" aria-label="@title"
+                    @onclick="() => Do(() => Game.Revert(element))">
+                @PieceIcon.Of(Player, element)
+                <span class="only-full">@Labels.Of(element)</span>
+            </button>
+        }
+    </div>
+}
+
+@if (Game.RebuildRemovals is { Count: > 0 } removals)
+{
+    var removed = _removed is { } picked && removals.Contains(picked) ? picked : removals[0];
+    <p class="asked">@Tr("Wak Chanil: usuń", "Wak Chanil: remove")</p>
+    <div class="picks tiles figures" data-rebuild>
+        @foreach (var element in removals)
+        {
+            <button type="button" class="@(removed == element ? "active" : "")" title="@Labels.Of(element)"
+                    aria-label="@Labels.Of(element)" @onclick="() => _removed = element">
+                @PieceIcon.Of(Player, element)
+                <span class="only-full">@Labels.Of(element)</span>
+            </button>
+        }
+    </div>
+    @if (Game.RebuildAdditions(removed).Contains(CityElement.Temple))
+    {
+        @TokenChoice(Tr("Świątynia daje", "The temple gives"), _temple, token => _temple = token)
+    }
+    <p class="asked">@Tr("i postaw", "and place")</p>
+    <div class="picks tiles figures">
+        @foreach (var element in Game.RebuildAdditions(removed))
+        {
+            <button type="button" title="@Labels.Of(element)" aria-label="@Labels.Of(element)"
+                    @onclick="() => Do(() => Game.Rebuild(removed, element, _temple))">
+                @PieceIcon.Of(Player, element)
+                <span class="only-full">@Labels.Of(element)</span>
+            </button>
+        }
+    </div>
+}
+
+@code {
+    private CityElement? _removed;
+    private Resource _temple = Resource.MoodToken;
+
+    // a tile says who gives the thing by its badge (the leader's piece or the civilization's banner), names it
+    // shortly and says what it takes or does; the whole sentence is its tooltip
+    private RenderFragment Tile(string glyph, string name, string deal) => __builder =>
+    {
+        <svg class="badge" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="@glyph" fill-rule="evenodd" />
+        </svg>
+        <span class="only-full">@name</span>
+        <span class="deal">@Signs(deal)</span>
+    };
+
+    private static string Once(bool once) => once ? "1×: " : "";
+
+    private static string Told(string what, TurnRefusal refusal) =>
+        CardMarkup.Spoken(what) + (refusal == TurnRefusal.None ? "" : $" ({Labels.Of(refusal)})");
+
+    private static string Short(string label) => label.Split(':', '→')[0].TrimEnd();
+
+    private static string Giver(Deed deed) =>
+        deed is Deed.Offering or Deed.DrawCards or Deed.Proconsul or Deed.Claim or Deed.Inspire
+            ? Art.Glyph(UnitType.Leader)
+            : Art.BannerIcon;
+
+    private static string Giver(Errand errand) =>
+        errand is Errand.Push or Errand.Landing or Errand.Fleet ? Art.Glyph(UnitType.Leader) : Art.BannerIcon;
+
+    private string Cost(Deed deed) => deed switch
+    {
+        Deed.CaptiveForMood => "{Captive} → {MoodToken}",
+        Deed.CaptiveForCulture => "{Captive} → {CultureToken}",
+        Deed.Sacrifice => "1 {Captive}",
+        // with a deck a look costs nothing
+        Deed.Calendar when Game.Cards is not null => Tr("podgląd", "peek"),
+        Deed.Spawn => "{Barbarians}",
+        Deed.Proconsul => "1 {Gold} → {Infantry}",
+        _ => "1 {CultureToken}",
+    };
+
+    private static string Cost(Errand errand) => errand switch
+    {
+        Errand.Hegemony => Tr("{Ship} → miasto", "{Ship} → city"),
+        Errand.Push => Tr("przesuń", "push"),
+        Errand.Landing => Tr("na ląd", "ashore"),
+        Errand.Fleet => "{Ship}",
+        Errand.Sprawl => "{Settler}",
+        Errand.Deploy => "{Infantry}",
+        _ => "{Cavalry}",
+    };
+
+    // the errand taken up stays on the list, to be put down again
+    private IReadOnlyList<Errand> Errands =>
+        [.. Game.Errands.Union(Flow.Errand is { } open ? [open] : []).Order()];
+
+    private bool Any =>
+        Game.Deeds.Count > 0 || Errands.Count > 0 || Flow.Boxing || Game.BoxerFields.Count > 0;
+
+    // what Marqzen pushes belongs to somebody else
+    private PlayerColor Moved(UnitType type) =>
+        Flow is { Errand: Errand.Push, ErrandFrom: { } from }
+            ? Game[from].Units.Keys.First(unit => unit.Color != Player && unit.Type == type).Color
+            : Player;
+
+    // a deed puts down whatever was being put together
+    private void Perform(Deed deed)
+    {
+        if (Game.Perform(deed))
+        {
+            Flow.Reset();
+        }
+    }
+
+    // how many of one kind of unit turn into the other, from none up to the most
+    private RenderFragment Exchanged(UnitType from, string name, int value, int most, string into, Action<int> set) =>
+        Stepper(PieceIcon.Of(Player, from), name, value, value > 0, value < most, by => set(value + by),
+            Into(into));
+
+    private RenderFragment Into(string sign) => __builder =>
+    {
+        <span class="name">@Signs($"→ {sign}")</span>
+    };
+}

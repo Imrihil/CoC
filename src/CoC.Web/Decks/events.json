@@ -1,0 +1,726 @@
+{
+  "cards": [
+    {
+      "id": "E1",
+      "kind": "Event",
+      "happens": "Plague",
+      "name": "Zaraza",
+      "top": "*Higiena*: Gracze z **Rozwinięciem** „*Higiena*” ignorują poniższe efekty. Gracze, którzy kupią „*Higienę*” później, będą mogli zignorować drugi efekt.\n1. Wszyscy gracze posiadający co najmniej dwa **Miasta** muszą obniżyć {MoodToken} o jeden poziom w jednym ze swoich **Miast** (lub w dwóch, jeśli mają **Rozwinięcie** „*Drogi*”, „*Nawigacja*” lub „*Szlaki Handlowe*”).\n**ORAZ**\nPołóż tę kartę przed sobą na stole.\n2. Gracze bez „*Higieny*” nie mogą **Wznosić** w swoich **Miastach Budynków** lub {Wonder} (w żaden sposób), dopóki gracz, który dobrał tę kartę, nie dobierze nowego **Wydarzenia**.",
+      "en": {
+        "name": "Plague",
+        "top": "*Sanitation*: Players with the “*Sanitation*” **Advance** ignore the effects below. Players who buy “*Sanitation*” later will be able to ignore the second effect.\n1. All players with at least two **Cities** must lower the {MoodToken} by one level in one of their **Cities** (or in two, if they have the “*Roads*”, “*Navigation*” or “*Trade Routes*” **Advance**).\n**AND**\nPut this card on the table in front of you.\n2. Players without “*Sanitation*” cannot **Build Buildings** or a {Wonder} in their **Cities** (in any way) until the player who drew this card draws a new **Event**."
+      }
+    },
+    {
+      "id": "E2",
+      "kind": "Event",
+      "happens": "Epidemic",
+      "name": "Epidemia",
+      "top": "*Higiena*: Gracze z **Rozwinięciem** „*Higiena*” ignorują poniższe efekty.\nWszyscy gracze posiadający co najmniej dwie **Jednostki** muszą usunąć jedną z nich (lub dwie, jeśli mają **Rozwinięcie** „*Drogi*”, „*Nawigacja*” lub „*Szlaki Handlowe*”).",
+      "en": {
+        "name": "Epidemic",
+        "top": "*Sanitation*: Players with the “*Sanitation*” **Advance** ignore the effects below.\nAll players with at least two **Units** must remove one of them (or two, if they have the “*Roads*”, “*Navigation*” or “*Trade Routes*” **Advance**)."
+      }
+    },
+    {
+      "id": "E3",
+      "kind": "Event",
+      "happens": "Famine",
+      "amount": 1,
+      "name": "Głód",
+      "icon": "March",
+      "top": "*Irygacja*: Gracze z **Rozwinięciem** „*Irygacja*” ignorują poniższe efekty.\nTracisz 1 {Food}.\nJeśli nie możesz stracić 1 {Food}, musisz obniżyć {MoodToken} w jednym ze swoich **Miast** do poziomu {Angry}.\nW tym przypadku {Gold} nie może być użyte jako zamiennik dla {Food}.",
+      "en": {
+        "name": "Famine",
+        "top": "*Irrigation*: Players with the “*Irrigation*” **Advance** ignore the effects below.\nLose 1 {Food}.\nIf you cannot lose 1 {Food}, you must lower the {MoodToken} in one of your **Cities** to {Angry}.\nIn this case {Gold} cannot be used in place of {Food}."
+      }
+    },
+    {
+      "id": "E4",
+      "kind": "Event",
+      "happens": "Famine",
+      "amount": 1,
+      "name": "Głód",
+      "icon": "March",
+      "top": "*Irygacja*: Gracze z **Rozwinięciem** „*Irygacja*” ignorują poniższe efekty.\nTracisz 1 {Food}.\nJeśli nie możesz stracić 1 {Food}, musisz obniżyć {MoodToken} w jednym ze swoich **Miast** do poziomu {Angry}.\nW tym przypadku {Gold} nie może być użyte jako zamiennik dla {Food}.",
+      "en": {
+        "name": "Famine",
+        "top": "*Irrigation*: Players with the “*Irrigation*” **Advance** ignore the effects below.\nLose 1 {Food}.\nIf you cannot lose 1 {Food}, you must lower the {MoodToken} in one of your **Cities** to {Angry}.\nIn this case {Gold} cannot be used in place of {Food}."
+      }
+    },
+    {
+      "id": "E5",
+      "kind": "Event",
+      "happens": "Famine",
+      "amount": 1,
+      "name": "Głód",
+      "icon": "March",
+      "top": "*Irygacja*: Gracze z **Rozwinięciem** „*Irygacja*” ignorują poniższe efekty.\nTracisz 1 {Food}.\nJeśli nie możesz stracić 1 {Food}, musisz obniżyć {MoodToken} w jednym ze swoich **Miast** do poziomu {Angry}.\nW tym przypadku {Gold} nie może być użyte jako zamiennik dla {Food}.",
+      "en": {
+        "name": "Famine",
+        "top": "*Irrigation*: Players with the “*Irrigation*” **Advance** ignore the effects below.\nLose 1 {Food}.\nIf you cannot lose 1 {Food}, you must lower the {MoodToken} in one of your **Cities** to {Angry}.\nIn this case {Gold} cannot be used in place of {Food}."
+      }
+    },
+    {
+      "id": "E6",
+      "kind": "Event",
+      "happens": "Famine",
+      "amount": 2,
+      "name": "Dotkliwy Głód",
+      "icon": "March",
+      "top": "*Irygacja*: Gracze z **Rozwinięciem** „*Irygacja*” ignorują poniższe efekty.\nTracisz 2 {Food}.\nJeśli nie możesz stracić 2 {Food}, tracisz tyle, ile możesz, i musisz obniżyć {MoodToken} w jednym ze swoich **Miast** do poziomu {Angry}.\nW tym przypadku {Gold} nie może być użyte jako zamiennik dla {Food}.",
+      "en": {
+        "name": "Severe Famine",
+        "top": "*Irrigation*: Players with the “*Irrigation*” **Advance** ignore the effects below.\nLose 2 {Food}.\nIf you cannot lose 2 {Food}, you lose as much as you can and must lower the {MoodToken} in one of your **Cities** to {Angry}.\nIn this case {Gold} cannot be used in place of {Food}."
+      }
+    },
+    {
+      "id": "E7",
+      "kind": "Event",
+      "happens": "Famine",
+      "amount": 2,
+      "name": "Dotkliwy Głód",
+      "icon": "March",
+      "top": "*Irygacja*: Gracze z **Rozwinięciem** „*Irygacja*” ignorują poniższe efekty.\nTracisz 2 {Food}.\nJeśli nie możesz stracić 2 {Food}, tracisz tyle, ile możesz, i musisz obniżyć {MoodToken} w jednym ze swoich **Miast** do poziomu {Angry}.\nW tym przypadku {Gold} nie może być użyte jako zamiennik dla {Food}.",
+      "en": {
+        "name": "Severe Famine",
+        "top": "*Irrigation*: Players with the “*Irrigation*” **Advance** ignore the effects below.\nLose 2 {Food}.\nIf you cannot lose 2 {Food}, you lose as much as you can and must lower the {MoodToken} in one of your **Cities** to {Angry}.\nIn this case {Gold} cannot be used in place of {Food}."
+      }
+    },
+    {
+      "id": "E8",
+      "kind": "Event",
+      "happens": "Famine",
+      "amount": 2,
+      "name": "Dotkliwy Głód",
+      "icon": "March",
+      "top": "*Irygacja*: Gracze z **Rozwinięciem** „*Irygacja*” ignorują poniższe efekty.\nTracisz 2 {Food}.\nJeśli nie możesz stracić 2 {Food}, tracisz tyle, ile możesz, i musisz obniżyć {MoodToken} w jednym ze swoich **Miast** do poziomu {Angry}.\nW tym przypadku {Gold} nie może być użyte jako zamiennik dla {Food}.",
+      "en": {
+        "name": "Severe Famine",
+        "top": "*Irrigation*: Players with the “*Irrigation*” **Advance** ignore the effects below.\nLose 2 {Food}.\nIf you cannot lose 2 {Food}, you lose as much as you can and must lower the {MoodToken} in one of your **Cities** to {Angry}.\nIn this case {Gold} cannot be used in place of {Food}."
+      }
+    },
+    {
+      "id": "E9",
+      "kind": "Event",
+      "happens": "GoodYearForAll",
+      "amount": 1,
+      "name": "Niezły Rok",
+      "icon": "Barbarians",
+      "top": "Wszyscy gracze zyskują 1 {Food}.",
+      "en": {
+        "name": "Fair Year",
+        "top": "All players gain 1 {Food}."
+      }
+    },
+    {
+      "id": "E10",
+      "kind": "Event",
+      "happens": "GoodYear",
+      "amount": 1,
+      "name": "Niezły Rok",
+      "icon": "Barbarians",
+      "top": "Zyskujesz 1 {Food}.",
+      "en": {
+        "name": "Fair Year",
+        "top": "Gain 1 {Food}."
+      }
+    },
+    {
+      "id": "E11",
+      "kind": "Event",
+      "happens": "SharedYear",
+      "amount": 1,
+      "name": "Niezły Rok",
+      "icon": "Barbarians",
+      "top": "Zyskujesz 1 {Food}.\nWybierz innego gracza, który również zyskuje 1 {Food}.\n(Jeśli to możliwe, musisz wybrać gracza, który ma miejsce na {Food}).",
+      "en": {
+        "name": "Fair Year",
+        "top": "Gain 1 {Food}.\nChoose another player, who also gains 1 {Food}.\n(If possible, you must choose a player who has room for {Food})."
+      }
+    },
+    {
+      "id": "E12",
+      "kind": "Event",
+      "happens": "GoodYear",
+      "amount": 2,
+      "name": "Dobry Rok",
+      "icon": "Barbarians",
+      "top": "Zyskujesz 2 {Food}.",
+      "en": {
+        "name": "Good Year",
+        "top": "Gain 2 {Food}."
+      }
+    },
+    {
+      "id": "E13",
+      "kind": "Event",
+      "happens": "GoodYearForAll",
+      "amount": 2,
+      "name": "Dobry Rok",
+      "icon": "Barren",
+      "top": "Wszyscy gracze zyskują 2 {Food}.",
+      "en": {
+        "name": "Good Year",
+        "top": "All players gain 2 {Food}."
+      }
+    },
+    {
+      "id": "E14",
+      "kind": "Event",
+      "happens": "SharedYear",
+      "amount": 2,
+      "name": "Dobry Rok",
+      "icon": "Barren",
+      "top": "Zyskujesz 2 {Food}.\nNastępnie wybierz innego gracza, który również zyskuje 2 {Food}, lub dwóch graczy, z których każdy zyskuje po 1 {Food}.\n(Jeśli to możliwe, musisz wybrać graczy, którzy mają miejsce na {Food}).",
+      "en": {
+        "name": "Good Year",
+        "top": "Gain 2 {Food}.\nThen choose another player who also gains 2 {Food}, or two players who each gain 1 {Food}.\n(If possible, you must choose players who have room for {Food})."
+      }
+    },
+    {
+      "id": "E15",
+      "kind": "Event",
+      "happens": "GoodYearForAll",
+      "amount": 3,
+      "name": "Wyśmienity Rok",
+      "icon": "Barbarians",
+      "top": "Wszyscy gracze zyskują 3 {Food}.",
+      "en": {
+        "name": "Excellent Year",
+        "top": "All players gain 3 {Food}."
+      }
+    },
+    {
+      "id": "E16",
+      "kind": "Event",
+      "happens": "SharedYear",
+      "amount": 3,
+      "name": "Wyśmienity Rok",
+      "icon": "Barbarians",
+      "top": "Zyskujesz 3 {Food}.\nNastępnie rozdysponuj kolejne 3 {Food} pomiędzy pozostałych graczy, zgodnie ze swoim uznaniem.\n(Jeśli to możliwe, musisz wybrać graczy, którzy mają miejsce na {Food}).",
+      "en": {
+        "name": "Excellent Year",
+        "top": "Gain 3 {Food}.\nThen share out another 3 {Food} among the other players as you see fit.\n(If possible, you must choose players who have room for {Food})."
+      }
+    },
+    {
+      "id": "E17",
+      "kind": "Event",
+      "happens": "GoodYear",
+      "amount": 3,
+      "name": "Wyśmienity Rok",
+      "icon": "Barbarians",
+      "top": "Zyskujesz 3 {Food}.",
+      "en": {
+        "name": "Excellent Year",
+        "top": "Gain 3 {Food}."
+      }
+    },
+    {
+      "id": "E18",
+      "kind": "Event",
+      "effect": "GreatExplorer",
+      "asAction": true,
+      "name": "Wielki Odkrywca",
+      "icon": "Barren",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję** i w podanej kolejności:\n• Zyskaj darmowe **Rozwinięcie Żeglugi** (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n• Odkryj dowolny nieodkryty **Obszar** sąsiadujący z **Obszarem**, na którym masz **Miasto**. Możesz zapłacić 2 {Food}, aby umieścić **Miasto** na tym nowym **Obszarze**.\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Explorer",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** and in the order given:\n• Gain a free **Seafaring Advance** (use a cube from the supply, not from the **Event Track**).\n• Explore any unexplored **Region** adjacent to a **Region** where you have a **City**. You may pay 2 {Food} to place a **City** in that new **Region**.\nThen discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E19",
+      "kind": "Event",
+      "effect": "GreatArtist",
+      "asAction": true,
+      "name": "Wielki Artysta",
+      "icon": "March",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję** i w podanej kolejności:\n• Zyskaj darmowe **Rozwinięcie Tradycji** (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n• Zmień **Nastrój Miasta** na {Happy}.\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Artist",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** and in the order given:\n• Gain a free **Culture Advance** (use a cube from the supply, not from the **Event Track**).\n• Change a **City Mood** to {Happy}.\nThen discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E20",
+      "kind": "Event",
+      "effect": "GreatProphet",
+      "asAction": true,
+      "name": "Wielki Prorok",
+      "icon": "March",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję** i w podanej kolejności:\n• Zyskaj darmowe **Rozwinięcie Duchowości** (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n• **Wznieś** {Temple} w **Mieście** bez aktywowania go (pozostałe koszty i ograniczenia nadal mają zastosowanie).\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Prophet",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** and in the order given:\n• Gain a free **Spirituality Advance** (use a cube from the supply, not from the **Event Track**).\n• **Build** a {Temple} in a **City** without activating it (other costs and limits still apply).\nThen discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E21",
+      "kind": "Event",
+      "effect": "GreatPhilosopher",
+      "asAction": true,
+      "name": "Wielki Filozof",
+      "icon": "March",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję** i w podanej kolejności:\n• Zyskaj darmowe **Rozwinięcie Edukacji** (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n• Zyskaj 2 {Ideas}.\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Philosopher",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** and in the order given:\n• Gain a free **Education Advance** (use a cube from the supply, not from the **Event Track**).\n• Gain 2 {Ideas}.\nThen discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E22",
+      "kind": "Event",
+      "effect": "GreatScientist",
+      "asAction": true,
+      "name": "Wielki Naukowiec",
+      "icon": "March",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję** i w podanej kolejności:\n• Zyskaj darmowe **Rozwinięcie Nauki** (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n• Zyskaj 1 {Ideas} i dobierz 1 **Kartę Akcji**.\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Scientist",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** and in the order given:\n• Gain a free **Science Advance** (use a cube from the supply, not from the **Event Track**).\n• Gain 1 {Ideas} and draw 1 **Action Card**.\nThen discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E23",
+      "kind": "Event",
+      "effect": "GreatPolitician",
+      "asAction": true,
+      "name": "Wielki Polityk",
+      "icon": "March",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję** i w podanej kolejności:\n• Zyskaj darmowe dostępne **Rozwinięcie Formy Rządów** (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n• Dobierz 2 **Karty Akcji**.\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Statesman",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** and in the order given:\n• Gain a free available **Government Advance** (use a cube from the supply, not from the **Event Track**).\n• Draw 2 **Action Cards**.\nThen discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E24",
+      "kind": "Event",
+      "effect": "GreatCommander",
+      "asAction": true,
+      "name": "Wielki Dowódca",
+      "icon": "Barren",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję** i w podanej kolejności:\n• Zyskaj darmowe **Rozwinięcie Wojskowości** (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n• Wykonaj **Akcję Ruchu**. W jednej zainicjowanej przez niego **Bitwie**: w każdej **Rundzie Walki** możesz zyskać +2{CV}.\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Commander",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** and in the order given:\n• Gain a free **Warfare Advance** (use a cube from the supply, not from the **Event Track**).\n• Take a **Move Action**. In one **Battle** it starts: in each **Combat Round** you may gain +2{CV}.\nThen discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E25",
+      "kind": "Event",
+      "effect": "GreatMerchant",
+      "asAction": true,
+      "name": "Wielki Kupiec",
+      "icon": "March",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję** i w podanej kolejności:\n• Zyskaj darmowe **Rozwinięcie Ekonomii** (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n• Jeśli posiadasz **Rozwinięcie** „*Szlaki Handlowe*”, wygeneruj przychód ze wszystkich twoich **Szlaków Handlowych**.\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Merchant",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** and in the order given:\n• Gain a free **Economy Advance** (use a cube from the supply, not from the **Event Track**).\n• If you have the “*Trade Routes*” **Advance**, collect the income from all your **Trade Routes**.\nThen discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E26",
+      "kind": "Event",
+      "effect": "GreatEngineer",
+      "asAction": true,
+      "name": "Wielki Inżynier",
+      "icon": "March",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję** i w podanej kolejności:\n• Zyskaj darmowe **Rozwinięcie Budownictwa** (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n• **Wznieś Budynek** w **Mieście** bez aktywowania **Miasta** (pozostałe koszty i zasady nadal mają zastosowanie).\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Engineer",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** and in the order given:\n• Gain a free **Construction Advance** (use a cube from the supply, not from the **Event Track**).\n• **Build a Building** in a **City** without activating the **City** (other costs and rules still apply).\nThen discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E27",
+      "kind": "Event",
+      "happens": "BabyBoom",
+      "name": "Wyż Demograficzny",
+      "icon": "Barbarians",
+      "top": "Umieść darmowego {Settler} w jednym ze swoich **Miast**.\nNastępnie wybierz wrogiego gracza, który również zyskuje darmowego {Settler} do umieszczenia w jednym ze swoich **Miast**.\n(Jeśli to możliwe, musisz wybrać gracza, który posiada {Settler} w swojej puli).",
+      "en": {
+        "name": "Population Boom",
+        "top": "Place a free {Settler} in one of your **Cities**.\nThen select an opponent who also gets to place a free {Settler} in one of their **Cities**.\n(If possible, you must choose a player who has a {Settler} in their supply)."
+      }
+    },
+    {
+      "id": "E28",
+      "kind": "Event",
+      "happens": "BabyBoom",
+      "name": "Wyż Demograficzny",
+      "icon": "March",
+      "top": "Umieść darmowego {Settler} w jednym ze swoich **Miast**.\nNastępnie wybierz wrogiego gracza, który również zyskuje darmowego {Settler} do umieszczenia w jednym ze swoich **Miast**.\n(Jeśli to możliwe, musisz wybrać gracza, który posiada {Settler} w swojej puli).",
+      "en": {
+        "name": "Population Boom",
+        "top": "Place a free {Settler} in one of your **Cities**.\nThen select an opponent who also gets to place a free {Settler} in one of their **Cities**.\n(If possible, you must choose a player who has a {Settler} in their supply)."
+      }
+    },
+    {
+      "id": "E29",
+      "kind": "Event",
+      "happens": "Volcano",
+      "name": "Wulkan",
+      "top": "Jeśli masz co najmniej cztery **Miasta**:\nWybierz jedno ze swoich **Miast**.\nZniszcz to **Miasto** wraz ze wszystkimi **Jednostkami** na jego **Polu**. (Usuń je z **Mapy**).\nZatrzymaj tę kartę. Umieść wszystkie elementy zniszczonego **Miasta** na tej karcie.\nKażdy element – **Budynek** i **Osada** – zapewnia 2 {Points} graczowi, który posiadał ten element (w przypadku gdyby któreś były pod **Wpływem Kulturowym**). Każdy element {Wonder} punktuje normalnie, ale jego moce nie wpływają na dalszą grę (z wyjątkiem „*Wielkich Piramid*”).",
+      "en": {
+        "name": "Volcano",
+        "top": "If you have at least four **Cities**:\nChoose one of your **Cities**.\nDestroy that **City** together with all **Units** on its **Space**. (Remove them from the **Map**).\nKeep this card. Put all pieces of the destroyed **City** on this card.\nEach piece – **Building** and **Settlement** – is worth 2 {Points} to the player who owned that piece (in case any were under **Cultural Influence**). Each {Wonder} piece scores as usual, but its powers no longer affect the game (except the “*Great Pyramids*”)."
+      }
+    },
+    {
+      "id": "E30",
+      "kind": "Event",
+      "happens": "Earthquake",
+      "name": "Trzęsienie Ziemi",
+      "top": "Jeśli masz co najmniej trzy **Miasta**:\nMusisz usunąć łącznie ze swoich **Miast** od 1 do 3 wybranych przez siebie elementów **Miasta**. {Settlement} może być usunięta tylko jako ostatni element **Miasta**.\nJeśli rozmiar **Miasta** uległ zmniejszeniu, ale nie zostało ono zniszczone, obniż jego {MoodToken} o jeden poziom.\nZatrzymaj tę kartę. Umieść na niej usunięte elementy **Miasta**.\nKażdy element – **Budynek** i **Osada** – zapewnia 2 {Points} graczowi, który posiadał ten element (w przypadku gdyby któreś były pod **Wpływem Kulturowym**). Każdy element {Wonder} punktuje normalnie, ale jego moce nie wpływają na dalszą grę (z wyjątkiem „*Wielkich Piramid*”).",
+      "en": {
+        "name": "Earthquake",
+        "top": "If you have at least three **Cities**:\nYou must remove a total of 1 to 3 **City** pieces of your choice from your **Cities**. A {Settlement} may only be removed as the last piece of a **City**.\nIf a **City** got smaller but was not destroyed, lower its {MoodToken} by one level.\nKeep this card. Put the removed **City** pieces on it.\nEach piece – **Building** and **Settlement** – is worth 2 {Points} to the player who owned that piece (in case any were under **Cultural Influence**). Each {Wonder} piece scores as usual, but its powers no longer affect the game (except the “*Great Pyramids*”)."
+      }
+    },
+    {
+      "id": "E31",
+      "kind": "Event",
+      "happens": "GreatEarthquake",
+      "name": "Wielkie Trzęsienie Ziemi",
+      "top": "Wszyscy gracze z co najmniej trzema **Miastami**:\nMuszą usunąć łącznie ze swoich **Miast** od 1 do 3 wybranych przez siebie elementów **Miasta**. {Settlement} może być usunięta tylko jako ostatni element **Miasta**.\nJeśli rozmiar **Miasta** uległ zmniejszeniu, ale nie zostało ono zniszczone, obniż jego {MoodToken} o jeden poziom.\nZatrzymaj tę kartę. Umieść na niej usunięte elementy **Miasta**.\nKażdy element – **Budynek** i **Osada** – zapewnia 2 {Points} graczowi, który posiadał ten element (w przypadku gdyby któreś były pod **Wpływem Kulturowym**). Każdy element {Wonder} punktuje normalnie, ale jego moce nie wpływają na dalszą grę (z wyjątkiem „*Wielkich Piramid*”).",
+      "en": {
+        "name": "Great Earthquake",
+        "top": "All players with at least three **Cities**:\nThey must remove a total of 1 to 3 **City** pieces of their choice from their **Cities**. A {Settlement} may only be removed as the last piece of a **City**.\nIf a **City** got smaller but was not destroyed, lower its {MoodToken} by one level.\nKeep this card. Put the removed **City** pieces on it.\nEach piece – **Building** and **Settlement** – is worth 2 {Points} to the player who owned that piece (in case any were under **Cultural Influence**). Each {Wonder} piece scores as usual, but its powers no longer affect the game (except the “*Great Pyramids*”)."
+      }
+    },
+    {
+      "id": "E32",
+      "kind": "Event",
+      "happens": "LocalFlood",
+      "name": "Lokalna Powódź",
+      "top": "Musisz obniżyć {MoodToken} o jeden poziom w jednym ze swoich **Miast** sąsiadujących z **Polem Morza**.\nJeśli wszystkie twoje **Miasta** sąsiadujące z **Polami Morza** już są {Angry}, wtedy nic się nie dzieje.",
+      "en": {
+        "name": "Local Flood",
+        "top": "You must lower the {MoodToken} by one level in one of your **Cities** adjacent to a **Sea Space**.\nIf all your **Cities** adjacent to **Sea Spaces** are already {Angry}, nothing happens."
+      }
+    },
+    {
+      "id": "E33",
+      "kind": "Event",
+      "happens": "GreatFlood",
+      "name": "Wielka Powódź",
+      "top": "Wszyscy gracze muszą obniżyć {MoodToken} o jeden poziom w jednym ze swoich **Miast** sąsiadujących z **Polem Morza**.\nJeśli wszystkie **Miasta** graczy sąsiadujące z **Polami Morza** już są {Angry}, wtedy nic się nie dzieje.",
+      "en": {
+        "name": "Great Flood",
+        "top": "All players must lower the {MoodToken} by one level in one of their **Cities** adjacent to a **Sea Space**.\nIf all the players' **Cities** adjacent to **Sea Spaces** are already {Angry}, nothing happens."
+      }
+    },
+    {
+      "id": "E34",
+      "kind": "Event",
+      "happens": "Migration",
+      "name": "Migracja",
+      "icon": "Gold",
+      "top": "Wykonaj oba:\n1. Wybierz innego gracza, który zyskuje 1 darmowego {Settler} w wybranym przez siebie **Mieście**. (Jeśli to możliwe, musisz wybrać gracza, który posiada {Settler} w swojej puli).\n2. Obniż {MoodToken} o jeden poziom w jednym ze swoich **Miast** (o ile to możliwe).",
+      "en": {
+        "name": "Migration",
+        "top": "Do both:\n1. Choose another player, who gains 1 free {Settler} in a **City** of their choice. (If possible, you must choose a player who has a {Settler} in their supply).\n2. Lower the {MoodToken} by one level in one of your **Cities** (if possible)."
+      }
+    },
+    {
+      "id": "E35",
+      "kind": "Event",
+      "happens": "Migration",
+      "name": "Migracja",
+      "icon": "Gold",
+      "top": "Wykonaj oba:\n1. Wybierz innego gracza, który zyskuje 1 darmowego {Settler} w wybranym przez siebie **Mieście**. (Jeśli to możliwe, musisz wybrać gracza, który posiada {Settler} w swojej puli).\n2. Obniż {MoodToken} o jeden poziom w jednym ze swoich **Miast** (o ile to możliwe).",
+      "en": {
+        "name": "Migration",
+        "top": "Do both:\n1. Choose another player, who gains 1 free {Settler} in a **City** of their choice. (If possible, you must choose a player who has a {Settler} in their supply).\n2. Lower the {MoodToken} by one level in one of your **Cities** (if possible)."
+      }
+    },
+    {
+      "id": "E36",
+      "kind": "Event",
+      "happens": "CivilWar",
+      "name": "Wojna Domowa",
+      "top": "Jeśli masz co najmniej 1 **Miasto** {None} lub {Angry}, z co najmniej 1 {Infantry}, wybierz jedno z takich **Miast**.\nWyeliminuj jedną {Infantry} z tego **Miasta** i obniż jego {MoodToken} o jeden poziom (o ile to możliwe).\nJeśli nie masz takiego **Miasta**, to obniż {MoodToken} o jeden poziom w dowolnym z twoich **Miast**.",
+      "en": {
+        "name": "Civil War",
+        "top": "If you have at least 1 {None} or {Angry} **City** with at least 1 {Infantry}, choose one such **City**.\nEliminate one {Infantry} from that **City** and lower its {MoodToken} by one level (if possible).\nIf you have no such **City**, lower the {MoodToken} by one level in any of your **Cities**."
+      }
+    },
+    {
+      "id": "E37",
+      "kind": "Event",
+      "happens": "CivilWar",
+      "name": "Wojna Domowa",
+      "top": "Jeśli masz co najmniej 1 **Miasto** {None} lub {Angry}, z co najmniej 1 {Infantry}, wybierz jedno z takich **Miast**.\nWyeliminuj jedną {Infantry} z tego **Miasta** i obniż jego {MoodToken} o jeden poziom (o ile to możliwe).\nJeśli nie masz takiego **Miasta**, to obniż {MoodToken} o jeden poziom w dowolnym z twoich **Miast**.",
+      "en": {
+        "name": "Civil War",
+        "top": "If you have at least 1 {None} or {Angry} **City** with at least 1 {Infantry}, choose one such **City**.\nEliminate one {Infantry} from that **City** and lower its {MoodToken} by one level (if possible).\nIf you have no such **City**, lower the {MoodToken} by one level in any of your **Cities**."
+      }
+    },
+    {
+      "id": "E38",
+      "kind": "Event",
+      "happens": "Revolution",
+      "name": "Rewolucja",
+      "icon": "Gold",
+      "top": "Wykonaj oba:\n1. Tracisz **Akcję** w tej **Turze** (albo w następnej **Turze**, jeśli nie pozostała ci żadna **Akcja** lub jeśli dobrałeś tę kartę w **Fazie Podsumowania**).\n**ORAZ**\n2. Przenieś wszystkie swoje **Rozwinięcia** z jednej **Formy Rządów** do innej **Formy Rządów**, do której masz dostęp (o ile to możliwe).\nMożesz zignorować jeden z powyższych efektów za każdą **Jednostkę Wojskową**, którą zdecydujesz się wyeliminować.",
+      "en": {
+        "name": "Revolution",
+        "top": "Do both:\n1. You lose an **Action** this **Turn** (or in your next **Turn**, if you have no **Action** left or if you drew this card in the **Status Phase**).\n**AND**\n2. Move all your **Advances** of one **Government** to another **Government** you have access to (if possible).\nYou may ignore one of the effects above for each **Army Unit** you choose to eliminate."
+      }
+    },
+    {
+      "id": "E39",
+      "kind": "Event",
+      "happens": "Uprising",
+      "name": "Rewolucja – Powstanie",
+      "top": "Jeśli to możliwe, musisz odrzucić według swojego uznania od 1 do 4: {CultureToken}, {MoodToken} lub kombinację obu.\nUmieść każdy odrzucony żeton na tej karcie.\nZyskujesz ½ {Points} za każdy żeton na tej karcie na koniec gry.",
+      "en": {
+        "name": "Revolution – Uprising",
+        "top": "If possible, you must discard 1 to 4 of your choice: {CultureToken}, {MoodToken} or a combination of both.\nPut each discarded token on this card.\nAt the end of the game you gain ½ {Points} for each token on this card."
+      }
+    },
+    {
+      "id": "E40",
+      "kind": "Event",
+      "happens": "Emissaries",
+      "name": "Spotkanie Emisariuszy",
+      "icon": "March",
+      "top": "Wykonaj oba:\n1. Zyskaj 1 {Ideas} i 1 {CultureToken}. Następnie wybierz innego gracza, który zyskuje 1 {CultureToken}.\n2. Dobierz wierzchnią kartę {Wonder} i połóż ją na stole.\nGdy dowolny gracz otrzyma polecenie dobrania {Wonder}, może wziąć tę kartę {Wonder}, zamiast dobierać kartę z talii.",
+      "en": {
+        "name": "Meeting of Emissaries",
+        "top": "Do both:\n1. Gain 1 {Ideas} and 1 {CultureToken}. Then choose another player, who gains 1 {CultureToken}.\n2. Draw the top {Wonder} card and put it on the table.\nWhen any player is told to draw a {Wonder}, they may take this {Wonder} card instead of drawing a card from the deck."
+      }
+    },
+    {
+      "id": "E41",
+      "kind": "Event",
+      "happens": "Eclipse",
+      "name": "Zaćmienie Słońca",
+      "icon": "Pirates",
+      "top": "Połóż tę kartę na stole.\nNastępna **Bitwa** między graczami, w której uczestniczą **Armie** obu stron, trwa tylko przez 1 **Rundę Walki**.\nJeśli **Atakujący** wygra po pierwszej **Rundzie**, zatrzymuje tę kartę (zapewnia ona 1 {Points}).\nJeśli nie, musi wycofać się, a tę kartę (zapewniającą 1 {Points}) otrzymuje **Obrońca**, nawet jeśli jedna lub obie strony nie mają już **Jednostek**.",
+      "en": {
+        "name": "Solar Eclipse",
+        "top": "Put this card on the table.\nThe next **Battle** between players in which both sides have **Armies** lasts only 1 **Combat Round**.\nIf the **Attacker** wins after the first **Round**, they keep this card (it is worth 1 {Points}).\nIf not, they must retreat, and the **Defender** gets this card (worth 1 {Points}), even if one or both sides have no **Units** left."
+      }
+    },
+    {
+      "id": "E42",
+      "kind": "Event",
+      "happens": "TrojanHorse",
+      "name": "Koń Trojański",
+      "icon": "March",
+      "top": "Połóż tę kartę na stole.\nPodczas ataku na **Miasto** gracza bronione przez **Armię** lub {Fortress}:\n**Atakujący** gracz może zapłacić 1 {CultureToken} i 1 {Wood}, aby zapobiec zagraniu przez **Obrońcę** **Karty Akcji** w pierwszej **Rundzie Walki**.\nNastępnie gracz, który aktywował tę kartę, zatrzymuje ją i zapewnia mu ona 1 {Points}, niezależnie od wyniku **Bitwy**.",
+      "en": {
+        "name": "Trojan Horse",
+        "top": "Put this card on the table.\nWhen attacking a player's **City** defended by an **Army** or a {Fortress}:\nThe **Attacking** player may pay 1 {CultureToken} and 1 {Wood} to stop the **Defender** from playing an **Action Card** in the first **Combat Round**.\nThen the player who activated this card keeps it, and it is worth 1 {Points} to them, whatever the outcome of the **Battle**."
+      }
+    },
+    {
+      "id": "E43",
+      "kind": "Event",
+      "happens": "Brutus",
+      "name": "Rewolucja „I ty, Brutusie?”",
+      "icon": "Barbarians",
+      "top": "Twój {Leader} zostaje zabity (jeśli go masz). Usuń {Leader} z **Mapy**. Jeśli nie masz żadnego {Leader}, ta karta nie wywołuje dalszych efektów.\nJeśli pozostał ci jeszcze co najmniej 1 {Leader}, musisz wybrać:\nA) Wybierz nowego {Leader} dla swojej **Cywilizacji**. Umieść {Leader} w **Mieście** lub w **Armii**, według swojego uznania.\n**LUB**\nB) Zatrzymaj tę kartę przed sobą. Liczy się jako **Cel** warty 2 {Points}, lecz nie możesz już mieć żadnego {Leader} do końca gry.",
+      "en": {
+        "name": "Revolution “Et tu, Brute?”",
+        "top": "Your {Leader} is killed (if you have one). Remove the {Leader} from the **Map**. If you have no {Leader}, this card has no further effect.\nIf you still have at least 1 {Leader} left, you must choose:\nA) Choose a new {Leader} for your **Civilization**. Place the {Leader} in a **City** or in an **Army**, as you see fit.\n**OR**\nB) Keep this card in front of you. It counts as an **Objective** worth 2 {Points}, but you can have no {Leader} for the rest of the game."
+      }
+    },
+    {
+      "id": "E44",
+      "kind": "Event",
+      "happens": "Anarchy",
+      "name": "Rewolucja – Anarchia",
+      "top": "Tracisz wszystkie **Rozwinięcia Formy Rządów**. Połóż wszystkie kosteczki z tej kategorii na tej karcie.\nNa koniec gry zyskujesz 1 {Points} za każdą leżącą tu kosteczkę. Kosteczki dla nowego **Rozwinięcia Formy Rządów** pochodzą w pierwszej kolejności z tej karty.\nNie tracisz **Rozwinięć Cywilizacji** powiązanych z **Rozwinięciami Formy Rządów**.",
+      "en": {
+        "name": "Revolution – Anarchy",
+        "top": "You lose all **Government Advances**. Put all cubes from that group on this card.\nAt the end of the game you gain 1 {Points} for each cube lying here. Cubes for a new **Government Advance** are taken from this card first.\nYou do not lose the **Civilization Advances** linked to **Government Advances**."
+      }
+    },
+    {
+      "id": "E45",
+      "kind": "Event",
+      "happens": "Scholars",
+      "name": "Spotkanie Akademików",
+      "icon": "Pirates",
+      "top": "Wszyscy gracze zyskują 1 {Ideas} za każde z ich **Miast**, które posiada {Academy} i/lub {Observatory}.\nTy zyskujesz minimum 2 {Ideas}.",
+      "en": {
+        "name": "Meeting of Scholars",
+        "top": "All players gain 1 {Ideas} for each of their **Cities** that has an {Academy} and/or {Observatory}.\nYou gain at least 2 {Ideas}."
+      }
+    },
+    {
+      "id": "E46",
+      "kind": "Event",
+      "happens": "TradeRevival",
+      "name": "Ożywienie Handlu",
+      "icon": "Pirates",
+      "top": "Wszyscy gracze zyskują 1 {Gold} za każde z ich **Miast**, które posiada {Port} i/lub {Market} (maks. do 3 {Gold}).\nTy zyskujesz minimum 1 {Gold}.",
+      "en": {
+        "name": "Trade Revival",
+        "top": "All players gain 1 {Gold} for each of their **Cities** that has a {Port} and/or {Market} (max. 3 {Gold}).\nYou gain at least 1 {Gold}."
+      }
+    },
+    {
+      "id": "E47",
+      "kind": "Event",
+      "happens": "Balance",
+      "name": "Okres Równowagi",
+      "icon": "Barren",
+      "top": "Wszyscy gracze zyskują do wyboru 1 {MoodToken} lub {CultureToken} za każde z ich **Miast**, które posiada {Temple} i/lub {Obelisk} (maks. do 3 łącznie).\nTy zyskujesz minimum 1 żeton.",
+      "en": {
+        "name": "Period of Balance",
+        "top": "All players gain 1 {MoodToken} or {CultureToken} of their choice for each of their **Cities** that has a {Temple} and/or {Obelisk} (max. 3 in total).\nYou gain at least 1 token."
+      }
+    },
+    {
+      "id": "E48",
+      "kind": "Event",
+      "happens": "Reformation",
+      "name": "Reformacja",
+      "icon": "Barbarians",
+      "top": "Wybierz gracza, który musi wybrać jedną z twoich {Temple} i umieścić ją pod swoim **Wpływem Kulturowym**. Bez rzutu **Kością**. W żaden sposób nie można zapobiec temu efektowi.\nJeśli nie masz żadnych {Temple}, daj tę kartę graczowi, który posiada {Temple}. Musi on rozpatrzyć tę kartę tak, jakby sam ją dobrał. Odrzuć tę kartę, jeśli żaden z graczy nie posiada {Temple}.",
+      "en": {
+        "name": "Reformation",
+        "top": "Choose a player, who must pick one of your {Temple} and place it under their **Cultural Influence**. No **Die** is rolled. This effect cannot be prevented in any way.\nIf you have no {Temple}, give this card to a player who has a {Temple}. They must resolve this card as if they had drawn it themselves. Discard this card if no player has a {Temple}."
+      }
+    },
+    {
+      "id": "E49",
+      "kind": "Event",
+      "happens": "Pandemic",
+      "name": "Epidemia – Pandemia",
+      "icon": "March",
+      "top": "*Higiena*: Gracze z **Rozwinięciem** „*Higiena*” ignorują poniższe efekty.\nWszyscy gracze tracą jedno z poniższych, do wyboru, za każde 2 posiadane **Miasta**, zaokrąglając w dół (np. posiadanie 3 **Miast** oznacza, że tracisz 1):\n• {MoodToken}\n• {CultureToken}\n• **Surowiec**\n• **Kartę Akcji**\n• **Kartę Celu**\n• **Jednostkę** (**Wojskową**, {Settler} lub {Ship})\nMożesz wybrać tę samą opcję więcej niż raz.",
+      "en": {
+        "name": "Epidemic – Pandemic",
+        "top": "*Sanitation*: Players with the “*Sanitation*” **Advance** ignore the effects below.\nAll players lose one of the following, of their choice, for every 2 **Cities** they have, rounding down (e.g. having 3 **Cities** means you lose 1):\n• {MoodToken}\n• {CultureToken}\n• **Resource**\n• **Action Card**\n• **Objective Card**\n• **Unit** (**Army** unit, {Settler} or {Ship})\nYou may choose the same option more than once."
+      }
+    },
+    {
+      "id": "E50",
+      "kind": "Event",
+      "happens": "BlackDeath",
+      "name": "Czarna Śmierć",
+      "top": "Wszyscy gracze z co najmniej 4 **Jednostkami**:\n1. Tracą po 1 **Jednostce** za każde 4 posiadane **Jednostki** (zaokrąglając w dół).\n2. Tracą dodatkową **Jednostkę**, jeśli posiadają **Rozwinięcie** „*Drogi*”, „*Nawigacja*” lub „*Szlaki Handlowe*”.\nGracze umieszczają na tej karcie kosteczki z puli, w swoim kolorze, za każdą utraconą w ten sposób **Jednostkę**. Każda kosteczka zapewnia 1 {Points} graczowi, do którego należy.\n({Ship} **Piratów** kontrolowane przez **Kartaginę** nie są wliczane i nie można ich stracić w ten sposób).",
+      "en": {
+        "name": "Black Death",
+        "top": "All players with at least 4 **Units**:\n1. Lose 1 **Unit** for every 4 **Units** they have (rounding down).\n2. Lose one more **Unit** if they have the “*Roads*”, “*Navigation*” or “*Trade Routes*” **Advance**.\nPlayers put a cube of their color from the supply on this card for each **Unit** lost this way. Each cube is worth 1 {Points} to the player it belongs to.\n(**Pirate** {Ship} controlled by **Carthage** are not counted and cannot be lost this way)."
+      }
+    },
+    {
+      "id": "E51",
+      "kind": "Event",
+      "happens": "StorageFamine",
+      "name": "Głód – Szkodniki",
+      "top": "*Irygacja*: Gracze z **Rozwinięciem** „*Irygacja*” ignorują poniższe efekty.\nWszyscy gracze posiadający „*Magazynowanie*” tracą 1 {Food}.\nJeśli taki gracz nie może stracić {Food}, musi obniżyć {MoodToken} w jednym ze swoich **Miast** do poziomu {Angry}.\nW tym przypadku {Gold} nie może zastąpić {Food}.",
+      "en": {
+        "name": "Famine – Pests",
+        "top": "*Irrigation*: Players with the “*Irrigation*” **Advance** ignore the effects below.\nAll players with “*Storage*” lose 1 {Food}.\nIf such a player cannot lose {Food}, they must lower the {MoodToken} in one of their **Cities** to {Angry}.\nIn this case {Gold} cannot replace {Food}."
+      }
+    },
+    {
+      "id": "E52",
+      "kind": "Event",
+      "happens": "Drought",
+      "name": "Głód – Susza",
+      "top": "*Irygacja*: Gracze z **Rozwinięciem** „*Irygacja*” ignorują poniższe efekty.\nTracisz 1 {Food} za każde **Pole Pustkowi**, na którym jest, lub z którym sąsiaduje co najmniej jedno twoje **Miasto** (maks. do 3 {Food}).\nJeśli nie masz wymaganej liczby {Food}, musisz stracić tyle, ile możesz, i obniżyć {MoodToken} w jednym z tych **Miast** do poziomu {Angry}.\nW tym przypadku {Gold} nie może zastąpić {Food}.\n**Uwaga**: Niektóre **Cywilizacje** pozwalają na posiadanie **Miast** na **Polach Pustkowi**.",
+      "en": {
+        "name": "Famine – Drought",
+        "top": "*Irrigation*: Players with the “*Irrigation*” **Advance** ignore the effects below.\nLose 1 {Food} for each **Wasteland Space** that at least one of your **Cities** is on or adjacent to (max. 3 {Food}).\nIf you do not have the required number of {Food}, you must lose as much as you can and lower the {MoodToken} in one of those **Cities** to {Angry}.\nIn this case {Gold} cannot replace {Food}.\n**Note**: Some **Civilizations** allow **Cities** on **Wasteland Spaces**."
+      }
+    },
+    {
+      "id": "E53",
+      "kind": "Event",
+      "happens": "Fire",
+      "name": "Pożar",
+      "icon": "Gold",
+      "top": "Jeśli masz jakiekolwiek **Miasta** na **Polu Lasu**, wybierz jedno z nich.\nObniż {MoodToken} o jeden poziom w tym **Mieście** i w **Miastach** innych graczy na **Polach Lasu** połączonych z tym **Miastem** nieprzerwanym ciągiem **Pól Lasu**.\nJeśli nie masz żadnego **Miasta** na **Polu Lasu**, tracisz 1 {Wood} (o ile to możliwe).\nW tym przypadku {Gold} nie może zastąpić {Wood}.",
+      "en": {
+        "name": "Fire",
+        "top": "If you have any **Cities** on a **Forest Space**, choose one of them.\nLower the {MoodToken} by one level in that **City** and in other players' **Cities** on **Forest Spaces** connected to that **City** by an unbroken chain of **Forest Spaces**.\nIf you have no **City** on a **Forest Space**, you lose 1 {Wood} (if possible).\nIn this case {Gold} cannot replace {Wood}."
+      }
+    },
+    {
+      "id": "E54",
+      "kind": "Event",
+      "happens": "ProsperousYear",
+      "name": "Dostatni Rok",
+      "icon": "Pirates",
+      "top": "Gracz(e) z najmniejszą liczbą **Miast** zyskuje tyle {Food}, ile wynosi różnica w posiadanych **Miastach** pomiędzy nim a graczem, który ma najwięcej **Miast**.\nJeśli wszyscy gracze mają taką samą liczbę **Miast**, wszyscy zyskują po 1 {Food}.",
+      "en": {
+        "name": "Prosperous Year",
+        "top": "The player(s) with the fewest **Cities** gain as much {Food} as the difference in **Cities** between them and the player who has the most **Cities**.\nIf all players have the same number of **Cities**, everyone gains 1 {Food}."
+      }
+    },
+    {
+      "id": "E55",
+      "kind": "Event",
+      "effect": "GreatArchitect",
+      "name": "Wielki Architekt",
+      "icon": "Pirates",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\n*Natychmiast po kupieniu*:\nUmieść tę kartę przed sobą i połóż na niej trzy {CultureToken} ze wspólnej puli.\nMożesz zignorować wymagane **Rozwinięcie** podczas **Wznoszenia** {Wonder} i wydać {CultureToken} z tej karty, opłacając koszt {Wonder}.\nOdrzuć tę kartę na stos odrzuconych **Kart Wydarzeń** po użyciu choć jednego z powyższych żetonów do **Wzniesienia** {Wonder}.",
+      "keepable": true,
+      "en": {
+        "name": "Great Architect",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\n*Immediately after buying*:\nPut this card in front of you and place three {CultureToken} from the common supply on it.\nYou may ignore the required **Advance** when **Building** a {Wonder} and spend {CultureToken} from this card to pay the cost of the {Wonder}.\nDiscard this card to the **Event Card** discard pile after using at least one of those tokens to **Build** a {Wonder}."
+      }
+    },
+    {
+      "id": "E56",
+      "kind": "Event",
+      "effect": "GreatAthlete",
+      "asAction": true,
+      "name": "Wielki Atleta",
+      "icon": "Pirates",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję** i w podanej kolejności:\n• Zyskaj darmowe **Rozwinięcie Tradycji** (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n• Wymień dowolną liczbę {CultureToken} na {MoodToken} lub odwrotnie.\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Athlete",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** and in the order given:\n• Gain a free **Culture Advance** (use a cube from the supply, not from the **Event Track**).\n• Exchange any number of {CultureToken} for {MoodToken} or vice versa.\nThen discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E57",
+      "kind": "Event",
+      "effect": "Diplomacy",
+      "asAction": true,
+      "name": "Wielki Dyplomata",
+      "icon": "Barbarians",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nUmieść tę kartę przed sobą i umieść na niej kosteczkę **Rozwinięcia** z puli innego gracza.\nJeśli ty lub ten gracz zaatakujecie się nawzajem, **Atakujący** musi zapłacić drugiemu z was 2 {CultureToken} albo nie może zaatakować. Jeśli doszło do **Bitwy** między wami, ta karta zostaje odrzucona.\n**Jako Akcja**: Odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Diplomat",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPut this card in front of you and place on it an **Advance** cube from another player's supply.\nIf you or that player attack the other, the **Attacker** must pay the other one 2 {CultureToken} or cannot attack. Once there has been a **Battle** between you, this card is discarded.\n**As an Action**: Discard this card to the **Event Card** discard pile."
+      }
+    },
+    {
+      "id": "E58",
+      "kind": "Event",
+      "effect": "Oracle",
+      "asAction": true,
+      "name": "Wielka Wyrocznia",
+      "icon": "Pirates",
+      "top": "Możesz zapłacić 1 {CultureToken}, aby zatrzymać tę kartę jako **Kartę Akcji**. Albo przekazuj ją na lewo, dopóki kolejny gracz nie zdecyduje się zapłacić 2 {CultureToken}, aby ją zatrzymać. Odrzuć tę kartę, jeśli nikt jej nie zatrzyma.\nZagraj tę kartę **Jako Akcję**, aby:\nDobrać **Karty Celów** w liczbie równej liczbie graczy. W tajemnicy obejrzyj je i rozdaj każdemu graczowi po 1 zakrytej karcie.\nGracze dobierają tę kartę, kiedy następnym razem otrzymają polecenie dobrania **Karty Celu**.\nNastępnie odrzuć tę kartę na stos odrzuconych **Kart Wydarzeń**.",
+      "keepable": true,
+      "en": {
+        "name": "Great Oracle",
+        "top": "You may pay 1 {CultureToken} to keep this card as an **Action Card**. Otherwise pass it to the left until another player decides to pay 2 {CultureToken} to keep it. Discard this card if nobody keeps it.\nPlay this card **As an Action** to:\nDraw as many **Objective Cards** as there are players. Look at them in secret and deal 1 face-down card to each player.\nPlayers take that card the next time they are told to draw an **Objective Card**.\nThen discard this card to the **Event Card** discard pile."
+      }
+    }
+  ]
+}

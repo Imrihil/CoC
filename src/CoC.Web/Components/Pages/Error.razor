@@ -1,0 +1,24 @@
+﻿@page "/Error"
+@using System.Diagnostics
+
+<PageTitle>@Tr("Błąd", "Error")</PageTitle>
+
+<h1>@Tr("Błąd", "Error")</h1>
+<p>@Tr("Nie udało się obsłużyć żądania.", "The request could not be handled.")
+    <a href="/">@Tr("Wróć do stołu", "Back to the table")</a>.</p>
+
+@if (ShowRequestId)
+{
+    <p><strong>@Tr("Identyfikator żądania:", "Request ID:")</strong> <code>@RequestId</code></p>
+}
+
+@code{
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

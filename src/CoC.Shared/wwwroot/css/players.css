@@ -1,0 +1,740 @@
+/* in columns, so that rows line up: the first player token with the count of mood and culture tokens, the points, the
+   kind of player, the name and the event track. A row is in a light shade of the player's color, and the one whose turn it is in the color
+   itself. */
+.players li {
+    display: grid;
+    grid-template-columns: 28px 34px 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: color-mix(in srgb, var(--player) 25%, #23272d);
+}
+
+.players li.current {
+    background: var(--player);
+    color: var(--ink);
+}
+
+/* the player's victory points; the column holds as much as 100 or 99½ */
+.players .points {
+    grid-column: 2;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+}
+
+.players .lead {
+    grid-column: 1;
+    position: relative;
+    height: 20px;
+}
+
+/* the first player token */
+.players .first {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+}
+
+/* mood and culture tokens held, in a small disc like the count of advances; on the corner of the first player token
+   where there is one, and in the token's color for who would name the first player now */
+.players .tokens {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 15px;
+    height: 15px;
+    box-sizing: border-box;
+    padding: 0 2px;
+    border: 1px solid #20242a;
+    border-radius: 8px;
+    background: #fff;
+    color: #20242a;
+    font-size: 10px;
+    line-height: 13px;
+    text-align: center;
+}
+
+.players .first + .tokens {
+    top: 8px;
+}
+
+.players .tokens.chooser {
+    background: #f2c14e;
+}
+
+/* who plays the color: a person, or an IBO with how far it attacks in a disc on the corner */
+.players .kind {
+    grid-column: 3;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+}
+
+.players .kind svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+}
+
+.players .kind b {
+    position: absolute;
+    bottom: -4px;
+    left: -3px;
+    box-sizing: border-box;
+    width: 13px;
+    height: 13px;
+    border: 1px solid #20242a;
+    border-radius: 50%;
+    background: #fff;
+    color: #20242a;
+    font-size: 9px;
+    line-height: 11px;
+    text-align: center;
+}
+
+.players .name {
+    grid-column: 4;
+    text-align: center;
+}
+
+.players .track {
+    grid-column: 5;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* the cubes left on the event track */
+.players .events {
+    display: flex;
+    gap: 3px;
+}
+
+.players .events i {
+    width: 10px;
+    height: 10px;
+    border: 1px solid #ffffffa6;
+    border-radius: 2px;
+    background: var(--player);
+}
+
+.players .events i.gone {
+    border-color: #ffffff40;
+    background: transparent;
+}
+
+/* on the color itself the cubes get a dark tray, so that those left and those gone look as they do in any other row;
+   drawn in the ink instead, the ones left on yellow read as used up */
+.players li.current .events {
+    margin: -3px -2px;
+    padding: 3px 2px;
+    background: #23272d;
+    border-radius: 4px;
+}
+
+/* the history, in the right panel */
+
+/* the heading stays over what scrolls under it, in one line with the arrow that folds the panel; how tall it stands
+   there is told to the headings of the rounds, which stay right under it */
+.history {
+    --history-head: 36px;
+}
+
+.history h2 {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: -12px 0 4px;
+    padding: 12px 0 8px;
+    line-height: 16px;
+    background: #23272d;
+}
+
+@container (max-width: 150px) {
+    .history {
+        --history-head: 32px;
+    }
+}
+
+/* stays at the foot over what scrolls under it: in one line the way to the rest of the history and the arrows to
+   either end of the panel */
+.history-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 6px;
+    background: #23272d;
+}
+
+.history-foot.scrolls {
+    padding: 4px 0;
+}
+
+/* the arrows take no room in a panel with nowhere to go; at one end the arrow to it is hidden and keeps its place */
+.history-jump {
+    display: none;
+    visibility: hidden;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 22px;
+    padding: 0;
+}
+
+.history-foot.scrolls .history-jump {
+    display: flex;
+}
+
+.history-foot .history-jump.can {
+    visibility: visible;
+}
+
+.history-jump svg {
+    width: 13px;
+    height: 13px;
+}
+
+/* the right panel of a wide window shows all of the history, with no button to fold it */
+.history-more {
+    display: none;
+    flex: 1;
+    padding: 1px 2px;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+/* the strip of a narrow window folds it to its newest lines: what stands under them hangs below its edge, out of its
+   height, and is there to scroll to */
+@media (max-width: 1100px) {
+    .history-more {
+        display: block;
+    }
+
+    .history.short .old {
+        display: none;
+    }
+
+    /* the wheel and the arrows scroll it */
+    .history.short .history-body {
+        position: relative;
+        overflow-y: auto;
+    }
+
+    .history.short .history-variants {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+    }
+}
+
+/* in a low window the strip is short: the buttons pinned to its foot would cover the lines, so they come after them */
+@media (max-width: 1100px) and (max-height: 560px) {
+    .history h2 {
+        margin-bottom: 0;
+    }
+
+    .history-foot {
+        position: static;
+    }
+}
+
+/* the variants of the game, under its first lines */
+.history-variants {
+    border-top: 1px solid #333943;
+}
+
+.history .history-variants ul {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.history .variant-icon {
+    display: flex;
+    justify-content: center;
+    font-size: 11px;
+}
+
+.history .variant-icon svg {
+    width: 15px;
+    height: 15px;
+}
+
+.history h3 {
+    margin: 6px 0 4px;
+    font-size: 11px;
+    color: #a9aeb8;
+}
+
+/* the heading of a round stays in sight while its lines scroll past, so it always tells of the topmost one; the next
+   round's pushes it out */
+.history .history-part h3 {
+    position: sticky;
+    top: var(--history-head);
+    z-index: 1;
+    margin: 0;
+    padding: 4px 0;
+    background: #23272d;
+}
+
+/* folded, the lines scroll in a box of their own, with no heading of the panel over them */
+@media (max-width: 1100px) {
+    .history.short .history-part h3 {
+        top: 0;
+    }
+}
+
+.history ol {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+/* the number of the action on the player's color, what was done, and under it what it cost or gave */
+.history li {
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    align-items: start;
+    column-gap: 6px;
+    font-size: 12px;
+}
+
+.history .number {
+    grid-row: span 2;
+    height: 18px;
+    border: 2px solid var(--player);
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+}
+
+.history li.event .number {
+    background: var(--player);
+}
+
+.history li.event .what {
+    font-style: italic;
+}
+
+/* an event's name shows what its card says */
+.history .card-name {
+    cursor: help;
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+}
+
+/* that card, shown over the page by history.js where it was pointed at */
+.card-tip {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    width: min(20rem, 100vw - 16px);
+    max-height: calc(100vh - 16px);
+    margin: 0;
+    overflow: auto;
+    padding: 10px 12px 4px;
+    border: 1px solid #ffb454;
+    border-radius: 8px;
+    background: #2b3038;
+    color: #e8e6e1;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 55%);
+    font-size: 12px;
+    text-wrap: pretty;
+}
+
+.card-tip h3 {
+    margin: 0 0 6px;
+    font-size: 13px;
+}
+
+/* several cards of one name, in a game saved before the history said which one was drawn */
+.card-tip .card-face + .card-face {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid #4b5260;
+}
+
+.history .changes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+}
+
+.history .changes > span {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.history .resource-icon {
+    width: 15px;
+    height: 15px;
+}
+
+/* saved games */
+
+/* the menus open under the right end of the two buttons, inside the window */
+.games {
+    position: relative;
+    display: flex;
+    gap: 6px;
+}
+
+/* above the backdrop of an open menu, so that the other button swaps it at once */
+.games > .tool {
+    position: relative;
+    z-index: 10;
+}
+
+.games-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+}
+
+.games-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 290px;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 12px;
+    background: #262a31;
+    border: 1px solid #474e5a;
+    border-radius: 8px;
+}
+
+.games-menu h2, .games-menu p {
+    margin: 0;
+}
+
+.games-menu ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* the question before a change of language, under its button */
+.language-box {
+    position: relative;
+}
+
+.language-question {
+    width: 240px;
+}
+
+.language-question .confirm > span {
+    flex-basis: 100%;
+    text-align: center;
+}
+
+/* the question about deleting a game takes a line of its own under its row */
+.games-menu li .confirm {
+    flex-basis: 100%;
+}
+
+/* the two answers stay together under the question */
+.games-menu li .confirm > span {
+    flex-basis: 100%;
+}
+
+.games-menu li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 34px;
+    overflow-wrap: anywhere;
+}
+
+.games-menu .row-actions {
+    display: flex;
+    flex: none;
+    gap: 6px;
+}
+
+.games-menu button.trash, .games-menu button.take {
+    display: flex;
+    align-items: center;
+    padding: 5px 7px;
+}
+
+.games-menu .row-actions > .hint {
+    align-self: center;
+    margin-right: 8px;
+}
+
+/* a file is picked through a label made to look like a wide button */
+.games-menu .import {
+    position: relative;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 8px;
+    background: #31363f;
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+.games-menu .import:hover {
+    background: #3f4652;
+}
+
+.games-menu .import:focus-within {
+    outline: 2px solid #fff;
+}
+
+/* out of sight, and still to be reached with the keyboard */
+.games-menu .import input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+/* only the name wraps */
+.games-menu li button, .games-menu li .hint {
+    flex: none;
+    margin: 0;
+}
+
+/* after a long name they go to the next line, and stay on their side of it */
+.games-menu li > :is(.row-actions, .hint) {
+    margin-left: auto;
+}
+
+.games-menu label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.games-menu input {
+    font: inherit;
+    color: inherit;
+    background: #1c1f24;
+    border: 1px solid #474e5a;
+    border-radius: 6px;
+    padding: 5px 8px;
+}
+
+/* the three parts of the menu, each folded away under its heading */
+.games-menu section {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* no tile: words on a line, as a group of cards is headed */
+.games-menu .games-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 4px 0;
+    color: #9aa0ab;
+    font-weight: bold;
+    background: none;
+    border: 0;
+}
+
+.games-menu .games-heading::before,
+.games-menu .games-heading::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #6b7280;
+}
+
+.games-menu .games-heading:hover {
+    color: #fff;
+}
+
+.games-menu li + li {
+    border-top: 1px solid #3a404a;
+}
+
+/* a finished game says under its name who played it, with what, and who won */
+.games-menu li .about {
+    display: flex;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    align-items: center;
+    gap: 4px 10px;
+    padding-bottom: 6px;
+}
+
+.games-menu .about > span {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.games-menu .about svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+}
+
+.games-menu .about > .won {
+    margin-left: auto;
+}
+
+.games-menu .about .won svg {
+    color: #f2c14e;
+}
+
+.games-menu .about .won b {
+    padding: 0 6px;
+    color: var(--ink);
+    background: var(--player);
+    border-radius: 2px;
+}
+
+.games-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.games-actions button {
+    flex: 1;
+}
+
+/* a game shared over a Drive: the menu of its button, the dot on that, and what stops the moves from going through */
+.drive-menu p {
+    margin: 0;
+}
+
+.drive-menu input {
+    min-width: 0;
+}
+
+.drive-menu input[readonly] {
+    color: #a9aeb8;
+    text-overflow: ellipsis;
+}
+
+.drive-menu .problem {
+    color: #ffb454;
+}
+
+.drive-menu .games-actions button, .drive-menu button.wide {
+    justify-content: center;
+    min-height: 40px;
+}
+
+.drive-keys {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.drive-keys .hint {
+    overflow-wrap: anywhere;
+}
+
+.drive-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+}
+
+.drive-menu .drive-colors label.option {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    font-size: inherit;
+}
+
+.drive-menu .drive-colors label.option input {
+    position: static;
+}
+
+/* the dot: green when the move is here, grey while the other side's is waited for, amber when something is wrong */
+.tool.drive-move::after, .tool.drive-wait::after, .tool.drive-problem::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.tool.drive-move::after {
+    background: #5fd068;
+}
+
+.tool.drive-wait::after {
+    background: #8a909c;
+}
+
+.tool.drive-problem::after {
+    background: #ffb454;
+}
+
+.drive-toast {
+    position: fixed;
+    top: 48px;
+    left: 50%;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: min(560px, calc(100vw - 16px));
+    padding: 8px 12px;
+    font-size: 13px;
+    background: #3a2f1c;
+    border: 1px solid #ffb454;
+    border-radius: 6px;
+    transform: translateX(-50%);
+}
+
+.drive-toast button {
+    flex: none;
+}
+
+/* narrow as a phone, the menu takes the width of the window: under its button it would reach past the edge */
+@media (max-width: 660px) {
+    .drive-menu {
+        position: fixed;
+        top: 48px;
+        right: 8px;
+        left: 8px;
+        width: auto;
+    }
+}
+
+.waiting-other {
+    margin: 4px 0;
+}

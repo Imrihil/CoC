@@ -1,0 +1,509 @@
+@* Two buttons of the top bar: one to start a game or keep a copy of this one, one to open a saved game by its name.
+   Those that are over stand apart at the bottom of the list. *@
+@inject GameStore Store
+@inject CardStore Cards
+@inject IJSRuntime JS
+@using System.Text.Json
+
+<div class="games">
+    <button type="button" class="tool" data-tool="new" aria-label="@Tr("Nowa gra", "New game")"
+            title="@Tr("Nowa gra albo kopia otwartej", "New game, or a copy of the open one")"
+            aria-expanded="@(_open == Menu.New ? "true" : "false")" @onclick="() => Toggle(Menu.New)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Art.PlusIcon" /></svg>
+        <span>@Tr("Nowa gra", "New game")</span>
+    </button>
+    <button type="button" class="tool" data-tool="load" aria-label="@Tr("Wczytaj", "Load")"
+            title="@Tr($"Wczytaj rozgrywkę – otwarta: {Name}", $"Load a game – open: {Name}")"
+            aria-expanded="@(_open == Menu.Load ? "true" : "false")" @onclick="() => Toggle(Menu.Load)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Art.FolderIcon" /></svg>
+        <span>@Tr("Wczytaj", "Load")</span>
+    </button>
+
+    @if (_open is { } menu)
+    {
+        var finished = _names.Where(name => Ending(name) is not null).ToList();
+        var going = _names.Except(finished).ToList();
+
+        @* a click anywhere else closes the menu *@
+        <div class="games-backdrop" @onclick="Close"></div>
+        <div class="games-menu">
+            @if (_error is not null)
+            {
+                <p class="warning" role="alert">@_error</p>
+            }
+
+            @if (menu == Menu.New)
+            {
+                <section data-games="new">
+                    <label>
+                        @Tr("Nazwa nowej rozgrywki", "Name of the new game")
+                        <input type="text" id="game-name" maxlength="@GameStore.MaxNameLength" autocomplete="off"
+                               @bind="_newName" @bind:event="oninput" />
+                    </label>
+                    <div class="games-actions">
+                        <button type="button" class="primary" @onclick="Create">
+                            <ButtonLabel Text="@Tr("Nowa gra", "New game")" Icon="@Art.PlayIcon" />
+                        </button>
+                        <button type="button" @onclick="Copy"
+                                title="@Tr("Kopia otwartej rozgrywki pod nową nazwą",
+                                    "A copy of the open game under a new name")">
+                            <ButtonLabel Text="@Tr("Zapisz jako", "Save as")" Icon="@Art.CopyIcon" />
+                        </button>
+                    </div>
+
+                    @* a game shared over a Drive is not started over under the other player's hands *@
+                    @if (Game.Phase == GamePhase.Play && Game.Device is null)
+                    {
+                        <ConfirmButton Text="@Tr("Od nowa", "Start over")" CssClass="danger wide"
+                                       Icon="@Art.TurnLeftIcon"
+                                       Question="@Tr($"Usunąć mapę i wszystkie elementy w „{Name}”?",
+                                           $"Delete the map and all the pieces in “{Name}”?")"
+                                       OnConfirm="Restart" />
+                    }
+                </section>
+            }
+            else
+            {
+                <section data-games="going">
+                    @Heading(MenuPart.Load, Tr($"Wczytaj ({going.Count})", $"Load ({going.Count})"))
+                    @if (_unfolded.Contains(MenuPart.Load))
+                    {
+                        <ul>
+                            @foreach (var name in going)
+                            {
+                                @Row(name)
+                            }
+                        </ul>
+                    }
+                </section>
+
+                <section data-games="finished">
+                    @Heading(MenuPart.Finished, Tr($"Zakończone ({finished.Count})", $"Finished ({finished.Count})"))
+                    @if (_unfolded.Contains(MenuPart.Finished))
+                    {
+                        @if (finished.Count == 0)
+                        {
+                            <p class="hint">@Tr("Żadna rozgrywka się jeszcze nie skończyła.",
+                                "No game has finished yet.")</p>
+                        }
+
+                        <ul>
+                            @foreach (var name in finished)
+                            {
+                                @Row(name)
+                            }
+                        </ul>
+                    }
+                </section>
+
+                <section data-games="import">
+                    <label class="import" title="@Tr("Dodaj rozgrywkę z pobranego pliku albo z pliku zapisu",
+                        "Add a game from a downloaded file or a save file")">
+                        @* a new field after a refusal, so that the same file picked again is read again *@
+                        <InputFile @key="_refused" accept=".json,application/json" OnChange="Import" />
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                            <path d="@Art.FolderIcon" />
+                        </svg>
+                        <span>@Tr("Importuj z pliku", "Import from file")</span>
+                    </label>
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    // far above what any game of this kind takes
+    private const long MaxFileSize = 5 * 1024 * 1024;
+
+    // files refused since the page was opened
+    private int _refused;
+
+    /// <summary>The name of the game on the table.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+
+    /// <summary>Another game is to be put on the table.</summary>
+    [Parameter] public EventCallback<(string Name, GameState Game)> OnSwitched { get; set; }
+
+    /// <summary>The open game is to be started over.</summary>
+    [Parameter] public EventCallback OnRestart { get; set; }
+
+    /// <summary>One of the menus is about to open or close.</summary>
+    [Parameter] public EventCallback OnToggling { get; set; }
+
+    // which of the two menus is open
+    private Menu? _open;
+    private string? _deleting;
+    private string _newName = "";
+    private string? _error;
+    private List<string> _names = [];
+
+    // what there is to say of the finished ones among the others, as they were when the menu was opened
+    private readonly Dictionary<string, Ended> _ended = [];
+
+    // kept while the page lives, so that the menu opens as it was left
+    private readonly HashSet<MenuPart> _unfolded = [MenuPart.Load];
+
+    private enum Menu
+    {
+        New,
+        Load,
+    }
+
+    private enum MenuPart
+    {
+        Load,
+        Finished,
+    }
+
+    // who sat at the table from the winner down, with what, and who won with how much
+    private sealed record Ended(
+        List<Seat> Seats,
+        List<(string Name, string? Icon)> Modes,
+        List<PlayerColor> Winners,
+        string Points,
+        string Verdict);
+
+    // the sign of who played a color, and what hovering over it tells
+    private sealed record Seat(PlayerColor Color, string Icon, string Box, string Title);
+
+    private static Seat SeatOf(GameState game, PlayerColor color)
+    {
+        // an IBO is told by its level, the number of the objectives it counts
+        var (icon, box, who) =
+            game.IsIbo(color) ? (Art.HelmetIcon, "0 0 24 20",
+                Tr($"IBO, poziom {Labels.Level(game.DifficultyOf(color))}",
+                    $"IBO, level {Labels.Level(game.DifficultyOf(color))}"))
+            : game.IsBot(color) ? (Art.OfBot(game.BotKindOf(color)), "0 0 24 24", Tr($"bot {Labels.Of(game.BotKindOf(color)!.Value)}",
+                $"{Labels.Of(game.BotKindOf(color)!.Value)} bot"))
+            : (Art.PersonIcon, "0 0 24 24", Tr("gracz", "player"));
+        return new(color, icon, box, Tr($"{game.Called(color)}: {who}, punkty: {Labels.Summed(game.Points(color))}",
+            $"{game.Called(color)}: {who}, points: {Labels.Summed(game.Points(color))}"));
+    }
+
+    // null for a game still going
+    private static Ended? About(GameState? game)
+    {
+        if (game is not { Phase: GamePhase.Play, Stage: GameStage.Over })
+        {
+            return null;
+        }
+
+        List<PlayerColor> winners = [.. game.Winners];
+        return new(
+            [.. game.Standings.Select(color => SeatOf(game, color))],
+            [.. Art.Modes(game.Variants)],
+            winners,
+            Labels.Summed(game.Points(winners[0])),
+            Labels.Verdict(game, winners, game.Called));
+    }
+
+    // the open one is told as it stands now
+    private Ended? Ending(string name) => IsOpen(name) ? About(Game) : _ended.GetValueOrDefault(name);
+
+    private bool IsOpen(string name) => string.Equals(name, Name, StringComparison.OrdinalIgnoreCase);
+
+    private void Fold(MenuPart part)
+    {
+        if (!_unfolded.Remove(part))
+        {
+            _unfolded.Add(part);
+        }
+    }
+
+    private RenderFragment Heading(MenuPart part, string text) =>
+        @<button type="button" class="games-heading" aria-expanded="@(_unfolded.Contains(part) ? "true" : "false")"
+                 @onclick="() => Fold(part)">
+            <span aria-hidden="true">@(_unfolded.Contains(part) ? "▾" : "▸")</span>
+            <span>@text</span>
+        </button>;
+
+    private RenderFragment Row(string name) =>
+        @<li @key="name">
+            <span>@name</span>
+            <span class="row-actions">
+                @if (IsOpen(name))
+                {
+                    <span class="hint">@Tr("otwarta", "open")</span>
+                }
+                else
+                {
+                    <button type="button" aria-label="@Tr($"Wczytaj: {name}", $"Load: {name}")"
+                            @onclick="() => Open(name)">
+                        <ButtonLabel Text="@Tr("Wczytaj", "Load")" Icon="@Art.PlayIcon" />
+                    </button>
+                }
+                <button type="button" class="take" title="@Tr("Pobierz do pliku", "Download to a file")"
+                        aria-label="@Tr($"Pobierz: {name}", $"Download: {name}")"
+                        @onclick="() => Download(name)">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                        <path d="@Art.DownloadIcon" />
+                    </svg>
+                </button>
+                @if (!IsOpen(name))
+                {
+                    <button type="button" class="trash @(_deleting == name ? "asking" : "")"
+                            title="@Tr("Usuń", "Delete")"
+                            aria-label="@Tr($"Usuń: {name}", $"Delete: {name}")"
+                            aria-expanded="@(_deleting == name ? "true" : "false")"
+                            @onclick="() => _deleting = _deleting == name ? null : name">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                            <path d="@Art.TrashIcon" />
+                        </svg>
+                    </button>
+                }
+            </span>
+            @if (Ending(name) is { } ended)
+            {
+                var won = Tr($"{ended.Verdict}, punkty: {ended.Points}", $"{ended.Verdict}, points: {ended.Points}");
+                <span class="about">
+                    <span class="seats" role="group"
+                          aria-label="@Tr($"Graczy: {ended.Seats.Count}", $"Players: {ended.Seats.Count}")">
+                        @foreach (var seat in ended.Seats)
+                        {
+                            <span style="color:@Art.Fill(seat.Color)" role="img" title="@seat.Title" aria-label="@seat.Title">
+                                <svg viewBox="@seat.Box" fill-rule="evenodd" aria-hidden="true"><path d="@seat.Icon" /></svg>
+                            </span>
+                        }
+                    </span>
+                    @if (ended.Modes.Count > 0)
+                    {
+                        <span class="modes">
+                            @foreach (var (mode, icon) in ended.Modes)
+                            {
+                                <span role="img" title="@mode" aria-label="@mode">
+                                    @if (icon is null)
+                                    {
+                                        <b>IV</b>
+                                    }
+                                    else
+                                    {
+                                        <svg viewBox="0 0 24 24" fill-rule="evenodd" aria-hidden="true">
+                                            <path d="@icon" />
+                                        </svg>
+                                    }
+                                </span>
+                            }
+                        </span>
+                    }
+                    <span class="won" role="img" title="@won" aria-label="@won">
+                        <svg viewBox="0 0 24 24" fill-rule="evenodd" aria-hidden="true">
+                            <path d="@Art.TrophyIcon" />
+                        </svg>
+                        @foreach (var winner in ended.Winners)
+                        {
+                            <b style="--player:@Art.Fill(winner); --ink:@Art.Ink(winner)">@ended.Points</b>
+                        }
+                    </span>
+                </span>
+            }
+            @if (_deleting == name)
+            {
+                <span class="confirm">
+                    <span>@Tr($"Usunąć „{name}” na zawsze?", $"Delete “{name}” forever?")</span>
+                    <button type="button" class="primary" @onclick="() => Delete(name)">
+                        <ButtonLabel Text="@Tr("Tak", "Yes")" Icon="@Art.CheckIcon" />
+                    </button>
+                    <button type="button" data-no @onclick="() => _deleting = null">
+                        <ButtonLabel Text="@Tr("Nie", "No")" Icon="@Art.CloseIcon" />
+                    </button>
+                </span>
+            }
+        </li>;
+
+    /// <summary>Closes the menu, whichever is open; the page does so as it opens something else over the bar.</summary>
+    public void Close() => _open = null;
+
+    private async Task Toggle(Menu menu)
+    {
+        await OnToggling.InvokeAsync();
+        _open = _open == menu ? null : menu;
+        _error = null;
+        _deleting = null;
+        if (_open == Menu.Load)
+        {
+            _names = [.. Store.Names()];
+
+            // a new first game has no file before its first change
+            if (!_names.Any(IsOpen))
+            {
+                _names.Insert(0, Name);
+            }
+
+            _ended.Clear();
+            foreach (var name in _names.Where(name => !IsOpen(name)))
+            {
+                if (About(Store.Peek(name)) is { } ended)
+                {
+                    _ended[name] = ended;
+                }
+            }
+        }
+    }
+
+    private async Task Open(string name)
+    {
+        if (Store.Open(name) is { } game)
+        {
+            await Switch(name, game);
+        }
+        else
+        {
+            _error = Tr($"Nie da się wczytać rozgrywki „{name}”.", $"The game “{name}” cannot be loaded.");
+        }
+    }
+
+    private void Delete(string name)
+    {
+        _deleting = null;
+        if (Store.Delete(name, Name))
+        {
+            Cards.Forget(name);
+            _names.Remove(name);
+            _ended.Remove(name);
+            _error = null;
+        }
+        else
+        {
+            _error = Tr($"Nie udało się usunąć rozgrywki „{name}”.", $"The game “{name}” could not be deleted.");
+        }
+    }
+
+    // the game with its cards as one file, saved by the browser
+    private async Task Download(string name)
+    {
+        var game = IsOpen(name) ? Game : Store.Peek(name);
+        string? file = null;
+        try
+        {
+            if (game is not null && Cards.Snapshot(name) is { } hands)
+            {
+                file = GameFile.Write(name, game, hands);
+            }
+        }
+        catch (JsonException)
+        {
+            // the file of the cards says nothing that can be passed on
+        }
+
+        _error = file is null
+            ? Tr($"Nie da się pobrać rozgrywki „{name}”.", $"The game “{name}” cannot be downloaded.")
+            : null;
+        if (file is not null)
+        {
+            await JS.InvokeVoidAsync("saveFile", name + GameFile.Extension, file);
+        }
+    }
+
+    // a file picked from the disk becomes a game of its own: no game there is gets written over
+    private async Task Import(InputFileChangeEventArgs args)
+    {
+        _error = null;
+        var file = args.File;
+        if (file.Size > MaxFileSize)
+        {
+            Refuse(Tr("Plik jest za duży na zapis gry.", "The file is too large for a game save."));
+            return;
+        }
+
+        string text;
+        try
+        {
+            using var reader = new StreamReader(file.OpenReadStream(MaxFileSize));
+            text = await reader.ReadToEndAsync();
+        }
+        catch (IOException)
+        {
+            Refuse(Tr("Nie udało się odczytać pliku.", "The file could not be read."));
+            return;
+        }
+
+        if (GameFile.TryRead(text, out var refusal) is not { } read)
+        {
+            Refuse(refusal == GameFileRefusal.NotJson
+                ? Tr($"„{file.Name}” to nie jest plik JSON.", $"“{file.Name}” is not a JSON file.")
+                : Tr($"„{file.Name}” to nie jest zapis tej gry albo pochodzi z nowszej wersji.",
+                    $"“{file.Name}” is not a save of this game, or it comes from a newer version."));
+            return;
+        }
+
+        var name = Store.FreeName(read.Name ?? Path.GetFileNameWithoutExtension(file.Name));
+        // first, so that no cards left behind under the name come into the game
+        Cards.Restore(name, read.Cards ?? "");
+        if (Store.Add(name, read.Game) is { } game)
+        {
+            await Switch(name, game);
+        }
+        else
+        {
+            Cards.Forget(name);
+            Refuse(Tr("Nie udało się zapisać rozgrywki.", "The game could not be saved."));
+        }
+    }
+
+    private void Refuse(string why)
+    {
+        _error = why;
+        _refused++;
+    }
+
+    // a game that was deleted by hand may have left cards behind under the name
+    private Task Create() => Add(name =>
+    {
+        var game = Store.Create(name);
+        if (game is not null)
+        {
+            Cards.Forget(name);
+        }
+
+        return game;
+    });
+
+    private Task Copy() => Add(name =>
+    {
+        var game = Store.Copy(Game, name);
+        if (game is not null)
+        {
+            Cards.Copy(Name, name);
+        }
+
+        return game;
+    });
+
+    private async Task Add(Func<string, GameState?> add)
+    {
+        var name = _newName.Trim();
+        if (!GameStore.IsValidName(name))
+        {
+            _error = Tr("Podaj nazwę bez znaków \\ / : * ? \" < > |",
+                "Enter a name without the characters \\ / : * ? \" < > |");
+        }
+        else if (Store.Exists(name) || IsOpen(name))
+        {
+            _error = Tr($"Rozgrywka „{name}” już istnieje.", $"A game “{name}” already exists.");
+        }
+        else if (add(name) is { } game)
+        {
+            await Switch(name, game);
+        }
+        else
+        {
+            _error = Tr("Nie udało się zapisać rozgrywki.", "The game could not be saved.");
+        }
+    }
+
+    private Task Restart()
+    {
+        _open = null;
+        return OnRestart.InvokeAsync();
+    }
+
+    private Task Switch(string name, GameState game)
+    {
+        _open = null;
+        _newName = "";
+        _error = null;
+        return OnSwitched.InvokeAsync((name, game));
+    }
+}

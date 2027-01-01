@@ -1,0 +1,333 @@
+@* The left panel of the game itself: whose turn it is, the actions taken, the six to choose from with what each of
+   them still asks for, and every player's event track. *@
+@inherits FlowPanel
+
+<section class="turn @(Flow.RunningOn ? "running-on" : null)">
+    <h2 class="keep turn-title" style="--player:@Art.Fill(Player); --ink:@Art.Ink(Player)">
+        <span>@Labels.Named(Game, Player)</span>
+        @if (Game.Stage == GameStage.Turns)
+        {
+            // an IBO's actions are the cards it turns over, as many as its level gives for the age
+            var (taken, limit) = Game.IsIbo(Player)
+                ? (Game.IboActionsTaken, Game.IboActionLimit)
+                : (Game.ActionsTaken, Game.ActionLimit);
+            var done = Tr($"Wykonane akcje: {taken} z {limit}", $"Actions taken: {taken} of {limit}");
+            <span class="pips" role="img" aria-label="@done" title="@done">
+                @for (var i = 0; i < limit; i++)
+                {
+                    <i class="@(i < taken ? "done" : "")"></i>
+                }
+            </span>
+        }
+    </h2>
+    @* across two devices: whose move is waited for, while there is nothing to do with the table here *@
+    @if (!Game.MovesHere && Game.Stage != GameStage.Over)
+    {
+        <p class="hint keep waiting-other" role="status" data-waiting-other>
+            @Tr("Ruch:", "To move:") <b>@Game.Called(Game.Mover)</b>
+        </p>
+    }
+    @* while the moves run on with no waiting, what comes and goes with them would only push the buttons about *@
+    @if (!Flow.RunningOn)
+    {
+        @* what is asked of a bot is seen but not to be pressed: the bot answers it itself *@
+        <fieldset class="asked-of" disabled="@(Game.BotDue is not null)">
+        @* first under the name, so that a battle never has to be scrolled to *@
+        @if (Game.IsFighting || Game.BattleFought is not null)
+        {
+            <BattlePanel Game="Game" OnChanged="OnChanged" Table="@Table" OnShowHand="OnShowHand" />
+        }
+
+        @* right where the battle has just told that the city is taken *@
+        <ConquestCards Flow="Flow" OnChanged="OnChanged" Table="@Table" />
+
+        @* the age and the round stand on the time track over the map; only what is not a turn is said here *@
+        @if (Game.Stage != GameStage.Turns)
+        {
+            <p class="hint">@When</p>
+        }
+
+        <EventNotice Flow="Flow" OnChanged="OnChanged" />
+
+        <RaidNotice Flow="Flow" OnChanged="OnChanged" />
+        </fieldset>
+    }
+
+    @* above the actions, whose details unfold under them, so these two never move *@
+    <div class="turn-buttons tiles">
+        <button type="button" data-undo disabled="@(!Game.CanUndo)" aria-label="@Tr("Cofnij", "Undo")"
+                title="@(Game.CanUndo
+                    ? Tr("Cofnij ostatnią akcję", "Undo the last action")
+                    : Tr("Nie ma czego cofnąć", "Nothing to undo"))" @onclick="Undo">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="@Art.UndoIcon" />
+            </svg>
+            <span class="only-full">@Tr("Cofnij", "Undo")</span>
+        </button>
+        @* always drawn, so that the pace chosen for the IBO stays on while it waits for an answer; across two devices
+           only the host's takes the IBO and the bots through *@
+        @if (Game.Runs)
+        {
+            <IboPanel Flow="Flow" OnChanged="OnChanged" />
+            <BotPanel Flow="Flow" OnChanged="OnChanged" />
+        }
+        @if (Game.Stage == GameStage.Turns && !Game.IsIboTurn && !Game.IsBotTurn && Game.TurnHere)
+        {
+            var left = Game.ActionLimit - Game.ActionsTaken;
+            @if (left > 0)
+            {
+                @* with actions still to take the button is red and asks first *@
+                <ConfirmButton Text="@Tr("Zakończ turę", "End turn")" Icon="@Art.CheckIcon"
+                               CssClass="@(StaysOn ? "danger end-turn step" : "danger end-turn")"
+                               Question="@EarlyEnd(left)" OnConfirm="EndTurn"
+                               Unavailable="@(Game.CanEndTurn
+                                   ? null : Tr("najpierw dokończ to, co czeka", "finish what is waiting first"))" />
+            }
+            else
+            {
+                <button type="button" class="primary end-turn @(StaysOn ? "step" : null)" disabled="@(!Game.CanEndTurn)"
+                        aria-label="@Tr("Zakończ turę", "End turn")"
+                        title="@(Game.CanEndTurn
+                            ? Tr("Zakończ turę", "End turn")
+                            : Tr("Zakończ turę – najpierw dokończ to, co czeka",
+                                "End turn – finish what is waiting first"))"
+                        @onclick="EndTurn">
+                    <ButtonLabel Text="@Tr("Zakończ turę", "End turn")" Icon="@Art.CheckIcon" />
+                </button>
+            }
+        }
+        @* the moves of a bot or an IBO may be over before anyone gets to stop them: it is also done from here *@
+        @if (StaysOn)
+        {
+            <RunOnButton On OnToggle="StopRunningOn" data-run-on-off
+                         OnTitle="@Tr("Przewijanie włączone: boty i IBO będą ruszać się bez czekania. Kliknij, by je wyłączyć",
+                             "Fast-forward is on: bots and IBOs will move with no waiting. Press to turn it off")" />
+        }
+    </div>
+
+    <fieldset class="asked-of" disabled="@(Game.BotDue is not null)">
+    <PendingNotices Flow="Flow" OnChanged="OnChanged" OnShowHand="OnShowHand" />
+    </fieldset>
+
+    @if (Game.IsBotTurn && Game.BotDue is null && Game.MovesHere)
+    {
+        <p class="hint" role="status">@Tr("Bot czeka na Twoją decyzję.", "The bot is waiting for your decision.")</p>
+    }
+
+    @if (Game.IsIboTurn)
+    {
+        @* the question about a card the IBO drew stands with the card, in the box of the event *@
+        @if (Game.IboAsk is null && Game.IboWaits is { } waits)
+        {
+            <p class="hint" role="status">@waits</p>
+        }
+
+        @if (Game.Stage == GameStage.Summary && !Flow.RunningOn)
+        {
+            @* which step of the summary it is at, as a player is shown for their own *@
+            <SummarySteps Flow="Flow" OnChanged="OnChanged" />
+        }
+
+        <IboBoard Game="Game" Color="Game.CurrentPlayer" />
+    }
+
+    @if (Game.FreeInfluence is { } grown && Game.PendingRoll is null)
+    {
+        <p class="hint keep">@Signs(Tr($"Siyaj K'ak': z miasta {Game.CityName(grown)} możesz wywrzeć wpływ bez akcji.",
+            $"Siyaj K'ak': from {Game.CityName(grown)} you may use cultural influence without an action."))</p>
+    }
+    @if (Game.FreeDevelopment)
+    {
+        <p class="hint keep">@Signs(Tr("Go-Toba: następne rozwinięcie nie zużywa akcji.",
+            "Go-Toba: the next advance takes no action."))</p>
+    }
+
+    @switch (Game.Stage)
+    {
+        case GameStage.Turns when Game.IsIboTurn:
+        case GameStage.Summary when Game.IsIboTurn:
+            break;
+
+        @* with nobody to hide anything from, the turn of a bot is shown as a player's *@
+        case GameStage.Turns when Game.IsBotTurn && !Game.OnlyBots:
+        case GameStage.Turns when !Game.TurnHere:
+            break;
+
+        case GameStage.Summary when Game.IsBotTurn && Flow.RunningOn:
+            break;
+
+        case GameStage.Summary when Game.IsBotTurn || !Game.TurnHere:
+            @* its steps are its own to take, also while it waits for a player's answer elsewhere *@
+            <fieldset class="asked-of" disabled>
+                <SummarySteps Flow="Flow" OnChanged="OnChanged" />
+                <CivActions Flow="Flow" OnChanged="OnChanged" />
+            </fieldset>
+            break;
+
+        case GameStage.Turns when !Game.IsBusy:
+            @* while an answer is waited for and no action can be taken up, their buttons would only take up room *@
+            @if (!Deciding)
+            {
+                @* the tiles stay where they are once one is chosen: a panel that does not jump is worth their room *@
+                <div class="turn-actions picks tiles" role="group" aria-label="@Tr("Akcje", "Actions")">
+                    @foreach (var action in Enum.GetValues<TurnAction>())
+                    {
+                        var closed = Flow.Closed(action);
+                        <button type="button" class="@(Flow.Action == action ? "active" : "")" data-action="@action"
+                                aria-pressed="@(Flow.Action == action ? "true" : "false")" aria-label="@Labels.Of(action)"
+                                title="@(closed is null ? Labels.Of(action) : $"{Labels.Of(action)} – {closed}")"
+                                disabled="@(closed is not null && Flow.Action != action)"
+                                @onclick="() => Do(() => Flow.Choose(action))">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                                <path d="@Art.Glyph(action)" fill-rule="evenodd" />
+                            </svg>
+                            <span class="only-full">@Labels.Of(action)</span>
+                            <BotValue Game="Game" Of="move => BotAppraisal.ActionOf(move) == action"
+                                      Open="closed is null" />
+                        </button>
+                    }
+                </div>
+                @if (Flow.Action is not null && Game.PendingRoll is null)
+                {
+                    <ActionSteps Flow="Flow" OnChanged="OnChanged" />
+                }
+                else if (Game.ActionsTaken >= Game.ActionLimit && Game.PendingRoll is null && !Game.Watching)
+                {
+                    <p class="hint">@Signs(Tr("Akcje wykonane – zakończ turę.", "Actions used – end your turn."))</p>
+                }
+                else if (Flow.Problem is { } refused && Flow.Errand is null)
+                {
+                    <p class="hint problem">@Signs(refused)</p>
+                }
+            }
+
+            @if (Game.PendingRoll is null && Game.Barter is null)
+            {
+                @* nothing of the abilities can be used before the trade routes are settled *@
+                @if (!Game.TradePending)
+                {
+                    <AbilitiesPanel Flow="Flow" OnChanged="OnChanged" />
+                }
+                <CivActions Flow="Flow" OnChanged="OnChanged" />
+                <BarterPanel Flow="Flow" OnChanged="OnChanged" OnShowHand="OnShowHand" />
+            }
+            break;
+
+        case GameStage.Turns:
+            break;
+
+        case GameStage.Summary:
+            <SummarySteps Flow="Flow" OnChanged="OnChanged" />
+            <CivActions Flow="Flow" OnChanged="OnChanged" />
+            break;
+
+        default:
+            var winners = Game.Winners;
+            var verdict = Labels.Verdict(Game, winners, color => Labels.Named(Game, color).ToUpperInvariant());
+            <p class="verdict" role="status">@(verdict)!</p>
+            <ol class="score" aria-label="@Tr("Punkty", "Points")">
+                @foreach (var color in Game.Standings)
+                {
+                    var total = Labels.Summed(Game.Points(color));
+                    <li style="--player:@Art.Fill(color); --ink:@Art.Ink(color)" data-score-of="@color">
+                        <p class="total" title="@Tr($"{Labels.Named(Game, color)} – punkty: {total}",
+                            $"{Labels.Named(Game, color)} – points: {total}")">
+                            <span class="only-full">@Labels.Named(Game, color)</span>
+                            <b>@total</b>
+                        </p>
+                        <ul>
+                            @foreach (var (kind, earned) in Game.Score(color))
+                            {
+                                // the six kinds of the rules are always listed, what only some have when it brought any
+                                if (kind > ScoreKind.Leaders && earned == 0)
+                                {
+                                    continue;
+                                }
+
+                                <li title="@($"{Labels.Of(kind)}: {Labels.Summed(earned)}")" data-score="@kind">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+                                        <path d="@Sign(kind)" fill="currentColor" fill-rule="evenodd" />
+                                    </svg>
+                                    <span class="only-full">@Labels.Of(kind)</span>
+                                    <b>@Labels.Summed(earned)</b>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                }
+            </ol>
+            break;
+    }
+</section>
+
+<PlayersList Game="Game" Player="Player" />
+
+@code {
+    /// <summary>The name the game is saved under, which its cards are kept by.</summary>
+    [Parameter, EditorRequired] public string Table { get; set; } = "";
+
+    /// <summary>A side of a battle asks for its action cards.</summary>
+    [Parameter] public EventCallback<PlayerColor> OnShowHand { get; set; }
+
+    private string When => Game.Stage switch
+    {
+        GameStage.Turns => Tr($"Wiek {TimeTrack.Roman(Game.Age)} · Runda {Game.Round}",
+            $"Age {TimeTrack.Roman(Game.Age)} · Round {Game.Round}"),
+        GameStage.Summary => Tr($"Wiek {TimeTrack.Roman(Game.Age)} · Faza Podsumowania",
+            $"Age {TimeTrack.Roman(Game.Age)} · Status Phase"),
+        _ => Tr("Koniec gry", "Game over"),
+    };
+
+    private bool Deciding =>
+        (Game.TradePending || Game.PendingRoll is not null || !Game.CanEndTurn)
+        && Enum.GetValues<TurnAction>().All(action => Flow.Closed(action) is not null);
+
+    private static string Sign(ScoreKind kind) => kind switch
+    {
+        ScoreKind.Settlements => Art.Glyph(CityElement.Settlement),
+        ScoreKind.Advances => Art.Glyph(TurnAction.Advance),
+        ScoreKind.Objectives => Art.Glyph(UnitType.Leader),
+        ScoreKind.Wonders => Art.Glyph(Wonder.Pyramid),
+        ScoreKind.Events => "M12 2 L21 12 L12 22 L3 12 Z M12 7 L8 12 L12 17 L16 12 Z",
+        ScoreKind.Leaders => Art.SwordIcon,
+        ScoreKind.Runestones => Art.Glyph(CityElement.Obelisk),
+        ScoreKind.Captives => Art.Glyph(Resource.Captive),
+        ScoreKind.Druids => Art.CompassIcon,
+        _ => Art.BannerIcon,
+    };
+
+    private Task Undo() => Do(() =>
+    {
+        Game.Undo();
+        Flow.Reset();
+    });
+
+    // moves with no waiting are chosen, and the panels of the bots and the IBOs have no buttons up to stop them
+    private bool StaysOn =>
+        Game.Runs && Game.Stage != GameStage.Over && Game.BotDue is null && !Game.IsIboTurn
+        && (Game.BotPlay.Pace == 0 || Flow.IboPace == 0);
+
+    private Task StopRunningOn() => Do(() =>
+    {
+        if (Game.BotPlay.Pace == 0)
+        {
+            Game.BotPlay.Pace = null;
+        }
+
+        if (Flow.IboPace == 0)
+        {
+            Flow.IboPace = null;
+        }
+    });
+
+    private static string EarlyEnd(int left) => Tr(
+        Labels.Plural(left, "Została Ci jeszcze 1 akcja", $"Zostały Ci jeszcze {left} akcje",
+            $"Zostało Ci jeszcze {left} akcji") + " do wykonania. Na pewno zakończyć turę?",
+        $"You still have {left} {Labels.Plural(left, "action", "actions")} to take. End the turn anyway?");
+
+    private Task EndTurn() => Do(() =>
+    {
+        Game.EndTurn();
+        Flow.Reset();
+    });
+}

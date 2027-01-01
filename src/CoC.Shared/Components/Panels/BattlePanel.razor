@@ -1,0 +1,729 @@
+@* A battle: the two sides next to each other, what each has thrown and lost, and what is waiting to be said. It takes
+   the place of the actions while it lasts, and shows the last dice and the result until they have been seen. At the
+   foot of a side stand the way to its action cards and what it has on top of its dice. *@
+@inject CardStore Cards
+@inject IJSRuntime Js
+<div class="battle" @ref="_top">
+    @* what is waiting to be said comes first, so that it is in sight *@
+    @if (Game.Aftermath is { } open)
+    {
+        <fieldset class="asked-of" disabled="@(!Game.Here(open.Player))">
+        <div class="notice" role="alert" data-aftermath="@open.Kind">
+            <span>@Signs(Asking(open))</span>
+            @switch (open.Kind)
+            {
+                case AftermathKind.Refugee:
+                case AftermathKind.Fanatic:
+                case AftermathKind.Avenger:
+                case AftermathKind.Province:
+                    foreach (var city in Game.AftermathCities())
+                    {
+                        <button type="button" data-city="@($"{city.Column},{city.Row}")"
+                                @onclick="() => Do(() => Game.SettleAftermath(city))">@Game.CityName(city)</button>
+                    }
+
+                    @if (open.Kind == AftermathKind.Refugee)
+                    {
+                        @* giving up a settler is for good, so it is asked about first *@
+                        <ConfirmButton @key="open" Text="@Tr("Rezygnuję", "Decline")" CssClass="danger"
+                                       Question="@Tr("Na pewno zrezygnować z Osadnika?", "Really give up the Settler?")"
+                                       Icon="@Art.CloseIcon"
+                                       OnConfirm="() => Do(() => Game.SkipAftermath())" />
+                    }
+                    else
+                    {
+                        <button type="button" data-skip @onclick="() => Do(() => Game.SkipAftermath())">
+                            <ButtonLabel Text="@Tr("Rezygnuję", "Decline")" Icon="@Art.CloseIcon" />
+                        </button>
+                    }
+
+                    break;
+
+                case AftermathKind.Cargo:
+                    <div class="picks tiles figures">
+                        @foreach (var type in Enum.GetValues<UnitType>().Where(Game.CanDrop))
+                        {
+                            <button type="button" data-drop="@type" title="@Labels.Of(type)" aria-label="@Labels.Of(type)"
+                                    @onclick="() => Do(() => Game.DropCargo(type))">
+                                @PieceIcon.Of(open.Player, type)
+                                <span class="only-full">@Labels.Of(type)</span>
+                            </button>
+                        }
+                    </div>
+
+                    break;
+
+                default:
+                    <div class="picks tiles">
+                        @foreach (var token in Tokens)
+                        {
+                            <button type="button" title="@Labels.Of(token)" aria-label="@Labels.Of(token)"
+                                    data-token="@token" @onclick="() => Do(() => Game.TakePirateToken(token))">
+                                <ResourceIcon Resource="token" />
+                            </button>
+                        }
+                    </div>
+
+                    break;
+            }
+        </div>
+        </fieldset>
+    }
+
+    @if ((Game.Battle ?? Game.BattleFought) is { } battle)
+    {
+        var live = Game.Battle is not null;
+        <h3>@Title(battle)</h3>
+        <div class="battle-sides">
+        @foreach (var attacking in new[] { true, false })
+        {
+            var side = battle.Side(attacking);
+            <div class="battle-side" data-side="@(attacking ? "attacker" : "defender")"
+                 style="--player:@Art.Fill(side.Color);--ink:@Art.Ink(side.Color)">
+                <p class="battle-name"><b>@Game.Called(side.Color)</b><span>@(attacking
+                    ? Tr("atak", "attack") : Tr("obrona", "defense"))</span></p>
+
+                @if (live)
+                {
+                    <div class="battle-units">
+                        @foreach (var (type, count) in Units(battle, side.Color))
+                        {
+                            var fights = GameState.Fights(battle, type);
+                            <span class="@(fights ? "" : "idle")"
+                                  title="@(fights ? Labels.Of(type)
+                                      : $"{Labels.Of(type)} – {Tr("nie walczy", "does not fight")}")">
+                                <PieceIcon Color="side.Color" Glyph="@Art.Glyph(type)" Shape="Art.Shape(type)" />
+                                ×@count
+                            </span>
+                        }
+                        @if (battle.Stage == BattleStage.Throw)
+                        {
+                            <span class="rolls" title="@Tr("Liczba kości",
+                                "Number of dice")">@DiceWord(Game.KnownDiceCount(attacking))</span>
+                        }
+                    </div>
+                }
+
+                @* across two devices each side is its own player's; after the dice the two are asked one after the
+                   other, so that they do not both write at once *@
+                @{
+                    var closed = !Game.HereFor(battle, attacking);
+                    var waits = closed || (Game.Device is not null && Game.Mover != Game.SpeakerOf(battle, attacking));
+                }
+
+                @if (live && battle.Stage == BattleStage.Throw)
+                {
+                    <fieldset class="asked-of" disabled="@closed">
+                    @Preparing(battle, attacking)
+                    </fieldset>
+                }
+                else if (side.Last is { } thrown)
+                {
+                    var sparing = live && !waits && Game.CanSpareElephant(attacking);
+                    <div class="dice">
+                        @for (var i = 0; i < thrown.Dice.Count; i++)
+                        {
+                            var at = i;
+                            var die = thrown.Dice[at];
+                            var look = die.Used && !die.Spared ? "used" : "";
+                            if (sparing && die.IsElephants)
+                            {
+                                <button type="button" class="die @look" data-elephant="@at" title="@DieTitle(die, true)"
+                                        aria-pressed="@(die.Spared ? "false" : "true")" aria-label="@DieTitle(die, true)"
+                                        @onclick="() => Do(() => Game.ToggleElephant(attacking, at))">
+                                    @Die(die)
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="die @look" title="@DieTitle(die)">@Die(die)</span>
+                            }
+                        }
+                    </div>
+                    @if (sparing)
+                    {
+                        <p class="hint">@Tr("Kliknij kość Słonia, żeby liczyła się jej wartość zamiast blokady, lub " +
+                            "odwrotnie.", "Click an Elephant die to count its value instead of its block, or the " +
+                            "other way round.")</p>
+                    }
+                    <p class="battle-score">
+                        @thrown.Hits @Tr(Labels.Plural(thrown.Hits, "trafienie", "trafienia", "trafień"),
+                            Labels.Plural(thrown.Hits, "hit", "hits"))
+                        @if (thrown.Cancels > 0)
+                        {
+                            <text> · @Tr("blokuje", "blocks") @thrown.Cancels</text>
+                        }
+                    </p>
+                    @Fallen(side.Color, thrown.Lost)
+                }
+                else if (!live)
+                {
+                    @* decided on revealing the cards, before any dice *@
+                    @Fallen(side.Color, side.Struck)
+                }
+
+                @if (live && !waits && Game.HasOffer(attacking))
+                {
+                    <div class="token-choice">
+                        @if (Game.CanBoostThrow(attacking))
+                        {
+                            <span>@Labels.Of(Wonder.Arena): @Signs(Tr("+1 {CV} za", "+1 {CV} for"))</span>
+                            <div class="picks two">
+                                @foreach (var token in Tokens)
+                                {
+                                    <button type="button" aria-label="@Labels.Of(token)"
+                                            title="@(Game.CanBoostThrow(attacking, token) ? Labels.Of(token)
+                                                : $"{Labels.Of(token)} – {Tr("nie masz", "you have none")}")"
+                                            data-boost="@token" disabled="@(!Game.CanBoostThrow(attacking, token))"
+                                            @onclick="() => Do(() => Game.BoostThrow(attacking, token))">
+                                        <ResourceIcon Resource="token" />
+                                    </button>
+                                }
+                            </div>
+                        }
+                        @if (Game.CanUseFireworks(attacking))
+                        {
+                            <button type="button" data-fireworks @onclick="() => Do(() => Game.UseFireworks(attacking))">
+                                @Tr("Sztuczne Ognie: zablokuj trafienie",
+                                    "Fireworks: block a hit") (@Signs("1 {Wood}, 1 {Ore}"))
+                            </button>
+                        }
+                        @if (Game.WardCost(attacking) is > 0 and var culture)
+                        {
+                            <button type="button" data-ward @onclick="() => Do(() => Game.Ward(attacking))">
+                                @Game.Warder(attacking): @Tr("zablokuj trafienie", "block a hit")
+                                (@culture <TextIcon Name="@nameof(Resource.CultureToken)" />)
+                            </button>
+                        }
+                        <button type="button" data-boost="no" @onclick="() => Do(() => Game.DeclineBoost(attacking))">
+                            @if (Game.CanSpareElephant(attacking))
+                            {
+                                <ButtonLabel Text="@Tr("Dalej", "Continue")" Icon="@Art.PlayIcon" />
+                            }
+                            else
+                            {
+                                <ButtonLabel Text="@Tr("Rezygnuję", "Decline")" Icon="@Art.CloseIcon" />
+                            }
+                        </button>
+                    </div>
+                }
+
+                @if (live && battle.Stage == BattleStage.Struck && side is { Due: > 0, DueCard: { } card })
+                {
+                    <p class="battle-ask"><em>@Labels.Of(card)</em>: @Tr("wskaż", "pick") @side.Due</p>
+                    <fieldset class="asked-of" disabled="@waits">@Victims(side.Color, attacking)</fieldset>
+                }
+
+                @if (live && battle.Stage == BattleStage.Casualties && side.Last is { Losses: > 0 } struck)
+                {
+                    <p class="battle-ask">@Tr("Straty: wskaż", "Casualties: pick") @struck.Losses</p>
+                    <fieldset class="asked-of" disabled="@waits">@Victims(side.Color, attacking)</fieldset>
+                }
+
+                @Foot(battle, attacking, live)
+            </div>
+        }
+        </div>
+
+        @* the round's combat values, large, each under its own side's dice and their symbols *@
+        @if (!(live && battle.Stage == BattleStage.Throw)
+             && battle.Side(true).Last is { } attack && battle.Side(false).Last is { } defence)
+        {
+            <p class="battle-total" aria-label="@Tr($"Wartość bojowa: atak {attack.Value}, obrona {defence.Value}",
+                   $"Combat value: attack {attack.Value}, defense {defence.Value}")">
+                <b style="--player:@Art.Fill(battle.Attacker.Color)">@attack.Value</b>
+                <TextIcon Name="@CardMarkup.CombatValue" />
+                <b style="--player:@Art.Fill(battle.Defender.Color)">@defence.Value</b>
+            </p>
+        }
+
+        @if (!live)
+        {
+            <p class="battle-result" role="status">@Result(battle)</p>
+            @* one player closes it for both: the one whose turn it is *@
+            @if (Game.TurnHere)
+            {
+                <button type="button" class="wide" data-seen @onclick="() => Do(() => Game.DismissBattle())">
+                    <ButtonLabel Text="@Tr("Zamknij", "Close")" Icon="@Art.CheckIcon" />
+                </button>
+            }
+        }
+        else if (battle.Stage == BattleStage.Throw)
+        {
+            @if (Game.AwaitsDefender && Game.HereFor(battle, false))
+            {
+                <button type="button" class="wide ready" data-ready
+                        style="--player:@Art.Fill(battle.Defender.Color);--ink:@Art.Ink(battle.Defender.Color)"
+                        title="@Tr("Obrona nic więcej nie dokłada – dopiero wtedy można rzucić",
+                            "The defense adds nothing more – only then can the dice be thrown")"
+                        @onclick="() => Do(() => Game.SayReady())">
+                    <ButtonLabel Text="@Tr("Obrona gotowa", "Defense ready")" Icon="@Art.CheckIcon" />
+                </button>
+            }
+
+            var thrower = Game.HereFor(battle, true);
+            <button type="button" class="wide primary" data-throw disabled="@(!Game.CanThrow || !thrower)"
+                    title="@(!thrower ? Tr("Kośćmi rzuca atakujący", "The attacker rolls the dice")
+                        : Game.CanThrow ? ""
+                        : Game.AwaitsDefender ? Tr("Najpierw obrona potwierdza, że jest gotowa",
+                            "First the defense confirms it is ready")
+                        : Tr("Brak surowców na to, co wybrano przed bitwą",
+                            "Not enough resources for what was chosen before the battle"))"
+                    @onclick="() => Do(() => Game.ThrowDice())"><ButtonLabel
+                        Text="@Tr("Rzuć kośćmi", "Roll dice")" Icon="@Art.DiceIcon" /></button>
+        }
+        else if (battle.Stage == BattleStage.Decide)
+        {
+            @if (Game.CanSacrificeDido && Game.HereFor(battle, false))
+            {
+                <button type="button" class="wide" data-dido @onclick="() => Do(() => Game.SacrificeDido())">
+                    @Tr("Dido oddaje życie: przerwij atak", "Dido gives her life: stop the attack")
+                </button>
+            }
+
+            @if (Game.ExpelSide is { } driving && Game.HereFor(battle, driving)
+                && Game.ExpelChoices is { Count: > 0 } expels)
+            {
+                <p class="asked">@Tr("Wiriatus, za", "Viriatus, for") @Signs("2 {MoodToken}") @Tr("wypędź:",
+                    "drive out:")</p>
+                <div class="picks tiles figures" data-expel>
+                    @foreach (var (type, to) in expels)
+                    {
+                        var where = Game.ExpelsToAnotherCity ? Tr("do innego miasta IBO", "to another IBO city")
+                            : $"{Tr("na pole", "to the space")} {Art.Arrow(to)}";
+                        <button type="button" title="@($"{Labels.Of(type)} {where}")"
+                                aria-label="@($"{Labels.Of(type)} {where}")"
+                                @onclick="() => Do(() => Game.Expel(type, to))">
+                            @PieceIcon.Of(battle.Attacker.Color, type)
+                            <span>@(Game.ExpelsToAnotherCity ? "⌂" : Art.Arrow(to))</span>
+                        </button>
+                    }
+                </div>
+            }
+
+            @* a bot, or an attacker on the other device, waits for what the defender may still do, or for their word that they
+               leave it *@
+            if (Game.DefenderMayAct && Game.HereFor(battle, false) && !Game.HereFor(battle, true))
+            {
+                <button type="button" class="wide" data-waive @onclick="() => Do(() => Game.WaiveDecision())">
+                    @Tr("Obrona nic tu nie robi", "The defense does nothing here")
+                </button>
+            }
+
+            @* an IBO says itself whether it fights on *@
+            @if (!Game.IsIbo(battle.Attacker.Color) && Game.HereFor(battle, true))
+            {
+                var defender = Game.DefenderMayAct && !Game.HereFor(battle, false);
+                if (defender)
+                {
+                    <p class="hint">@Tr("Czekasz na decyzję obrony.", "Waiting for the defense to decide.")</p>
+                }
+
+                <div class="turn-buttons decide">
+                    <button type="button" class="primary" data-fight-on disabled="@defender"
+                            @onclick="() => Do(() => Game.FightOn())">
+                        <ButtonLabel Text="@Tr("Walcz dalej", "Fight on")" Icon="@Art.SwordIcon" />
+                    </button>
+                    @{ var held = Labels.Of(Game.CheckWithdraw()); }
+                    <button type="button" data-withdraw disabled="@(held is not null || defender)"
+                            title="@(held ?? Tr("Atakujący wraca na pole, z którego przyszedł",
+                                "The attacker goes back to the space they came from"))"
+                            @onclick="() => Do(() => Game.Withdraw())"><ButtonLabel
+                                Text="@Tr("Wycofaj się", "Retreat")" Icon="@Art.UndoIcon" /></button>
+                </div>
+            }
+        }
+    }
+</div>
+
+@code {
+    private static readonly Resource[] Tokens = [Resource.MoodToken, Resource.CultureToken];
+
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The name the game is saved under, which its hands are kept by.</summary>
+    [Parameter, EditorRequired] public string Table { get; set; } = "";
+
+    /// <summary>A side asks for its action cards: the hand of who plays them is to be turned up.</summary>
+    [Parameter] public EventCallback<PlayerColor> OnShowHand { get; set; }
+
+    private ElementReference _top;
+    private Battle? _brought;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Game.Battle is { } battle && battle != _brought)
+        {
+            _brought = battle;
+            await Js.InvokeVoidAsync("showBattle", _top);
+        }
+    }
+
+    private Task Do(Action change)
+    {
+        change();
+        return OnChanged.InvokeAsync();
+    }
+
+    private async Task TakeBack(bool attacking, PlayerColor? owner)
+    {
+        if (owner is not { } whose)
+        {
+            return;
+        }
+
+        await Do(() => Game.TakeBackCard(attacking));
+        await OnShowHand.InvokeAsync(whose);
+    }
+
+    // a card that can go back is a button for the keyboard too
+    private Task Press(KeyboardEventArgs key, bool attacking, PlayerColor? owner) =>
+        key.Key is "Enter" or " " ? TakeBack(attacking, owner) : Task.CompletedTask;
+
+    // the last of a side's box, at one height in both columns
+    private RenderFragment Foot(Battle battle, bool attacking, bool live) => __builder =>
+    {
+        <div class="battle-foot">
+            @ActionCard(battle, attacking, live)
+
+            @if (Game.BattleBonus(battle, attacking) is var (value, cancels))
+            {
+                @* two signs and their numbers: what each stands for is said under the pointer *@
+                var strength = Tr($"Siła: {Signed(value)} do wartości bojowej poza tym, co na kościach",
+                    $"Strength: {Signed(value)} to combat value on top of what the dice show");
+                var blocks = Tr($"Blokady: {cancels} – tyle trafień wroga ta strona zatrzymuje",
+                    $"Blocks: {cancels} – this many enemy hits this side stops");
+                <p class="battle-bonus">
+                    <span data-strength title="@strength">
+                        <TextIcon Name="@CardMarkup.CombatValue" Title="@strength" />
+                        @Signed(value)
+                    </span>
+                    <span data-blocks role="img" title="@blocks" aria-label="@blocks">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Art.BlockIcon" fill="currentColor" /></svg>
+                        @cancels
+                    </span>
+                </p>
+            }
+        </div>
+    };
+
+    // the card of a side on the table, else the way to one; an IBO's says whether it is to play. A battle that is over
+    // only shows what was played in it
+    private RenderFragment ActionCard(Battle battle, bool attacking, bool live) => __builder =>
+    {
+        var side = battle.Side(attacking);
+        if (Game.CardShown(battle, attacking) is { } card)
+        {
+            @FaceUp(side, card, attacking)
+        }
+        else if (!live)
+        {
+            @* nothing was played, and there is nothing left to play *@
+        }
+        else if (side.CardPlayed is not null || side.Strategy)
+        {
+            if (Game.TakesBack(attacking) is { } owner && Game.PressedHere(owner))
+            {
+                @* face down until the dice, it is not named; a second look at the choice brings it back *@
+                var says = Tr("Zakryta karta akcji – kliknij, żeby wróciła na rękę",
+                    "Face-down action card – click to return it to your hand");
+                <button type="button" class="battle-held" data-back="@(attacking ? "attacker" : "defender")"
+                        title="@says" aria-label="@says" @onclick="() => TakeBack(attacking, owner)">
+                    <CardIcon Kind="CardKind.Action" />
+                </button>
+            }
+            else
+            {
+                @Held(Tr("Zakryta karta akcji", "Face-down action card"), true)
+            }
+        }
+        else if (Game.IboPlaysFor(attacking))
+        {
+            var plays = Game.IboWillPlayCard(attacking);
+            @Held(plays ? Tr("IBO zagra kartę akcji w tej rundzie", "IBO will play an action card this round")
+                : Tr("IBO nie zagra karty w tej rundzie", "IBO will not play a card this round"), plays)
+        }
+        else if (battle.Stage == BattleStage.Throw && Game.CardPlayerOf(attacking) is { } holder)
+        {
+            var why = Labels.Of(Game.CheckLookForBattleCard(attacking));
+            <button type="button" class="battle-hand" data-hand="@(attacking ? "attacker" : "defender")"
+                    disabled="@(why is not null || !Game.PressedHere(holder))"
+                    title="@(why ?? $"{Tr("Pokaż karty akcji", "Show action cards")}: {Game.Called(holder)}")"
+                    @onclick="() => OnShowHand.InvokeAsync(holder)">
+                @Tr("Zagraj kartę akcji", "Play an action card")
+            </button>
+        }
+    };
+
+    // the card as it lies on the table, dressed as in a hand; clicked while it can still go back, it goes back
+    private RenderFragment FaceUp(BattleSide side, Card card, bool attacking) => __builder =>
+    {
+        var owner = Game.TakesBack(attacking) is { } put && Game.PressedHere(put) ? put : (PlayerColor?)null;
+        // turned up in vain by an IBO, or cancelled by a card of the enemy's: it lies there, greyed
+        var spent = side.CardId is null ? Tr("Nie pasuje do tej bitwy", "Does not fit this battle")
+            : side.CardPlayed is null && !side.Strategy ? Tr("Anulowana", "Canceled")
+            : null;
+        var says = owner is null ? $"{Tr("Karta", "Card")} {card.Id}"
+            : $"{Tr("Kliknij, żeby wróciła na rękę · karta", "Click to return it to your hand · card")} {card.Id}";
+        <div class="hand-cards on-table">
+            <article class="card @(spent is null ? null : "done") @(owner is null ? null : "takes-back")"
+                     data-kind="@card.Kind" data-on-table="@(attacking ? "attacker" : "defender")" title="@says"
+                     role="@(owner is null ? null : "button")" tabindex="@(owner is null ? null : "0")"
+                     data-back="@(owner is null ? null : attacking ? "attacker" : "defender")"
+                     @onclick="() => TakeBack(attacking, owner)" @onkeydown="e => Press(e, attacking, owner)">
+                <p class="card-kind">@Labels.Of(card.Kind)</p>
+                <CardFace Card="card" Titled />
+                @if (spent is not null)
+                {
+                    <p class="card-why">@spent</p>
+                }
+                else if (side.Strategy)
+                {
+                    <p class="card-why">@Tr("Odłożona dla Cyrusa", "Set aside for Cyrus")</p>
+                }
+            </article>
+        </div>
+    };
+
+    private static RenderFragment Held(string says, bool plays) => __builder =>
+    {
+        <p class="battle-held @(plays ? "" : "off")">
+            <span role="img" aria-label="@says" title="@says"><CardIcon Kind="CardKind.Action" /></span>
+        </p>
+    };
+
+    private static string Signed(int value) => value < 0 ? $"−{-value}" : $"+{value}";
+
+    // the units a side has lost, nothing when it has lost none
+    private RenderFragment Fallen(PlayerColor color, IReadOnlyList<UnitType> lost) => __builder =>
+    {
+        if (lost.Count > 0)
+        {
+            <p class="battle-score lost">
+                @Tr("Straty:", "Casualties:")
+                @foreach (var fallen in lost.GroupBy(type => type))
+                {
+                    <span role="img" title="@Labels.Of(fallen.Key)" aria-label="@($"{Labels.Of(fallen.Key)} ×{fallen.Count()}")">
+                        <PieceIcon Color="color" Glyph="@Art.Glyph(fallen.Key)" Shape="Art.Shape(fallen.Key)" />
+                        ×@fallen.Count()
+                    </span>
+                }
+            </p>
+        }
+    };
+
+    // what is chosen before the dice, under what already tells on the side
+    private RenderFragment Preparing(Battle battle, bool attacking) => __builder =>
+    {
+        var side = battle.Side(attacking);
+        var notes = Game.BattleNotes(attacking).ToList();
+        if (Game.IsDeniedCards(attacking))
+        {
+            notes.Add(Tr("W tej rundzie nie możesz zagrać karty", "You cannot play a card this round"));
+        }
+
+        @if (notes.Count > 0)
+        {
+            <ul class="battle-notes">
+                @foreach (var note in notes)
+                {
+                    <li>@Signs(note.Replace(" CV", " {CV}"))</li>
+                }
+            </ul>
+        }
+
+        @if (Game.CanUseSteelWeapons(attacking))
+        {
+            var bonus = Game.SteelBonus(attacking);
+            var free = Game.SteelIsFree(attacking);
+            var steel = Labels.Of(Game.CheckSteelChoice(attacking));
+            <label class="option" title="@steel">
+                <input type="checkbox" data-steel checked="@side.SteelWeapons"
+                       disabled="@(steel is not null)"
+                       @onchange="e => Do(() => Game.UseSteelWeapons(attacking, e.Value is true))" />
+                @Labels.Of(Advance.SteelWeapons): @Signs(
+                    $"+{bonus} {{CV}} ({(free ? Tr("bez opłaty", "free") : "1 {Ore}")})")
+            </label>
+        }
+
+        @if (attacking && Game.CanUseSiegeCraft)
+        {
+            var die = Labels.Of(Game.CheckFortressDie());
+            var cancel = Labels.Of(Game.CheckFortressCancel());
+            <label class="option" title="@die">
+                <input type="checkbox" data-siege="die" checked="@battle.NoFortressDie"
+                       disabled="@(die is not null)"
+                       @onchange="e => Do(() => Game.UseSiegeCraft(e.Value is true, battle.NoFortressCancel))" />
+                @Labels.Of(Advance.SiegeCraft): @Tr("bez kości fortecy", "no fortress die") (@Signs("2 {Wood}"))
+            </label>
+            <label class="option" title="@cancel">
+                <input type="checkbox" data-siege="cancel" checked="@battle.NoFortressCancel"
+                       disabled="@(cancel is not null)"
+                       @onchange="e => Do(() => Game.UseSiegeCraft(battle.NoFortressDie, e.Value is true))" />
+                @Labels.Of(Advance.SiegeCraft): @Tr("bez blokady fortecy", "no fortress block") (@Signs("2 {Ore}"))
+            </label>
+        }
+
+        @if (Game.CanUseImmortals(attacking))
+        {
+            <div class="battle-card" title="@Tr("Nieśmiertelni: +1 CV za każdą wydaną kulturę, najwyżej 4",
+                     "Immortals: +1 CV for each Culture spent, at most 4")">
+                <span>@Signs(Tr("Na {CV}", "For {CV}"))</span>
+                @Stepper(Culture, $"{Tr("Nieśmiertelni", "Immortals")}, {Game.Called(side.Color)}", side.Immortals,
+                    by => Game.SetImmortals(attacking, side.Immortals + by),
+                    Game.CanSetImmortals(attacking, side.Immortals + 1),
+                    less: Game.CanSetImmortals(attacking, side.Immortals - 1))
+            </div>
+        }
+
+        @if (Game.CanUseAkbar(attacking))
+        {
+            <label class="option">
+                <input type="checkbox" data-akbar checked="@side.Akbar" disabled="@(!Game.BattleChoicesOpen)"
+                       @onchange="e => Do(() => Game.UseAkbar(attacking, e.Value is true))" />
+                Akbar: @Signs(Tr("+1 {CV} za {Elephant} do końca bitwy (1 {Ore})",
+                    "+1 {CV} per {Elephant} until the battle ends (1 {Ore})"))
+            </label>
+        }
+
+        @if (Game.CanUseGoToba(attacking))
+        {
+            <label class="option">
+                <input type="checkbox" data-gotoba checked="@side.GoToba" disabled="@(!Game.BattleChoicesOpen)"
+                       @onchange="e => Do(() => Game.UseGoToba(attacking, e.Value is true))" />
+                Go-Toba: @Signs(Tr("+2 {CV} do końca bitwy (1 {Ore})", "+2 {CV} until the battle ends (1 {Ore})"))
+            </label>
+        }
+
+        @if (!attacking && Game.SiegeBreakable)
+        {
+            <label class="option">
+                <input type="checkbox" data-break-siege checked="@Game.SiegeBroken"
+                       @onchange="() => Do(() => Game.ToggleBreakSiege())" />
+                @Tr("Oblężenie: zdolności Konfliktu za",
+                    "Siege: combat abilities for") @Signs($"{GameState.SiegeFood} {{Food}}")
+            </label>
+            <p class="hint">@Tr("Karty są odsłonięte. Zdecyduj o zapłacie i rzuć kośćmi.",
+                "The cards are revealed. Decide about the payment and roll the dice.")</p>
+        }
+
+        @if (attacking && Game.TrojanOffered)
+        {
+            <button type="button" data-trojan disabled="@(!Game.CanUseTrojanHorse)"
+                    title="@(Game.CanUseTrojanHorse
+                        ? Tr("Obrońca nie zagra karty w 1. rundzie, a karta Konia Trojańskiego da Ci 1 punkt",
+                            "The defender plays no card in round 1, and the Trojan Horse card gives you 1 point")
+                        : Tr("Potrzeba 1 żetonu kultury i 1 drewna", "Needs 1 Culture token and 1 Wood"))"
+                    @onclick="() => Do(() => Game.UseTrojanHorse())">
+                <em>@Tr("Koń Trojański", "Trojan Horse")</em> (@Signs("1 {Wood}, 1 {CultureToken}"))
+            </button>
+        }
+
+        @if (side.Color == PlayerColor.Barbarians && Game.BarbariansAdvocate is { } patron)
+        {
+            <p class="hint">@Signs(Tr($"{Game.Called(patron)} (Wiriatus) może za nich zagrać kartę akcji ze swojej " +
+                $"ręki.", $"{Game.Called(patron)} (Viriatus) may play an action card from hand for them."))</p>
+        }
+    };
+
+    private RenderFragment Stepper(RenderFragment icon, string name, int value, Action<int> step, bool more = true,
+        bool less = true) =>
+        __builder =>
+        {
+            <CountStepper Icon="icon" Name="@name" Value="value" CanRemove="less && value > 0" CanAdd="more"
+                          OnStep="by => Do(() => step(by))" />
+        };
+
+    private static readonly RenderFragment Culture = __builder =>
+    {
+        <ResourceIcon Resource="Resource.CultureToken" />
+    };
+
+    private string Title(Battle battle) =>
+        (battle.Naval ? Tr("Bitwa morska", "Sea battle")
+            : Game[battle.Field].HasSettlement
+                ? $"{Tr("Bitwa o miasto", "Battle for")} {Game.CityName(battle.Field)}"
+            : Tr("Bitwa", "Battle"))
+        + (battle.Round > 1 ? $" · {Tr("runda", "round")} {battle.Round}" : "");
+
+    private IEnumerable<(UnitType Type, int Count)> Units(Battle battle, PlayerColor color) =>
+        Game[battle.Field].Units.Where(u => u.Key.Color == color).Select(u => (u.Key.Type, u.Value));
+
+    private string Result(Battle battle) =>
+        battle.Withdrawn ? Labels.Does(Game, battle.Attacker.Color,
+            Tr("się wycofuje", "retreats"), Tr("się wycofują", "retreat"))
+        : battle.Winner is { } winner ? Labels.Verdict(Game, [winner], Game.Called)
+        : Tr("Bez zwycięzcy", "No winner");
+
+    private string Asking(Aftermath open) => open.Kind switch
+    {
+        AftermathKind.Refugee => Tr($"{Game.Called(open.Player)}: po utracie miasta możesz postawić osadnika w innym.",
+            $"{Game.Called(open.Player)}: after losing a city you may place a settler in another one."),
+        AftermathKind.Fanatic => Tr($"{Game.Called(open.Player)}: fanatyzm daje darmową piechotę. W którym mieście?",
+            $"{Game.Called(open.Player)}: fanaticism gives a free infantry. In which city?"),
+        AftermathKind.Avenger => Tr(
+            $"{Game.Called(open.Player)}: armia Nabopolassara jest pełna. W którym mieście stanie darmowa piechota?",
+            $"{Game.Called(open.Player)}: Nabopolassar's army is full. Which city gets the free infantry?"),
+        AftermathKind.Cargo => Tr(
+            $"{Game.Called(open.Player)}: na statkach brakuje miejsca. Usuń jednostki: {open.Count}.",
+            $"{Game.Called(open.Player)}: there is not enough room on the ships. Units to remove: {open.Count}."),
+        AftermathKind.Province => Tr(
+            $"{Game.Called(open.Player)}: zdobyte miasto może być zadowolone za 1 {{CultureToken}}.",
+            $"{Game.Called(open.Player)}: the captured city may be happy for 1 {{CultureToken}}."),
+        _ => $"{Game.Called(open.Player)}: {Tr("żeton za zatopionych piratów", "a token for the sunk Pirates")}"
+             + (open.Count > 1 ? $" ({Tr($"jeszcze {open.Count}", $"{open.Count} more")})." : "."),
+    };
+
+    // the units of the side that can go, to point at one
+    private RenderFragment Victims(PlayerColor color, bool attacking) => __builder =>
+    {
+        <div class="picks two figures">
+            @foreach (var type in Enum.GetValues<UnitType>().Where(t => Game.CanLose(attacking, t)))
+            {
+                <button type="button" data-lose="@type" title="@Labels.Of(type)" aria-label="@Labels.Of(type)"
+                        @onclick="() => Do(() => Game.Lose(attacking, type))">
+                    @PieceIcon.Of(color, type)
+                </button>
+            }
+        </div>
+    };
+
+    private static RenderFragment Die(ThrownDie die) => __builder =>
+    {
+        <b class="@(die.Blocks ? "void" : "")">@die.Face.Value</b>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+            <path d="@Art.Glyph(die.Face.Icon)" fill-rule="evenodd" />
+        </svg>
+        @if (die.First is not null)
+        {
+            <i class="again" aria-hidden="true">↻</i>
+        }
+    };
+
+    private static string DieTitle(ThrownDie die, bool choosing = false)
+    {
+        var what = !die.Used ? Tr("Symbol bez efektu", "Symbol with no effect")
+            : die.Spared ? Tr("Słoń: wartość kości się liczy, a trafienia nie blokuje",
+                "Elephant: the die's value counts and it blocks no hit")
+            : die.Optional ? Tr("Mistrz Koni: zablokuje jak słoń, jeśli to uratuje jednostkę, inaczej daje +2 CV",
+                "Master of Horses: blocks like an elephant if that saves a unit, otherwise gives +2 CV")
+            : die.AsElephant ? Tr("Mistrz Koni: kawaleria blokuje 1 trafienie jak słoń, a wartość kości przepada",
+                "Master of Horses: cavalry blocks 1 hit like an elephant, and the die's value is lost")
+            : die.Face.Icon switch
+            {
+                UnitType.Infantry => Tr("Piechota: +1 CV", "Infantry: +1 CV"),
+                UnitType.Cavalry => Tr("Kawaleria: +2 CV", "Cavalry: +2 CV"),
+                UnitType.Elephant => Tr("Słoń: blokuje 1 trafienie, a wartość kości przepada",
+                    "Elephant: blocks 1 hit, and the die's value is lost"),
+                _ => Tr("Symbol bez efektu", "Symbol with no effect"),
+            };
+        what = choosing ? $"{what} – {Tr("kliknij, żeby zmienić", "click to change")}" : what;
+        return die.First is not { } first ? what
+            : Tr($"Przywódca przerzucił kość (było {first.Value}). {what}",
+                $"The leader rerolled the die (it was {first.Value}). {what}");
+    }
+
+    private static string DiceWord(int count) =>
+        $"{count} {Tr(Labels.Plural(count, "kość", "kości", "kości"), Labels.Plural(count, "die", "dice"))}";
+}

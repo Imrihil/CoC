@@ -1,0 +1,76 @@
+@* The ages of the game, four, six or seven, the current one unfolded into its three rounds and the status phase that
+   closes it; the others are their numbers only, so that all fit in one row. The rounds in which the long game may stop
+   early are red, as on the reverse of the track. While the track is pointed at, every age shows in its corner how many
+   actions each IBO has in a turn of it. *@
+@{
+    List<PlayerColor> ibos = [.. Game.TurnOrder.Where(Game.IsIbo)];
+}
+<ol class="timeline" aria-label="@Tr("Tor czasu", "Time track")">
+    @for (var index = 0; index < Game.LastAge; index++)
+    {
+        var age = index + 1;
+        var roman = Roman(age);
+        var closing = Game.IsClosingRound(age, GameState.Rounds);
+        <li class="age @(age == Age ? "current" : "") @(age < Age ? "past" : "") @(closing ? "closing" : "")"
+            title="@Tr("Wiek", "Age") @roman">
+            <b>@roman</b>
+            @if (ibos.Count > 0)
+            {
+                <span class="ibo-counts">
+                    @foreach (var ibo in ibos)
+                    {
+                        var actions = Game.IboCardsIn(ibo, age);
+                        <i style="--player:@Art.Fill(ibo); --ink:@Art.Ink(ibo)"
+                           title="@Tr($"IBO {Game.Called(ibo)} – akcje w turze w Wieku {roman}: {actions}",
+                               $"IBO {Game.Called(ibo)} – actions per turn in Age {roman}: {actions}")">@actions</i>
+                    }
+                </span>
+            }
+            @if (age == Age)
+            {
+                @for (var number = 1; number <= GameState.Rounds; number++)
+                {
+                    var now = !Summary && number == Round;
+                    var last = Game.IsClosingRound(age, number);
+                    var ending = Ending(age, number);
+                    var note = ending is not null
+                        ? Tr($" – gra kończy się przy rzucie {ending}", $" – the game ends on a roll of {ending}")
+                        : last ? Tr(" – wzniesienie cudu kończy grę z tą rundą",
+                            " – building a wonder ends the game with this round")
+                        : "";
+                    var title = Tr($"Wiek {roman}, runda {number}{note}", $"Age {roman}, round {number}{note}");
+                    <span class="round @(now ? "now" : "") @(last ? "closing" : "")" title="@title"
+                          aria-current="@(now ? "step" : null)">
+                        @number
+                        @if (ending is not null)
+                        {
+                            <small>@ending</small>
+                        }
+                    </span>
+                }
+                <span class="status @(Summary ? "now" : "")"
+                      title="@Tr("Faza Podsumowania po Wieku", "Status Phase after Age") @roman"
+                      aria-current="@(Summary ? "step" : null)">◆</span>
+            }
+        </li>
+    }
+</ol>
+
+@code {
+    private static readonly string[] Ages = ["I", "II", "III", "IV", "V", "VI", "VII"];
+
+    public static string Roman(int age) => Ages[Math.Clamp(age, 1, Ages.Length) - 1];
+
+    // the throws that end the game in the round, as the track has them
+    private string? Ending(int age, int round) =>
+        Game.EndingThrows(age, round) is not { } needed ? null
+        : needed.Low == needed.High ? $"{needed.Low}"
+        : $"{needed.Low}–{needed.High}";
+
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter] public int Age { get; set; } = 1;
+    [Parameter] public int Round { get; set; } = 1;
+
+    /// <summary>The age is in its closing phase, or the game is over.</summary>
+    [Parameter] public bool Summary { get; set; }
+}

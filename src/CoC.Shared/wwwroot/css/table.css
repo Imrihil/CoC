@@ -1,0 +1,855 @@
+/* the map scrolls on its own, the player's supply stays in sight under it */
+.board-area {
+    grid-area: board;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.map {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 12px;
+}
+
+/* The colors are the tabs of a folder: the chosen one stands taller and runs into the top edge of the bar. They take
+   no row of their own: the map runs on under them, down to the bar. */
+.colors {
+    display: flex;
+    flex: none;
+    align-self: flex-start;
+    align-items: flex-end;
+    gap: 2px;
+    position: relative;
+    z-index: 1;
+    height: 22px;
+    margin-top: -22px;
+    padding-left: 10px;
+    pointer-events: none;
+}
+
+.civ-select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 4px 6px;
+    font: inherit;
+    color: inherit;
+    background: #1c1f24;
+    border: 1px solid #474e5a;
+    border-radius: 6px;
+}
+
+/* the cards of the color, in the place of the advance board and exactly as high as it, so that the map does not move
+   between the two, unless the window is high enough for more; a card's longer text scrolls within it */
+.hand-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    height: min(270px, 55vh);
+    overflow-y: auto;
+}
+
+.hand-cards > .hint {
+    margin: 0;
+    text-align: center;
+}
+
+.card-row {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 8px;
+    overflow-x: auto;
+}
+
+/* centered while they fit; once they do not, the first one stays within reach */
+.card-row > :first-child {
+    margin-left: auto;
+}
+
+.card-row > :last-child {
+    margin-right: auto;
+}
+
+/* along the side of the cards, its words read downwards */
+.card-row > .card-hide {
+    flex: none;
+    align-self: stretch;
+    padding: 6px 4px;
+    writing-mode: vertical-rl;
+    font-size: 12px;
+}
+
+.card-draw {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+/* between the sections of the row – the table, what is shared – a line down it with the section's name along it */
+.card-section {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-self: stretch;
+    align-items: center;
+    gap: 6px;
+    width: 14px;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #9aa3b2;
+}
+
+.card-section::before, .card-section::after {
+    content: "";
+    flex: 1;
+    width: 1px;
+    background: #6b7280;
+}
+
+.card-section span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+}
+
+/* one size for every face, however many cards stand in the row and whoever's they are */
+.hand-cards .card {
+    position: relative;
+    flex: none;
+    width: 220px;
+    font-size: 12px;
+}
+
+/* a small cross in the corner lets a card go */
+
+.hand-cards .card button.drop {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    font-size: 11px;
+    line-height: 16px;
+    color: #fecaca;
+    border-color: #ef4444;
+    border-radius: 4px;
+}
+
+.card-drop .confirm {
+    justify-content: center;
+    margin-bottom: 6px;
+}
+
+/* in the other corner of a used card, clear of its shield, and in no color of a warning */
+.hand-cards .card button.drop.give-back {
+    right: auto;
+    left: 4px;
+    color: #e5e7eb;
+    border-color: #9aa3b2;
+}
+
+/* a used card lies aside, greyed, with the shield of its points still bright */
+.hand-cards .card.done > :not(.worth, .scorers, .card-drop) {
+    filter: grayscale(1);
+    opacity: .55;
+}
+
+/* the frame as grey as the rest, whatever deck the card is of */
+.hand-cards .card.done[data-kind] {
+    --frame: #30343b;
+    --panel: #454a53;
+    --low: #30343b;
+    --edge: #6b7280;
+}
+
+.hand-cards .card > .worth {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    z-index: 1;
+}
+
+/* grey, as the shield on an objective card: red and orange read as something to pay. A player's color where the shield
+   says whose the points are */
+.worth path {
+    fill: var(--worth, #454b56);
+    stroke: #c2c8d2;
+    stroke-width: 1.6;
+}
+
+.worth text {
+    fill: var(--worth-ink, #fff);
+    font-size: 10px;
+    font-weight: 800;
+    text-anchor: middle;
+}
+
+.hand-cards .card h3 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    text-align: center;
+}
+
+.card-kind {
+    margin: 0;
+    font-size: 10px;
+    text-align: center;
+    text-transform: uppercase;
+    color: #9aa3b2;
+}
+
+.card-face .card-split .shield path {
+    fill: #454b56;
+    stroke: #c2c8d2;
+    stroke-width: 1.6;
+}
+
+.card-face .card-split .shield text {
+    fill: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    text-anchor: middle;
+}
+
+/* a card's two parts have a line between them, naming the lower one; the kind of every card stands on one too */
+.hand-cards .card > .card-kind {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 4px;
+    padding: 0 20px;
+}
+
+.hand-cards .card > .card-kind::before,
+.hand-cards .card > .card-kind::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #6b7280;
+}
+
+.card-face .card-split {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #9aa3b2;
+}
+
+.card-face .card-split::before, .card-face .card-split::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #6b7280;
+}
+
+/* action and objective cards: the colors of the printed ones, toned for the dark table, all of one height; a part
+   longer than its share of it scrolls under its own title */
+.hand-cards .card[data-kind="Action"] {
+    --frame: #442723;
+    --panel: #87702d;
+    --low: #442723;
+    --edge: #8c6b41;
+}
+
+.hand-cards .card[data-kind="Objective"] {
+    --frame: #252821;
+    --panel: transparent;
+    --low: #3e2c20;
+    --edge: #676c52;
+}
+
+/* a kept event stays in the navy of its deck */
+.hand-cards .card[data-event="kept"], .hand-cards .card[data-kind="Event"] {
+    --frame: #1f2f52;
+    --panel: #33508a;
+    --low: #1f2f52;
+    --edge: #6f8cc4;
+}
+
+/* a wonder card: the purple and gold of the printed one */
+.hand-cards .card[data-kind="Wonder"] {
+    --frame: #34214a;
+    --panel: transparent;
+    --low: #34214a;
+    --edge: #b08d2f;
+}
+
+.hand-cards .card[data-kind="Wonder"] .card-terms {
+    margin: 0;
+    padding: 0 6px 5px;
+}
+
+/* a wonder's face, in the hand and where the history shows it: the cost in one row, under it the advance it asks for
+   and its points */
+.card-face.wonder .card-cost {
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 0;
+}
+
+.card-face.wonder .card-cost span {
+    flex: none;
+}
+
+.card-face.wonder .card-cost i {
+    flex: 0 1 8px;
+}
+
+.card-face.wonder .card-cost i:last-child {
+    display: none;
+}
+
+/* the name and, beside it, the initials of the advance it asks for */
+.card-face.wonder h3 {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+}
+
+/* the longest name and its initials keep to one line on a narrow card too */
+.hand-cards .card .card-face.wonder h3 {
+    margin-inline: -2px;
+    padding-inline: 0;
+    letter-spacing: -.1px;
+}
+
+/* in the color of its group while it is still to be bought, grey once it is had */
+.card-face.wonder .advance-needed {
+    flex: none;
+    padding: 0 3px;
+    font-size: 11px;
+    letter-spacing: normal;
+    line-height: 15px;
+    color: #f4ead6;
+    border: 1px solid var(--edge, #b08d2f);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--group) 70%, #23272d);
+}
+
+/* what the wonder is worth stays in the lower corner, over the text, which ends clear of it */
+.card-face.wonder {
+    position: relative;
+}
+
+/* an objective met and waiting for the status phase: a plain green tick by its name, with no frame or edge that
+   would make it look like something to press */
+.card-face .goal-met {
+    margin-left: 2px;
+    color: #4ade80;
+    font-weight: 900;
+    cursor: help;
+}
+
+.card-face.wonder > .worth {
+    position: absolute;
+    right: 3px;
+    bottom: 0;
+    z-index: 1;
+}
+
+.card-face.wonder .advance-needed.owned {
+    position: relative;
+    color: #c9ced6;
+    background: #4b515c;
+    border-color: #6b7280;
+}
+
+/* the green tick of a condition met, over the upper right corner of the advance that is had */
+.card-face.wonder .advance-needed.owned::after {
+    content: "✓";
+    position: absolute;
+    top: -7px;
+    right: -6px;
+    color: #4ade80;
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 1;
+    text-shadow: 0 0 2px #000, 0 0 2px #000;
+}
+
+/* what a wonder does, and what an event says, stands on a light field as on the printed card: a wonder's parchment with
+   the wonder drawn faintly behind it, a plain one for an event and a golden one with the sun for a great person */
+.card-face:is(.wonder, .event) .card-body {
+    position: relative;
+    isolation: isolate;
+    margin: 0 3px 3px;
+    padding: 6px 7px;
+    overflow: hidden;
+    color: #2a2118;
+    border-radius: 6px;
+}
+
+.card-face.wonder .card-body {
+    padding-bottom: 22px;
+    background: #efe3c3;
+}
+
+.card-face.event .card-body {
+    background: #e9e6de;
+}
+
+.card-face.great .card-body {
+    background: #f1e4bd;
+}
+
+.card-face:is(.wonder, .event) .card-body .card-line:last-child {
+    margin-bottom: 0;
+}
+
+.card-face:is(.wonder, .event) .card-body .card-as {
+    color: #8a3d00;
+}
+
+/* the line a printed event card sets on a color of its own, across the top of its light field: the advance that spares
+   from the event in the color of its group, the keeping of the card in purple */
+.card-face.event .card-body .card-band {
+    margin: -6px -7px 6px;
+    padding: 5px 7px;
+    color: #fbf6e6;
+    background: color-mix(in srgb, var(--group) 82%, #14161a);
+}
+
+.card-face.event .card-body .card-band.keep {
+    background: #5e3a87;
+}
+
+.card-face .card-mark {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: -1;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+}
+
+.card-face .wonder-mark {
+    fill: #e2d1a8;
+}
+
+.card-face .sun-mark {
+    fill: #eeda9b;
+}
+
+/* a used card keeps its light field light enough to read as one */
+.hand-cards .card.done > .card-face:is(.wonder, .event) {
+    opacity: .8;
+}
+
+/* a card of one part scrolls what stands under its title, not the title; the light field takes what is left of it */
+.hand-cards .card > .card-face:not(.two-part):has(> .card-half) {
+    display: flex;
+    flex-direction: column;
+}
+
+.hand-cards .card-face:not(.two-part) > .card-half.upper {
+    flex: 1;
+    padding: 0 2px;
+}
+
+.hand-cards .card-face:not(.two-part) .card-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.hand-cards .card-face:is(.wonder, .event) .card-body {
+    flex: 1 0 auto;
+}
+
+/* who has points of an event, over the corner of its text */
+.hand-cards .card > .scorers {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    left: 4px;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px;
+}
+
+.hand-cards .card.scoring .card-face .card-body {
+    padding-bottom: 30px;
+}
+/* a raised wonder says in the same corner what it has brought, bright on the greyed card */
+.hand-cards .card.done .card-face > .worth {
+    display: none;
+}
+
+.hand-cards .card[data-kind="Wonder"] > .worth {
+    top: auto;
+    right: 3px;
+    bottom: 5px;
+}
+
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"], [data-kind="Event"]) {
+    display: flex;
+    flex-direction: column;
+    height: min(260px, calc(55vh - 10px));
+    padding: 0 0 5px;
+    overflow: hidden;
+    color: #f4ead6;
+    background: var(--frame);
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+}
+
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"], [data-kind="Event"]) > .card-kind {
+    flex: none;
+    margin: 0;
+    padding: 6px 24px 3px;
+    color: #c9b78f;
+}
+
+/* a card of another player, seen from the back */
+.hand-cards .card.back[data-kind] {
+    width: 96px;
+    height: 136px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0;
+}
+
+.hand-cards .card.back .resource-icon {
+    width: 48px;
+    height: 48px;
+}
+
+/* in Administration the row of draw buttons takes its part of the height */
+.hand-cards:has(.card-draw) .card:not(.back):is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"], [data-kind="Event"]) {
+    height: min(224px, calc(55vh - 46px));
+}
+
+/* where a higher panel takes no more than half of the room the map has, the cards are narrower and taller, so that more
+   of them stand in the row; a narrow window has higher bars around the map and needs more height for that */
+@media (min-width: 700px) and (min-height: 850px), (min-height: 950px) {
+    .hand-cards {
+        height: 330px;
+    }
+
+    .hand-cards .card {
+        width: 170px;
+    }
+
+    .hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"], [data-kind="Event"]) {
+        height: 320px;
+    }
+
+    .hand-cards:has(.card-draw) .card:not(.back):is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"], [data-kind="Event"]) {
+        height: 286px;
+    }
+}
+
+/* the event drawn stands in the left panel as the card it is: dressed as in a hand and of one size, the shape of a
+   printed card, whatever it says */
+.notice .lone-card {
+    flex-basis: 100%;
+    align-items: center;
+    height: auto;
+    overflow: visible;
+}
+
+.notice .lone-card :is(p, span) {
+    flex-basis: auto;
+}
+
+.notice .lone-card .card-note {
+    margin: 0 0 3px;
+    padding: 0 8px;
+    text-align: center;
+}
+
+.notice .lone-card .card[data-kind] {
+    width: 220px;
+    height: min(308px, 70vh);
+}
+
+.hand-cards .card > .card-face {
+    flex: 1;
+    min-height: 0;
+}
+
+/* the shorter part takes what it needs and the longer one the rest */
+.hand-cards .card-face.two-part {
+    display: grid;
+    grid-template-rows: minmax(0, auto) max-content minmax(0, auto);
+}
+
+/* a blank card, or an objective met: one part only */
+.hand-cards .card > .card-face:not(.two-part) {
+    overflow-y: auto;
+}
+
+.hand-cards .card-half {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0 5px;
+    overflow-y: auto;
+}
+
+.hand-cards .card-half > * {
+    flex: 1 0 auto;
+}
+
+.hand-cards .card-half.lower {
+    background: var(--low);
+}
+
+.hand-cards .card-text {
+    border: 2px solid transparent;
+    border-radius: 6px;
+}
+
+.hand-cards .card .upper > .card-part, .hand-cards .card .upper > .card-text {
+    background: var(--panel);
+}
+
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"], [data-kind="Event"]) h3 {
+    position: sticky;
+    /* over the light field of the text, which is positioned too and would pass over it */
+    z-index: 1;
+    top: 0;
+    margin: 0;
+    padding: 2px 2px 4px;
+    color: #f7e7bd;
+    background: var(--frame);
+}
+
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"]) .lower h3 {
+    background: var(--low);
+}
+
+.card-face .card-body {
+    display: block;
+}
+
+/* what it takes to play an action card, its cost or its moment: between the title and the text, on the title's color */
+.hand-cards .card[data-kind="Action"] .card-terms {
+    justify-content: center;
+    margin: 0;
+    padding: 0 6px 5px;
+    text-align: center;
+    background: var(--frame);
+}
+
+/* who can use a tactic, beside its name */
+.card-face h3 .card-users {
+    font-size: 10px;
+    font-weight: 400;
+    font-style: italic;
+    white-space: nowrap;
+}
+
+.hand-cards .card-body {
+    padding: 5px 6px 0;
+}
+
+.hand-cards .card.done[data-half="lower"],
+.hand-cards .card.done[data-half="lower"] h3 {
+    background: var(--low);
+}
+
+.hand-cards .card.done .card-body {
+    padding: 5px 9px 0;
+}
+
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"]) .card-split {
+    margin: 0;
+    padding: 4px 9px;
+    color: #c9b78f;
+}
+
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"]) .card-split::before,
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"]) .card-split::after,
+.hand-cards .card > .card-kind::before,
+.hand-cards .card > .card-kind::after {
+    background: #c9b78f73;
+}
+
+/* the shield sits on the edge between the two objectives, as on the printed card */
+.hand-cards .card[data-kind="Objective"] .card-split {
+    background: linear-gradient(var(--frame) 50%, var(--low) 50%);
+}
+
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"]) > .card-why,
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"]) > .card-choices,
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"]) .card-drop .confirm {
+    padding: 0 8px;
+}
+
+/* the cards are of one height, so what a card asks for lies over its lower part, next to where it was clicked; with
+   many players or cities to pick from it takes what it needs of the card and scrolls beyond that */
+.hand-cards .card:is([data-kind="Action"], [data-kind="Objective"], [data-kind="Wonder"]) > .card-choices {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    z-index: 2;
+    justify-content: center;
+    margin: 0;
+    padding: 8px;
+    background: #1f2329;
+    border-top: 2px solid #f97316;
+    border-bottom: 2px solid #f97316;
+    text-align: center;
+}
+
+.card-face p, .card-face .card-line {
+    display: block;
+    margin: 0 0 6px;
+    white-space: pre-line;
+}
+
+.card-face .card-note {
+    color: #ffb454;
+}
+
+/* "Jako Akcja" and the like stand out in the line they open */
+.card-face .card-as {
+    color: #ffe066;
+}
+
+.card-face .card-cost {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    white-space: normal;
+}
+
+.card-face .card-cost span {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-weight: 700;
+}
+
+.card-face .card-cost .resource-icon {
+    width: 20px;
+    height: 20px;
+}
+
+/* a card laid bare in a notice takes its whole width */
+.notice > .card-face {
+    flex-basis: 100%;
+}
+
+/* a sign in the middle of a card's text, as tall as its line */
+.text-icon {
+    display: inline-block;
+    vertical-align: -3px;
+    line-height: 0;
+    white-space: normal;
+}
+
+.text-icon svg, .card-face .text-icon .resource-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.text-icon svg.sword {
+    width: 9px;
+    height: 17px;
+}
+
+.text-icon svg.mask {
+    width: 15px;
+    height: 17px;
+}
+
+.text-icon svg.helmet {
+    width: 19px;
+    height: 16px;
+}
+
+.icon-word {
+    white-space: nowrap;
+}
+
+/* a part of a card that can be played is a button: ringed green while it can be used, a faint dashed outline while
+   it cannot */
+.hand-cards .card button.card-part {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    border: 2px solid #4ade80;
+    border-radius: 6px;
+}
+
+.hand-cards .card .lower > button.card-part {
+    background: transparent;
+}
+
+.hand-cards .card button.card-part:hover:not(:disabled) {
+    border-color: #bbf7d0;
+    filter: brightness(1.18);
+}
+
+.hand-cards .card button.card-part:disabled {
+    border: 2px dashed #f4ead640;
+    opacity: 1;
+}
+
+.hand-cards .card .card-why {
+    margin: 0 0 6px;
+    color: #9aa3b2;
+    font-size: 11px;
+}
+
+.card-choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 6px;
+}
+
+.card-choices > span {
+    flex-basis: 100%;
+}
+
+/* scrolled to its end, the map stands clear of the tabs */
+.playing .map {
+    padding-bottom: 22px;
+}
+
+button.color {
+    pointer-events: auto;
+    width: 44px;
+    height: 15px;
+    margin-bottom: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px 7px 0 0;
+}
+
+button.color:hover {
+    filter: brightness(1.2);
+}
+
+button.color.active {
+    height: 22px;
+    margin-bottom: 0;
+}

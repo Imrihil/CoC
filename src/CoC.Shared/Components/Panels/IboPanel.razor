@@ -1,0 +1,149 @@
+@* The buttons of the turn of an IBO, standing where a player ends theirs: a step by hand, beside it the steps one
+   after another with no waiting, and under them the steps taken by themselves every few seconds. Where a player has
+   something to decide it stops, and goes on at the same pace once they have, and so it does in its next turns, until a
+   step is taken by hand. *@
+@inherits FlowPanel
+@implements IDisposable
+
+@if (Game.IsIboTurn)
+{
+    @* green is what the turn goes by: one of these buttons, or the pace that is on *@
+    <button type="button" class="@(Flow.IboPace is null ? "primary" : "") end-turn step" data-ibo-step
+            disabled="@(!Game.CanIboStep)" aria-label="@Tr("Kontynuuj", "Continue")"
+            title="@Tr("Jeden krok tury IBO", "One step of the IBO’s turn")" @onclick="StepByHand">
+        <ButtonLabel Text="@Tr("Kontynuuj", "Continue")" Icon="@Art.PlayIcon" />
+    </button>
+    <RunOnButton On="Flow.IboPace == 0" OnToggle="ToggleRunOn" data-ibo-run-on
+                 Title="@Tr("Kroki IBO jeden za drugim, bez czekania – aż gracz ma coś do zrobienia albo tura IBO się skończy",
+                     "IBO steps one after another with no waiting – until a player has something to do or its turn ends")" />
+    <p class="ibo-caption">@Tr("Tempo", "Pace")</p>
+    <div class="ibo-pace" role="group"
+         aria-label="@Tr("Kroki IBO same co kilka sekund", "IBO steps on their own every few seconds")">
+        @foreach (var seconds in Paces)
+        {
+            <button type="button" class="@(Flow.IboPace == seconds ? "primary" : "")" data-ibo-pace="@seconds"
+                    aria-pressed="@(Flow.IboPace == seconds ? "true" : "false")"
+                    aria-label="@Tr($"Krok co {seconds} s", $"A step every {seconds} s")"
+                    title="@Tr($"Następny krok co {seconds} s", $"Next step every {seconds} s")"
+                    @onclick="() => Pace(seconds)">@(seconds)s</button>
+        }
+    </div>
+    @* a reminder of the actions it takes age by age; what goes past the sixth age takes as many as that one *@
+    var taken = GameState.IboCardTable(Game.DifficultyOf(Game.CurrentPlayer), Game.Variants.Length);
+    <p class="ibo-caption">@Tr("Akcje", "Actions")</p>
+    <ol class="ibo-ages" aria-label="@Tr("Akcje IBO w kolejnych wiekach", "IBO actions age by age")"
+        style="--player:@Art.Fill(Game.CurrentPlayer); --ink:@Art.Ink(Game.CurrentPlayer); --ages:@taken.Count">
+        @for (var i = 0; i < taken.Count; i++)
+        {
+            var now = i == Math.Clamp(Game.Age, 1, taken.Count) - 1;
+            var further = i == taken.Count - 1 && Game.Variants.Length != GameLength.Short;
+            var age = Tr($"Wiek {TimeTrack.Roman(i + 1)}{(further ? " i dalsze" : "")} – akcje IBO: {taken[i]}",
+                $"Age {TimeTrack.Roman(i + 1)}{(further ? " and later" : "")} – IBO actions: {taken[i]}");
+            <li class="@(now ? "now" : null)" aria-current="@(now ? "true" : null)" aria-label="@age" title="@age">
+                <b>@taken[i]</b>
+                <span class="only-full">@TimeTrack.Roman(i + 1)@(further ? "+" : "")</span>
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    private static readonly int[] Paces = [1, 3, 5, 10];
+
+    // the seconds between the beats of the timer; none while it is off
+    private int? _beat;
+    private Timer? _timer;
+    // the pace of no seconds needs no timer: each step follows the one before
+    private readonly RunOn _runOn = new();
+
+    protected override void OnParametersSet() => Run();
+
+    private Task StepByHand()
+    {
+        SetPace(null);
+        return Do(() => Game.TakeIboStep());
+    }
+
+    private Task ToggleRunOn() => Pace(Flow.IboPace == 0 ? null : 0);
+
+    // the page is told, as what it shows goes by the pace too
+    private Task Pace(int? seconds)
+    {
+        SetPace(seconds);
+        return OnChanged.InvokeAsync();
+    }
+
+    // none to go by the button again; the pace that is on, pressed again, counts its seconds anew
+    private void SetPace(int? seconds)
+    {
+        Flow.IboPace = seconds;
+        Stop();
+        Run();
+    }
+
+    // the pace chosen stays through the turns of the players, the steps are taken only through those of the IBOs
+    private void Run()
+    {
+        var wanted = Game.IsIboTurn ? Flow.IboPace : null;
+        if (wanted == _beat)
+        {
+            return;
+        }
+
+        Stop();
+        if (wanted is { } seconds)
+        {
+            _beat = seconds;
+            if (seconds == 0)
+            {
+                _ = _runOn.Start(StepOn);
+            }
+            else
+            {
+                _timer = new Timer(
+                    _ => InvokeAsync(Tick), null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds));
+            }
+        }
+    }
+
+    // a step that has to wait for a player is looked for again a little later
+    private async Task<bool> StepOn(CancellationToken stopped)
+    {
+        if (!Game.CanIboStep)
+        {
+            return false;
+        }
+
+        await Do(() => Game.TakeIboStep());
+        StateHasChanged();
+        Run();
+        return true;
+    }
+
+    // a step that has to wait is taken at a later beat
+    private async Task Tick()
+    {
+        if (_beat is null)
+        {
+            return;
+        }
+
+        if (Game.CanIboStep)
+        {
+            await Do(() => Game.TakeIboStep());
+        }
+
+        Run();
+        StateHasChanged();
+    }
+
+    private void Stop()
+    {
+        _timer?.Dispose();
+        _timer = null;
+        _runOn.Stop();
+        _beat = null;
+    }
+
+    public void Dispose() => Stop();
+}

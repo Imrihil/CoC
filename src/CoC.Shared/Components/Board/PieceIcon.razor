@@ -1,0 +1,36 @@
+@* The same piece as on the board, as a standalone icon for buttons and lists. *@
+<svg viewBox="-12 -12 24 24" width="24" height="24" aria-hidden="true">
+    <PieceBadge Color="Color" Glyph="@Glyph" Shape="Shape" Size="Size" />
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public PlayerColor Color { get; set; }
+    [Parameter, EditorRequired] public string Glyph { get; set; } = "";
+    [Parameter, EditorRequired] public PieceBadge.BadgeShape Shape { get; set; }
+
+    /// <summary>The piece of a unit, for a button or a line of text that would otherwise name it.</summary>
+    public static RenderFragment Of(PlayerColor color, UnitType unit) => Of(color, Art.Glyph(unit), Art.Shape(unit));
+
+    /// <summary>The piece of a building or a settlement.</summary>
+    public static RenderFragment Of(PlayerColor color, CityElement element) =>
+        Of(color, Art.Glyph(element), Art.Shape(element));
+
+    private static RenderFragment Of(PlayerColor color, string glyph, PieceBadge.BadgeShape shape) => builder =>
+    {
+        builder.OpenComponent<PieceIcon>(0);
+        builder.AddComponentParameter(1, nameof(Color), color);
+        builder.AddComponentParameter(2, nameof(Glyph), glyph);
+        builder.AddComponentParameter(3, nameof(Shape), shape);
+        builder.CloseComponent();
+    };
+
+    private double Size => Shape switch
+    {
+        PieceBadge.BadgeShape.Building => 22,
+        // a little larger than a building, as on the board
+        PieceBadge.BadgeShape.Wonder => 22.6,
+        PieceBadge.BadgeShape.Patch or PieceBadge.BadgeShape.Arch => 20,
+        PieceBadge.BadgeShape.Pill => 23,
+        _ => 21,
+    };
+}

@@ -1,0 +1,336 @@
+@* The bar under the map: the active player's advances over their resources, the mood and culture tokens and the
+   cards, with the choice of the active color as tabs on its top edge. No captions: the bar stays low, and its buttons
+   stay where they are whichever color is selected. The advance board and the cards unfold in the same place, one at
+   a time; so does the Scale of an IBO, asked for by any of its resources. *@
+@inject CardStore Cards
+
+<div class="colors" role="group" aria-label="@Tr("Aktywny kolor", "Active color")">
+    @foreach (var color in Game.Seating.Where(Game.Plays).Append(PlayerColor.Barbarians))
+    {
+        <button type="button" class="color @(Color == color ? "active" : "")" style="background:@Art.Fill(color)"
+                title="@Game.Called(color)" aria-label="@Game.Called(color)" aria-pressed="@(Color == color ? "true" : "false")"
+                @onclick="() => ColorChanged.InvokeAsync(color)"></button>
+    }
+</div>
+<section class="supply @(ReadOnly ? "readonly" : "")" style="--player:@Art.Fill(Color)"
+         aria-label="@Tr("Zasoby gracza", "Player resources"): @Game.Called(Color)">
+    @if (Color != PlayerColor.Barbarians)
+    {
+        if (CardsOpen)
+        {
+            <HandPanel @key="Color" Game="Game" Table="@Table" Color="Color" Flow="Flow" OnChanged="OnCardsChanged"
+                       OnClose="() => CardsOpenChanged.InvokeAsync(false)" At="_at" Summoned="CalledHand == Color" />
+        }
+        else if (ScaleOpen)
+        {
+            <IboBoard Game="Game" Color="Color" />
+        }
+
+        @* as with the cards, in the game only the hand of the player whose turn it is is seen *@
+        <AdvancesBar Game="Game" Color="Color" OnChanged="OnChanged" ReadOnly="ReadOnly" Offer="Offer" Chosen="Chosen"
+                     Cost="Cost"
+                     Open="_board && !CardsOpen && !ScaleOpen" OpenChanged="Board" Unfolded="Unfolded && !CardsOpen" OnPick="OnPick"
+                     HandShown="Game.Here(Color)
+                                && (Flow is null
+                                    || (Color == Game.CurrentPlayer && !Game.IsIbo(Color)
+                                        && (!Game.IsBot(Color) || Game.OnlyBots)))" />
+    }
+    <div class="holdings">
+        @if (Color == PlayerColor.Barbarians)
+        {
+            <p class="hint">@Tr("Barbarzyńcy nie mają zasobów ani żetonów.",
+                "Barbarians have no resources or tokens.")</p>
+        }
+        else
+        {
+            var bonuses = Gathering?.CollectBonuses() ?? [];
+            var spending = Spending;
+            @* two groups: when the row runs out of room, the mood and culture tokens move down together; the captives
+               of the Aztecs are counted with them *@
+            @foreach (var group in Enum.GetValues<Resource>()
+                         .Where(resource => resource != Resource.Captive || Game.CountsCaptives(Color))
+                         .GroupBy(resource => resource.IsToken() || resource == Resource.Captive))
+            {
+                <ul class="@(group.Key ? "tokens" : "resources")">
+                    @foreach (var resource in group)
+                    {
+                        var name = Labels.Of(resource);
+                        var amount = Game.Amount(Color, resource);
+                        var missing = Game.OnlyAdvanceMissing(Color, resource);
+                        var taking = Gathering?.Taking(resource) ?? 0;
+                        <li data-resource="@resource"
+                            title="@(Game.Limit(Color, resource) is { } max
+                                ? $"{name}: {amount} {Tr("z", "of")} {max}" : $"{name}: {amount}")">
+                            @* in the game a token is also the way to the action it pays for, and a resource to
+                               collecting it; while a collecting is put together each one is a way to take it *@
+                            @* an IBO collects nothing and pays nothing: its resources lead to its Scale *@
+                            @if (ReadOnly && Game.IsIbo(Color))
+                            {
+                                var says = Tr($"{name}: {amount} – {(ScaleOpen ? "schowaj" : "pokaż")} Skalę IBO",
+                                    $"{name}: {amount} – {(ScaleOpen ? "hide" : "show")} the IBO Scale");
+                                <button type="button" class="what" data-ibo-open="@resource" aria-label="@says"
+                                        title="@says" aria-expanded="@(ScaleOpen ? "true" : "false")"
+                                        @onclick="ShowScale">
+                                    <ResourceIcon Resource="resource" />
+                                    <span class="amount @(amount == 0 ? "zero" : null)">@amount</span>
+                                </button>
+                            }
+                            else if (Gathering is { } gathering)
+                            {
+                                var open = gathering.CanTake(resource);
+                                var says = open ? $"{name} – {Tr("zbierz", "collect")}"
+                                    : $"{name} – {Tr("więcej nie da się teraz zebrać",
+                                        "no more can be collected now")}";
+                                <button type="button" class="what" data-collect="@resource" aria-label="@says"
+                                        title="@says" disabled="@(!open)" @onclick="() => Collect(resource)">
+                                    <ResourceIcon Resource="resource" />
+                                    <span class="amount @(amount == 0 ? "zero" : null)">@amount</span>
+                                </button>
+                                @if (taking > 0)
+                                {
+                                    var back = Tr($"Zbierasz: {taking} – kliknij, aby odłożyć jedną sztukę",
+                                        $"Collecting: {taking} – click to put one back");
+                                    <button type="button" class="taking" data-give="@resource" aria-label="@($"{name}: {back}")"
+                                            title="@back" @onclick="() => Give(resource)">+@taking</button>
+                                }
+                                @* what comes on its own is not to be put back *@
+                                var coming = bonuses.Where(b => b.Resource == resource && b.Lost < b.Amount).ToList();
+                                @if (coming.Count > 0)
+                                {
+                                    var extra = coming.Sum(b => b.Amount - b.Lost);
+                                    var why = $"{name}: +{extra} – {string.Join(", ", coming.Select(b => b.From))}";
+                                    <span class="gain" data-gain="@resource" role="img" aria-label="@why" title="@why">+@extra</span>
+                                }
+                            }
+                            else if (ReadOnly && resource.IsToken())
+                            {
+                                var does = resource == Resource.MoodToken
+                                    ? Tr("zwiększ szczęśliwość", "increase happiness")
+                                    : Tr("wpływ kulturowy", "cultural influence");
+                                <button type="button" class="what" data-token="@resource" aria-label="@($"{name}: {amount} – {does}")"
+                                        title="@($"{name}: {amount} – {does}")" @onclick="() => OnToken.InvokeAsync(resource)">
+                                    <ResourceIcon Resource="resource" />
+                                    <span class="amount @(amount == 0 ? "zero" : null)">@amount</span>
+                                </button>
+                            }
+                            else if (ReadOnly && resource != Resource.Captive)
+                            {
+                                var has = Game.Limit(Color, resource) is { } most
+                                    ? $"{amount} {Tr("z", "of")} {most}" : $"{amount}";
+                                var says = $"{name}: {has} – {Tr("zbierz surowce", "collect resources")}";
+                                <button type="button" class="what" data-collect="@resource" aria-label="@says"
+                                        title="@says" @onclick="() => Collect(resource)">
+                                    <ResourceIcon Resource="resource" />
+                                    <span class="amount @(amount == 0 ? "zero" : null)">@amount</span>
+                                </button>
+                            }
+                            else if (ReadOnly)
+                            {
+                                <span class="what">
+                                    <ResourceIcon Resource="resource" />
+                                    <span class="amount @(amount == 0 ? "zero" : null)">@amount</span>
+                                </span>
+                            }
+                            else
+                            {
+                                <CountStepper Name="@name" Value="amount" More="@Tr("Dodaj", "Add")"
+                                              Less="@Tr("Usuń", "Remove")"
+                                              CanAdd="Game.CanChangeAmount(Color, resource, 1)"
+                                              CanRemove="Game.CanChangeAmount(Color, resource, -1)"
+                                              AddClass="@(missing is null ? null : "locked")"
+                                              AddStyle="@(missing is { } advance ? $"--group:{Art.Fill(advance.Group())}" : null)"
+                                              AddTitle="@(missing is { } wanted
+                                                  ? $"{Tr("Więcej po rozwinięciu",
+                                                      "More with the advance")}: {Labels.Of(wanted)}"
+                                                  : null)"
+                                              OnStep="by => Change(resource, by)">
+                                    <Icon><ResourceIcon Resource="resource" /></Icon>
+                                </CountStepper>
+                            }
+                            @* what the action being put together will take, seen where the supplies are counted *@
+                            @if (spending.GetValueOrDefault(resource) is > 0 and var lost)
+                            {
+                                var said = $"{name}: −{lost} – {Tr("tyle zapłacisz", "that is what you will pay")}";
+                                <span class="spending" data-spend="@resource" role="img" aria-label="@said"
+                                      title="@said">−@lost</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+
+            var hand = Game.InHand(Color, Cards.Hand(Table, Color));
+            <ul class="cards">
+                @foreach (var (kind, name) in CardGroups)
+                {
+                    // the event icon counts what an event has left in front of the player: to play, or for points
+                    var count = kind == CardKind.Event
+                        ? hand.Count(card => card.FromEvent)
+                          + Game.Trophies.Count(trophy => trophy.Player == Color && trophy.Points > 0)
+                        : hand.Count(card => card.Kind == kind && !card.FromEvent)
+                          // those an IBO has met lie face down among its cards
+                          + (kind == CardKind.Objective ? Game.IboObjectivesMet(Color) : 0);
+                    var won = Game.CardPoints(Color, kind);
+                    var label = won > 0
+                        ? $"{name}: {count}, {Tr("punkty zwycięstwa", "victory points")}: {Labels.Points(won)}"
+                        : $"{name}: {count}";
+                    <li title="@label">
+                        <button type="button" class="what" data-cards="@kind" aria-label="@label"
+                                aria-expanded="@(CardsOpen ? "true" : "false")" @onclick="() => ShowCards(kind)">
+                            <CardIcon Kind="kind" Count="count" />
+                            <span class="amount @(count == 0 ? "zero" : null)">@count</span>
+                            @if (won > 0)
+                            {
+                                <WorthShield Points="won" Width="20" />
+                            }
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</section>
+
+@code {
+    private static readonly (CardKind Kind, Bilingual Name)[] CardGroups =
+    [
+        (CardKind.Action, Both("Karty akcji", "Action cards")),
+        (CardKind.Objective, Both("Karty celów", "Objective cards")),
+        (CardKind.Wonder, Both("Karty cudów", "Wonder cards")),
+        (CardKind.Event, Both("Karty wydarzeń", "Event cards")),
+    ];
+
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter] public PlayerColor Color { get; set; }
+    [Parameter] public EventCallback<PlayerColor> ColorChanged { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>Shown only, with nothing to change by hand.</summary>
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>While an advance can be taken: what keeps each one from being picked.</summary>
+    [Parameter] public Func<Advance, TurnRefusal>? Offer { get; set; }
+
+    [Parameter] public bool Unfolded { get; set; }
+
+    /// <summary>What each advance would take of the color, where the board is to say so.</summary>
+    [Parameter] public Func<Advance, int>? Cost { get; set; }
+    [Parameter] public EventCallback<Resource> OnToken { get; set; }
+
+    /// <summary>A resource has been clicked in the game: collecting is asked for, or one more of it.</summary>
+    [Parameter] public EventCallback<Resource> OnCollect { get; set; }
+
+    [Parameter] public Advance? Chosen { get; set; }
+    [Parameter] public EventCallback<Advance> OnPick { get; set; }
+
+    /// <summary>The name the game is saved under, which its hands are kept by.</summary>
+    [Parameter, EditorRequired] public string Table { get; set; } = "";
+
+    /// <summary>What the turn's actions are put together with; null outside the game, where no card is played.</summary>
+    [Parameter] public ActionFlow? Flow { get; set; }
+
+    [Parameter] public bool CardsOpen { get; set; }
+    [Parameter] public EventCallback<bool> CardsOpenChanged { get; set; }
+
+    /// <summary>A card has been drawn, played or let go.</summary>
+    [Parameter] public EventCallback OnCardsChanged { get; set; }
+
+    /// <summary>Whose hand a battle or an exchange has asked for: it is turned up until the cards are put away.</summary>
+    [Parameter] public PlayerColor? CalledHand { get; set; }
+
+    private bool _board;
+    private bool _unfolded;
+
+    // the Scale of an IBO was asked for; it is shown while an IBO's color is the selected one
+    private bool _scale;
+
+    private bool ScaleOpen => _scale && !CardsOpen && !Unfolded && Game.IsIbo(Color);
+
+    // the kind of card whose icon the cards were last asked for by
+    private CardKind? _at;
+
+    // picking an advance needs the board, which the cards would cover
+    protected override Task OnParametersSetAsync()
+    {
+        if (!CardsOpen)
+        {
+            _at = null;
+        }
+        else if (CalledHand == Color)
+        {
+            // so that the icon of the action cards puts them away again
+            _at ??= CardKind.Action;
+        }
+
+        var called = Unfolded && !_unfolded && CardsOpen;
+        _unfolded = Unfolded;
+        return called ? CardsOpenChanged.InvokeAsync(false) : Task.CompletedTask;
+    }
+
+    // the Scale takes the place of whatever is unfolded; pressed again, it is put away
+    private Task ShowScale()
+    {
+        _scale = !ScaleOpen;
+        _board = false;
+        return CardsOpen ? CardsOpenChanged.InvokeAsync(false) : Task.CompletedTask;
+    }
+
+    private Task Board(bool open)
+    {
+        _board = open;
+        _scale &= !open;
+        return CardsOpen ? CardsOpenChanged.InvokeAsync(false) : Task.CompletedTask;
+    }
+
+    // an icon unfolds the cards at its kind, or moves along to it; pressed again, it puts them away
+    private Task ShowCards(CardKind kind)
+    {
+        if (CardsOpen && _at == kind)
+        {
+            return CardsOpenChanged.InvokeAsync(false);
+        }
+
+        _at = kind;
+        _scale = false;
+        if (CardsOpen)
+        {
+            return Task.CompletedTask;
+        }
+
+        _board = false;
+        return CardsOpenChanged.InvokeAsync(true);
+    }
+
+    // what the current player is about to pay, while this is their bar
+    private IReadOnlyDictionary<Resource, int> Spending =>
+        ReadOnly && Flow is { } flow && Color == Game.CurrentPlayer && !Game.IsIbo(Color)
+            ? flow.Spending()
+            : new Dictionary<Resource, int>();
+
+    // the collecting of the current player, while this is their bar
+    private ActionFlow? Gathering =>
+        ReadOnly && Flow is { Collecting: true } flow && Color == Game.CurrentPlayer && Game.Stage == GameStage.Turns
+            ? flow
+            : null;
+
+    // the city is pointed out on the map, so nothing stays unfolded over it
+    private async Task Collect(Resource resource)
+    {
+        _board = false;
+        if (CardsOpen)
+        {
+            await CardsOpenChanged.InvokeAsync(false);
+        }
+
+        await OnCollect.InvokeAsync(resource);
+    }
+
+    private Task Give(Resource resource)
+    {
+        Gathering?.Give(resource);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Change(Resource resource, int by) =>
+        Game.ChangeAmount(Color, resource, by) ? OnChanged.InvokeAsync() : Task.CompletedTask;
+}

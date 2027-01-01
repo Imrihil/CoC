@@ -1,0 +1,22 @@
+@* A shield with a number of victory points: on a used card that still counts, and on a deck that has brought some. In
+   the color of a player where it says who has them. *@
+<svg class="worth" viewBox="0 0 20 22" width="@Width" height="@(Width * 11 / 10)" role="img" aria-label="@Says"
+     style="@(Color is { } of ? $"--worth:{Art.Fill(of)};--worth-ink:{Art.Ink(of)}" : null)">
+    <title>@Says</title>
+    <path d="M10 0.9 L18.6 3.8 V11 C18.6 16 14.6 19.4 10 21.2 C5.4 19.4 1.4 16 1.4 11 V3.8 Z" />
+    <text x="10" y="14.4">@Labels.Points(Points)</text>
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public decimal Points { get; set; }
+    [Parameter] public int Width { get; set; } = 30;
+    [Parameter] public PlayerColor? Color { get; set; }
+
+    /// <summary>What the player of that color is called.</summary>
+    [Parameter] public string? Who { get; set; }
+
+    private string Says => Color is { } of
+        ? Tr($"{Who ?? Labels.Of(of)} – punkty: {Labels.Points(Points)}",
+            $"{Who ?? Labels.Of(of)} – points: {Labels.Points(Points)}")
+        : Tr($"punkty: {Labels.Points(Points)}", $"points: {Labels.Points(Points)}");
+}

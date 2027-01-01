@@ -1,0 +1,57 @@
+@* A button that asks once before doing something that cannot be undone. It stays where it is, lit, while the
+   question stands under it; pressed again, or anything else pressed (questions.js), it takes the question back. *@
+<button type="button" class="@CssClass @(_asking ? "asking" : "")" aria-label="@Text"
+        aria-expanded="@(_asking ? "true" : "false")" disabled="@(Unavailable is not null)"
+        title="@(Unavailable is not null ? $"{Text} – {Unavailable}" : Icon is null && Face is null ? null : Text)"
+        @onclick="() => _asking = !_asking">
+    @if (Face is not null)
+    {
+        @Face
+    }
+    else if (Icon is null)
+    {
+        @Text
+    }
+    else
+    {
+        <ButtonLabel Text="@Text" Icon="@Icon" />
+    }
+</button>
+@if (_asking)
+{
+    <span class="confirm">
+        <span>@Question</span>
+        <button type="button" class="primary" @onclick="Confirm"><ButtonLabel Text="@Tr("Tak", "Yes")"
+            Icon="@Art.CheckIcon" /></button>
+        <button type="button" data-no @onclick="() => _asking = false"><ButtonLabel Text="@Tr("Nie", "No")"
+            Icon="@Art.CloseIcon" /></button>
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter, EditorRequired] public string Question { get; set; } = "";
+    [Parameter] public string? CssClass { get; set; }
+
+    /// <summary>Shown instead of the text where the panel is narrow.</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>A sign the button shows in place of its text, which then stands in its tooltip.</summary>
+    [Parameter] public string? Face { get; set; }
+
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    /// <summary>Why there is nothing to do; the button is then disabled and says so in its tooltip.</summary>
+    [Parameter] public string? Unavailable { get; set; }
+
+    private bool _asking;
+
+    // a question about something that can no longer be done is taken back
+    protected override void OnParametersSet() => _asking &= Unavailable is null;
+
+    private Task Confirm()
+    {
+        _asking = false;
+        return OnConfirm.InvokeAsync();
+    }
+}

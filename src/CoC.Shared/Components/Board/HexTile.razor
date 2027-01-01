@@ -1,0 +1,247 @@
+@{
+    var (x, y) = View.Center(Hex.Coord);
+    // Barren land looks like wasteland; the terrain underneath is kept and comes back with the marker off.
+    var look = Hex.IsBarren ? Terrain.Wasteland : Hex.Terrain;
+    var bare = Hex.CityElements.Count == 0 && Hex.Units.Count == 0 && Hex.Wonders.Count == 0 && Hex.Mood == Mood.None;
+}
+<g class="hex" transform="translate(@Art.N(x) @Art.N(y))" data-hex="@($"{Hex.Coord.Column},{Hex.Coord.Row}")"
+   @onmousedown="Press" @onmouseenter="Enter" @onmouseup="Release">
+    <title>@Tooltip</title>
+    @* an unexplored field, like a position without one, lets the old map under the board show through *@
+    <polygon class="hex-shape @(!Hex.IsField ? "none" : Hex.IsFaceDown ? "unexplored" : "")" points="@View.Corners"
+             fill="@(Hex.IsFaceDown ? "transparent" : Art.Fill(look))" />
+
+    @* the board has the drawings; with something on the field its own one steps back *@
+    @if (!Hex.IsFaceDown && Hex.IsField)
+    {
+        @Scenery.Rim(Rim, View.Flat)
+        <use href="#@Scenery.Drawing(look, Hex.Coord)" class="scene @(bare ? "" : "busy")" />
+    }
+
+    @* over the land and under what stands on it *@
+    @if (Shade is not null)
+    {
+        <polygon class="reach-shade" points="@View.Corners" fill="@Shade" />
+    }
+
+    @if (!Hex.IsHidden && !bare)
+    {
+        @if (Hex.Mood != Mood.None)
+        {
+            <g transform="translate(0 -32)" filter="url(#raised)" @onmousedown="() => _hit = FieldPiece.Mood">
+                <MoodFace Mood="Hex.Mood" />
+            </g>
+        }
+
+        @* the city is raised as one cake, so that no quarter throws its side on another *@
+        <g filter="url(#raised)">
+            <CityPie Elements="Hex.CityElements" Wonders="Hex.Wonders" Aimed="Aimed?.Building"
+                     Pressed="element => _building = element" />
+        </g>
+
+        @* every unit has its own spot *@
+        var ships = Pieces(type => type == UnitType.Ship);
+        var settlers = Pieces(type => type == UnitType.Settler);
+        var army = Pieces(type => type.IsMilitary());
+        var colors = Hex.Units.Keys.Select(u => u.Color).Distinct().ToList();
+
+        @* two sides on one field face each other: whoever attacks from the right, the other from the left *@
+        if (colors.Count > 1)
+        {
+            var attacker = Attacker ?? colors.LastOrDefault(c =>
+                Hex.CityOwner != c);
+            var all = ships.Concat(army).Concat(settlers).ToList();
+            var right = all.Where(p => p.Color == attacker).ToList();
+            var left = all.Where(p => p.Color != attacker).ToList();
+            @Group(left, UnitLayout.Left(left.Count, View.Flat), UnitLayout.SettlerSpots, 11.5, FieldPiece.Unit)
+            @Group(right, UnitLayout.Right(right.Count, View.Flat), UnitLayout.ArmySpots, 11.5, FieldPiece.Unit)
+        }
+        else if (Hex.CityElements.Count == 0 && Hex.Wonders.Count == 0 && ships.Count == 0)
+        {
+            @* with no city and no ships the middle is free: the settlers take it, or the army when there are none *@
+            var escorted = settlers.Count > 0 && army.Count > 0;
+            var middle = settlers.Count > 0 ? settlers : army;
+            var spots = escorted ? UnitLayout.EscortedSpots : UnitLayout.MiddleSpots;
+            @Group(middle, UnitLayout.Middle(Math.Min(middle.Count, spots)), spots, 15.5,
+                settlers.Count > 0 ? FieldPiece.Settler : FieldPiece.Unit)
+            if (escorted)
+            {
+                @Group(army, UnitLayout.Right(army.Count, View.Flat), UnitLayout.ArmySpots, 11.5, FieldPiece.Unit)
+            }
+        }
+        else
+        {
+            @Group(ships, UnitLayout.Center(ships.Count), UnitLayout.ShipSpots, 19, FieldPiece.Unit)
+            @Group(settlers, UnitLayout.Left(settlers.Count, View.Flat), UnitLayout.SettlerSpots, 11.5, FieldPiece.Settler)
+            @Group(army, UnitLayout.Right(army.Count, View.Flat), UnitLayout.ArmySpots, 11.5, FieldPiece.Unit)
+        }
+    }
+</g>
+
+@code {
+    [Parameter, EditorRequired] public Hex Hex { get; set; } = null!;
+    [Parameter, EditorRequired] public BoardView View { get; set; }
+
+    /// <summary>What a player is called.</summary>
+    [Parameter] public Func<PlayerColor, string> Called { get; set; } = Labels.Of;
+
+    /// <summary>The edges of the field where its tile ends, a bit for each.</summary>
+    [Parameter] public int Rim { get; set; }
+
+    /// <summary>The color of the IBO whose attack reaches the field.</summary>
+    [Parameter] public string? Shade { get; set; }
+
+    /// <summary>What the attack of an IBO means for what stands on the field.</summary>
+    [Parameter] public string? Warning { get; set; }
+    [Parameter] public EventCallback<FieldPress> OnPress { get; set; }
+    [Parameter] public EventCallback<HexCoord> OnDragOver { get; set; }
+    [Parameter] public EventCallback<HexCoord> OnRelease { get; set; }
+
+    /// <summary>While units are moved from here: the ones going, so that they can be told from those staying.</summary>
+    [Parameter] public IReadOnlyList<PieceHit>? Going { get; set; }
+
+    /// <summary>Whose units are being moved.</summary>
+    [Parameter] public PlayerColor Mover { get; set; }
+
+    /// <summary>The units here that a click gives up: the fallen of a battle, or what a card takes.</summary>
+    [Parameter] public IReadOnlyList<UnitPick>? Pickable { get; set; }
+
+    /// <summary>The building or unit here that is marked out by itself.</summary>
+    [Parameter] public FieldMark? Aimed { get; set; }
+
+    /// <summary>Who attacks here, while a battle is fought on the field.</summary>
+    [Parameter] public PlayerColor? Attacker { get; set; }
+
+    /// <summary>What a building does for whoever it belongs to, for the tooltip of the field.</summary>
+    [Parameter] public Func<CityElement, PlayerColor, string?>? Gives { get; set; }
+
+    // the piece the button is going down on: its own handler runs before that of the whole field
+    private FieldPiece? _hit;
+    private PieceHit? _unit;
+    private CityElement? _building;
+
+    private (Hex? Hex, int Version, BoardView View, PlayerColor? Attacker, int Rim, string? Shade, string? Warning,
+        string? Going, string? Pickable, string? Told, FieldMark? Aimed) _rendered;
+
+    // A 20x20 board has 400 tiles; only the changed ones need a new render.
+    protected override bool ShouldRender()
+    {
+        var current = (Hex, Hex.Version, View, Attacker, Rim, Shade, Warning,
+            Going is null ? null : $"{Mover}:{string.Join(' ', Going.Select(u => $"{u.Type}{u.Index}"))}",
+            Pickable is null ? null : string.Join(' ', Pickable.Select(u => $"{u.Color}{u.Type}")),
+            // what a building gives changes with its owner's advances and leader, not with the field
+            Gives is null || Hex.CityElements.Count == 0
+                ? null
+                : string.Join('|', Hex.CityElements.Select(e => Gives(e.Key, e.Value))),
+            Aimed);
+        if (current == _rendered)
+        {
+            return false;
+        }
+
+        _rendered = current;
+        return true;
+    }
+
+    /// <summary>One entry per unit on the field, of the types asked for.</summary>
+    private List<PieceHit> Pieces(Func<UnitType, bool> wanted) =>
+    [
+        .. Hex.Units.Where(u => wanted(u.Key.Type)).SelectMany(u =>
+            Enumerable.Range(0, Math.Min(u.Value, 99)).Select(i => new PieceHit(u.Key.Color, u.Key.Type, i))),
+    ];
+
+    private string? Standing(PieceHit unit) =>
+        Going is null || unit.Color != Mover ? null : Going.Contains(unit) ? "going" : "staying";
+
+    private bool Given(PieceHit unit) =>
+        Pickable?.Any(pick => pick.Color == unit.Color && pick.Type == unit.Type) == true;
+
+    /// <summary>The pieces on their spots; when they do not all fit, the last spot says how many are left out.</summary>
+    private RenderFragment Group(List<PieceHit> pieces,
+        IReadOnlyList<(double X, double Y)> spots, int maxSpots, double size, FieldPiece piece) => __builder =>
+    {
+        var shown = pieces.Count > maxSpots ? maxSpots - 1 : pieces.Count;
+        <g class="pieces" data-piece="@piece" filter="url(#raised)" @onmousedown="() => _hit = piece">
+            @for (var i = 0; i < shown; i++)
+            {
+                var unit = pieces[i];
+                var given = Given(unit);
+                <g class="@Standing(unit) @(given ? "takable" : null) @(Aimed?.Unit == unit ? "aimed" : null)"
+                   data-unit="@unit.Type"
+                   @onmousedown="() => _unit = unit">
+                    @if (given)
+                    {
+                        <title>@Tr($"{Labels.Of(unit.Type)} – {Called(unit.Color)}: kliknij, żeby zdjąć",
+                            $"{Labels.Of(unit.Type)} – {Called(unit.Color)}: click to remove")</title>
+                    }
+                    <PieceBadge Color="unit.Color" Glyph="@Art.Glyph(unit.Type)" Shape="Art.Shape(unit.Type)" Size="size"
+                                X="spots[i].X" Y="spots[i].Y" OnMap="true" />
+                </g>
+            }
+
+            @if (pieces.Count > shown)
+            {
+                var (x, y) = spots[shown];
+                @((MarkupString)$"<text x=\"{Art.N(x)}\" y=\"{Art.N(y + 3)}\" text-anchor=\"middle\" font-size=\"8.5\" font-weight=\"700\" fill=\"{Art.Dark}\">+{pieces.Count - shown}</text>")
+            }
+        </g>
+    };
+
+    private Task Press(MouseEventArgs e)
+    {
+        var press = new FieldPress(Hex.Coord, _hit, _unit, _building);
+        (_hit, _unit, _building) = (null, null, null);
+        return e.Button == 0 ? OnPress.InvokeAsync(press) : Task.CompletedTask;
+    }
+
+    private Task Enter(MouseEventArgs e) => (e.Buttons & 1) != 0 ? OnDragOver.InvokeAsync(Hex.Coord) : Task.CompletedTask;
+
+    private Task Release(MouseEventArgs e) => e.Button == 0 ? OnRelease.InvokeAsync(Hex.Coord) : Task.CompletedTask;
+
+    private string Tooltip
+    {
+        get
+        {
+            var at = $"({Hex.Coord.Column + 1}, {Hex.Coord.Row + 1})";
+            if (!Hex.IsField)
+            {
+                return $"{at} {Labels.Of(Terrain.None)}";
+            }
+
+            if (Hex.IsHidden)
+            {
+                return $"{at} {Tr("Nieodkryte pole", "Unexplored space")}";
+            }
+
+            if (Hex.Terrain == Terrain.Unknown && Hex.Units.Count == 0)
+            {
+                return $"{at} {Tr("Teren nieznany, losowany przy odkryciu", "Unknown terrain, drawn when explored")}";
+            }
+
+            var lines = new List<string> { $"{at} {Labels.Of(Hex.Terrain)}" };
+
+            lines.AddRange(Hex.Wonders.Select(w => $"{Labels.Of(w.Type)} – {Called(w.Color)}"));
+
+            lines.AddRange(Hex.CityElements.Select(e => $"{Labels.Of(e.Key)} – {Called(e.Value)}"
+                + (Gives?.Invoke(e.Key, e.Value) is { } gives ? $"\n    {gives}" : "")));
+            lines.AddRange(Hex.Units.Select(u => $"{Labels.Of(u.Key.Type)} ×{u.Value} – {Called(u.Key.Color)}"));
+
+            if (Hex.Mood != Mood.None)
+            {
+                lines.Add($"{Tr("Nastrój", "Mood")}: {Labels.Of(Hex.Mood)}");
+            }
+
+            if (Hex.IsBarren)
+            {
+                lines.Add(Tr("Jałowa Ziemia", "Barren Land"));
+            }
+
+            if (Warning is not null)
+            {
+                lines.Add(Warning);
+            }
+
+            return string.Join('\n', lines);
+        }
+    }
+}

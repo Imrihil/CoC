@@ -1,0 +1,131 @@
+@* The offer of an exchange that waits for its answer: what each side would give, a "yes" of the other's, and a way to
+   call it off. *@
+@inherits FlowPanel
+
+@if (Game.Barter is { } offer)
+{
+    var (giver, partner) = (Player, offer.Partner);
+    var theirs = Game.BarterCards(partner);
+    var picks = Flow.BarterPicks;
+    var problem = Game.CheckAccept(picks);
+    var given = offer.GiveCards.Count;
+    <div class="notice barter" role="alert" data-barter-offer style="--player:@Art.Fill(partner); --ink:@Art.Ink(partner)">
+        <span><b>@Tr("Wymiana", "Trade")</b></span>
+        <span class="chip" style="--player:@Art.Fill(giver); --ink:@Art.Ink(giver)">@Labels.Named(Game, giver)</span>
+        <b>@(Labels.NamedAsMany(Game, giver) ? Tr("dają", "give") : Tr("daje", "gives"))</b>
+        <div class="payment settled" role="group"
+             aria-label="@Tr($"Daje: {Labels.Named(Game, giver)}", $"Gives: {Labels.Named(Game, giver)}")">
+            <ul>
+                @foreach (var good in GameState.BarterGoods.Where(good => offer.Given(good) > 0))
+                {
+                    <li title="@Labels.Of(good)">@Counted(Picture(good), offer.Given(good))</li>
+                }
+                @if (!offer.Shown)
+                {
+                    @foreach (var (kind, count) in Game.CardsOffered(offer))
+                    {
+                        <li data-barter-given="@kind"
+                            title="@Tr($"Karta: {Labels.Of(kind)}", $"Card: {Labels.Of(kind)}")">
+                            @Counted(CardIcon.Of(kind, count), count)
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+        @if (offer.Shown)
+        {
+            @* in the order of the kinds, what was kept from an event last *@
+            @foreach (var card in Game.BarterCards(giver).Where(card => offer.GiveCards.Contains(card.Id))
+                         .OrderBy(card => card.FromEvent).ThenBy(card => card.Kind))
+            {
+                <span data-shown="@card.Id" title="@CardMarkup.About(card)">@Labels.Of(card.Kind): <em>@card.Title</em></span>
+            }
+        }
+        @if (offer.Give.Count == 0 && given == 0)
+        {
+            <span>@Tr("nic", "nothing")</span>
+        }
+
+        <span class="chip" style="--player:@Art.Fill(partner); --ink:@Art.Ink(partner)">@Labels.Named(Game, partner)</span>
+        <b>@(Labels.NamedAsMany(Game, partner) ? Tr("dają", "give") : Tr("daje", "gives"))</b>
+        <div class="payment settled" role="group"
+             aria-label="@Tr($"Daje: {Labels.Named(Game, partner)}", $"Gives: {Labels.Named(Game, partner)}")">
+            <ul>
+                @foreach (var good in GameState.BarterGoods.Where(good => offer.Asked(good) > 0))
+                {
+                    <li title="@Labels.Of(good)">@Counted(Picture(good), offer.Asked(good))</li>
+                }
+                @* the cards asked for are picked from the hand by a click on their back; they lie face down here, as
+                   the other side is looking on *@
+                @foreach (var kind in GameState.BarterKinds.Where(kind => offer.Asked(kind) > 0))
+                {
+                    var count = offer.Asked(kind);
+                    var chosen = theirs.Count(card => card.Kind == kind && picks.Contains(card.Id));
+                    var says = chosen < count
+                        ? Tr($"Karta: {Labels.Of(kind)} – wybierz z ręki",
+                            $"Card: {Labels.Of(kind)} – pick from the hand")
+                        : Tr($"Karta: {Labels.Of(kind)} – wybrana, kliknij, żeby wróciła na rękę",
+                            $"Card: {Labels.Of(kind)} – picked, click to return it to the hand");
+                    <li>
+                        <button type="button" class="give-card @(chosen == count ? "active" : "")"
+                                data-barter-pick="@kind" title="@says" aria-label="@says"
+                                disabled="@(!Game.Here(partner))" @onclick="() => AnswerCard(kind, count)">
+                            @Counted(CardIcon.Of(kind, count), $"{chosen}/{count}")
+                        </button>
+                    </li>
+                }
+            </ul>
+        </div>
+        @if (offer.Ask.Count == 0 && offer.AskCards.Count == 0)
+        {
+            <span>@Tr("nic", "nothing")</span>
+        }
+
+        @if (Game.Here(partner))
+        {
+            <button type="button" class="answer primary" data-barter-accept disabled="@(problem != BarterProblem.None)"
+                    title="@Labels.Of(problem)" @onclick="() => Do(() => Game.AcceptBarter(picks))">
+                <ButtonLabel Text="@Tr("Zgoda", "Accept")" Icon="@Art.CheckIcon" />
+            </button>
+        }
+        @* said by either side: the one asked turns it down, the one who offered takes it back *@
+        @if (Game.Here(partner) || Game.Here(giver))
+        {
+            <button type="button" class="answer danger" data-barter-cancel
+                    title="@Tr("Oferta przepada, nic nie zmienia właściciela",
+                        "The offer is dropped, nothing changes hands")"
+                    @onclick="() => Do(() => Game.CancelBarter())">
+                <ButtonLabel Text="@Tr("Anuluj", "Cancel")" Icon="@Art.CloseIcon" />
+            </button>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>A hand is wanted, to pick a card of it.</summary>
+    [Parameter] public EventCallback<PlayerColor> OnShowHand { get; set; }
+
+    private async Task AnswerCard(CardKind kind, int asked)
+    {
+        var partner = Game.Barter!.Partner;
+        var chosen = Game.BarterCards(partner)
+            .Where(card => card.Kind == kind && Flow.BarterPicks.Contains(card.Id)).ToList();
+        if (chosen.Count < asked)
+        {
+            await OnShowHand.InvokeAsync(partner);
+            return;
+        }
+
+        await Do(() => Flow.PickForBarter(partner, chosen[^1]));
+    }
+
+    private static RenderFragment Counted(RenderFragment icon, object count) => __builder =>
+    {
+        <span class="count-stepper">
+            <span class="what">
+                @icon
+                <span class="amount">@count</span>
+            </span>
+        </span>
+    };
+}

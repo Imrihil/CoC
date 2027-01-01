@@ -1,0 +1,415 @@
+@* In a narrow panel only the icons stay (see "only-full" in css/panels.css), so every control names itself in its tooltip. *@
+@if (Coord is not { } coord)
+{
+    <section>
+        @* the same line as a field's name, beside the button that narrows the panel *@
+        <h2 class="field-title keep">@Tr("Pole", "Space")</h2>
+        <p class="hint">@Signs(Tr("Kliknij pole na mapie, aby ustawiać na nim elementy.",
+            "Click a space on the map to place pieces on it."))</p>
+    </section>
+
+    <RewindSection Game="Game" OnChanged="OnChanged" />
+}
+else
+{
+    var hex = Game[coord];
+
+    <section>
+        <h2 class="field-title keep">
+            <span class="only-full">@Tr("Pole", "Space")</span> (@(coord.Column + 1), @(coord.Row + 1))
+            <span class="only-full">· @Labels.Of(hex.Terrain)</span>
+        </h2>
+        @{
+            var terrainAction = hex.IsBarren ? Tr("Przywróć teren", "Restore terrain")
+                : Tr("Przekształć w Jałową Ziemię", "Turn into Barren Land");
+        }
+        @* what stands on the field shows in the counters and the tiles below; all of it goes at once from here, and an
+           empty field goes back into the fog: only the one of the two that can be done is offered. On water the barren
+           land only keeps its place, so that the units stay where they are from field to field *@
+        <div class="picks two tiles field-tools">
+            <button type="button" class="terrain @(hex.IsLand ? "" : "absent")" aria-label="@terrainAction"
+                    title="@(terrainAction + BarrenNote(hex))" disabled="@(!Game.CanSetBarren(coord, !hex.IsBarren))"
+                    @onclick="() => Change(Game.SetBarren(coord, !hex.IsBarren))">
+                <span class="swatch" style="background:@Art.Fill(hex.IsBarren ? hex.Terrain : Terrain.Wasteland)"></span>
+                <span class="only-full">@terrainAction</span>
+            </button>
+            @if (!hex.IsEmpty)
+            {
+                <button type="button" data-clear aria-label="@Tr("Wyczyść pole", "Clear space")"
+                        disabled="@Game.IsOnlyCity(coord)"
+                        title="@(Game.IsOnlyCity(coord) ? Labels.Of(CityRefusal.LastCity) : Tr("Wyczyść pole",
+                            "Clear space"))"
+                        @onclick="() => Change(Game.ClearHex(coord))">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                        <path d="@Art.TrashIcon" />
+                    </svg>
+                    <span class="only-full">@Tr("Wyczyść pole", "Clear space")</span>
+                </button>
+            }
+            else if (Game.CanHide(coord))
+            {
+                <button type="button" data-hide title="@Tr("Ukryj pole z powrotem we mgle",
+                    "Hide the space in the fog again")"
+                        aria-label="@Tr("Ukryj pole", "Hide space")"
+                        @onclick="() => Change(Game.Hide(coord))">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                        <path d="@Art.CompassIcon" />
+                    </svg>
+                    <span class="only-full">@Tr("Ukryj pole", "Hide space")</span>
+                </button>
+            }
+        </div>
+    </section>
+
+    <RewindSection Game="Game" OnChanged="OnChanged" />
+
+    <section>
+        <h2>@Tr("Jednostki", "Units")</h2>
+        <ul class="unit-tiles tiles under">
+            @{
+                // the field's counter stands on the line of what it counts: the army on land, the ships' cargo at sea
+                var countsCargo = !hex.IsLand && Others(hex).Count == 0;
+            }
+            @foreach (var type in Enum.GetValues<UnitType>())
+            {
+                // ships, and the fleet's line with them, show only at sea
+                if (type == UnitType.Ship && hex.IsLand)
+                {
+                    continue;
+                }
+
+                @* a thin line starts a group; the settlers, first in the list, need none *@
+                if (type == UnitType.Infantry)
+                {
+                    <li class="group" title="@(countsCargo ? null : UnitStatus(hex))">
+                        <span class="only-full">@Tr("Wojsko", "Army")</span>
+                        <i></i>
+                        @if (!countsCargo)
+                        {
+                            <span>@UnitStatusShort(hex)</span>
+                        }
+                    </li>
+                }
+                else if (type == UnitType.Ship)
+                {
+                    <li class="group" title="@(countsCargo ? UnitStatus(hex) : null)">
+                        <span class="only-full">@Tr("Flota", "Fleet")</span>
+                        <i></i>
+                        @if (countsCargo)
+                        {
+                            <span><span class="only-full">@Tr("ładunek", "cargo")</span> @UnitStatusShort(hex)</span>
+                        }
+                    </li>
+                }
+
+                var count = hex.Units.GetValueOrDefault((Color, type));
+                var refusal = Game.CheckAddUnit(coord, Color, type);
+                var allowed = refusal == UnitRefusal.None;
+                var removable = Game.CanRemoveUnit(coord, Color, type);
+                var reason = refusal == UnitRefusal.NoPieceLeft
+                    ? $"{Labels.Of(refusal)} ({Box.Count(Color, type)})"
+                    : Labels.Of(refusal);
+                <li class="@(allowed || count > 0 ? "" : "disabled")" data-unit="@type" title="@Hint(Labels.Of(type), reason)">
+                    <CountStepper Name="@Labels.Of(type)" Value="count" CanAdd="allowed" CanRemove="removable"
+                                  More="@Tr("Dodaj", "Add")" Less="@Tr("Usuń", "Remove")"
+                                  RemoveTitle="@(count > 0 && !removable ? Tr("Najpierw zdejmij przewożone jednostki",
+                                      "Unload the carried units first") : null)"
+                                  OnStep="by => Change(by > 0 ? Game.AddUnit(coord, Color, type)
+                                      : Game.RemoveUnit(coord, Color, type))">
+                        <Icon><PieceIcon Color="Color" Glyph="@Art.Glyph(type)" Shape="Art.Shape(type)" /></Icon>
+                    </CountStepper>
+                    <span class="only-full">@Labels.Of(type)</span>
+                </li>
+            }
+        </ul>
+    </section>
+
+    @if (!hex.IsLand)
+    {
+        <section>
+            <p class="hint">@Signs(Tr("Miasta, cuda i nastrój można ustawiać tylko na lądzie.",
+                "Cities, wonders and mood can only be set on land."))</p>
+        </section>
+    }
+    else
+    {
+        <section style="--player:@Art.Fill(Color); --ink:@Art.Ink(Color)">
+            <h2>@Tr("Miasto", "City")</h2>
+            @{
+                var city = CityStatus(hex);
+                // without a settlement, what cannot be used is left out rather than greyed
+                var settled = hex.HasSettlement;
+            }
+            <p class="hint section-status keep" title="@city.Tooltip">
+                <span class="only-full">@city.Full</span>
+                <span class="only-compact">@city.Short</span>
+            </p>
+            <div class="grid tiles">
+                @foreach (var element in Enum.GetValues<CityElement>())
+                {
+                    var present = hex.CityElements.TryGetValue(element, out var owner);
+                    var refusal = Game.CheckToggleCityElement(coord, element, Color);
+                    if (!settled && element != CityElement.Settlement && refusal != CityRefusal.None)
+                    {
+                        continue;
+                    }
+
+                    var reason = BuildingReason(hex, element);
+                    if (element == CityElement.Settlement && present && owner == Color && hex.SlotsTaken > 0
+                        && refusal != CityRefusal.LastCity)
+                    {
+                        reason = Tr("zdjęcie usuwa też budynki i cud", "removing it also removes buildings and wonder");
+                    }
+
+                    var locked = Tint(Game.MissingAdvance(coord, element, Color));
+                    var gives = Game.BuildingGives(element, present ? owner : Color);
+
+                    <button type="button" class="option @(element == CityElement.Settlement ? "span" : "stacked") @(present ? "active" : "") @(locked is null ? "" : "locked")"
+                            style="@locked" aria-pressed="@(present ? "true" : "false")"
+                            disabled="@(refusal != CityRefusal.None)"
+                            title="@(Hint(Labels.Of(element), reason) + (gives is null ? "" : $"\n{gives}"))"
+                            @onclick="() => Change(Game.ToggleCityElement(coord, element, Color))">
+                        <PieceIcon Color="present ? owner : Color" Glyph="@Art.Glyph(element)" Shape="Art.Shape(element)" />
+                        <span class="only-full">@Labels.Of(element)</span>
+                    </button>
+                }
+
+                @{
+                    var built = hex.Wonders;
+                    var only = built.Count == 1 ? built[0] : null;
+                    var refusals = Enum.GetValues<Wonder>().Select(w => Game.CheckToggleWonder(coord, w, Color)).ToList();
+                    // it unfolds also when only their own advances are missing, so that each can say which one
+                    var raising = Game.CheckRaiseWonder(coord, Color);
+                    var anyWonder = raising == CityRefusal.None || refusals.Contains(CityRefusal.None);
+                    var unfolded = _wondersOpen && anyWonder;
+                    var showWonders = settled || anyWonder;
+                    var tabLocked = anyWonder ? null : WonderTint(null);
+                }
+                @if (showWonders)
+                {
+                    @* beside the last building, shaped as the tab of a folder that holds the wonders *@
+                    <button type="button" class="wonder-tab @(unfolded ? "open" : "") @(tabLocked is null ? "" : "locked")"
+                            style="@tabLocked" aria-expanded="@(unfolded ? "true" : "false")" disabled="@(!anyWonder)"
+                            title="@Hint(built.Count == 0 ? Tr("Cud świata", "Wonder of the world")
+                                           : string.Join(", ", built.Select(w => Labels.Of(w.Type))),
+                                       anyWonder ? Tr("każdy zajmuje jedno miejsce w mieście",
+                                               "each takes one place in the city")
+                                           : WonderReason(hex, null))"
+                            @onclick="() => _wondersOpen = !_wondersOpen">
+                        <PieceIcon Color="only?.Color ?? Color" Glyph="@(only is null ? Art.WonderIcon : Art.Glyph(only.Type))"
+                                   Shape="PieceBadge.BadgeShape.Wonder" />
+                        <span class="only-full">@(only is not null ? $"{Tr("Cud", "Wonder")}: {Labels.Of(only.Type)}"
+                                                    : built.Count == 0 ? Tr("Cud", "Wonder")
+                                                    : $"{Tr("Cuda", "Wonders")}: {built.Count}")</span>
+                    </button>
+                }
+            </div>
+
+            @if (showWonders)
+            {
+                <div class="wonder-folder @(unfolded ? "open" : "")">
+                    @if (unfolded)
+                    {
+                        <div class="grid tiles">
+                        @foreach (var wonder in Enum.GetValues<Wonder>())
+                        {
+                            var here = hex.Wonders.FirstOrDefault(w => w.Type == wonder);
+                            var takenAt = Game.FindWonder(wonder) is { } at && at != coord ? at : (HexCoord?)null;
+                            var refusal = Game.CheckToggleWonder(coord, wonder, Color);
+                            var reason = takenAt is { } t
+                                ? Tr($"Już na polu ({t.Column + 1}, {t.Row + 1})",
+                                    $"Already on space ({t.Column + 1}, {t.Row + 1})")
+                                : WonderReason(hex, wonder);
+                            var locked = WonderTint(wonder);
+                            <button type="button" class="option stacked @(here is null ? "" : "active") @(locked is null ? "" : "locked")"
+                                    style="@locked" aria-pressed="@(here is null ? "false" : "true")" disabled="@(refusal != CityRefusal.None)" title="@Hint(Labels.Of(wonder), reason)"
+                                    @onclick="() => ChooseWonder(Game.ToggleWonder(coord, wonder, Color))">
+                                <PieceIcon Color="here?.Color ?? Color" Glyph="@Art.Glyph(wonder)" Shape="PieceBadge.BadgeShape.Wonder" />
+                                <span class="only-full">@Labels.Of(wonder)</span>
+                            </button>
+                        }
+                        </div>
+                    }
+                </div>
+            }
+
+            @* a field without a settlement has no mood to set *@
+            @if (settled)
+            {
+                <div class="picks tiles" role="group" aria-label="@Tr("Nastrój", "Mood")">
+                    @foreach (var mood in MoodOrder)
+                    {
+                        <button type="button" class="option @(hex.Mood == mood ? "active" : "")" aria-pressed="@(hex.Mood == mood ? "true" : "false")"
+                                disabled="@(!Game.CanSetMood(coord, mood))" title="@Labels.Of(mood)"
+                                @onclick="() => Change(Game.SetMood(coord, mood))">
+                            <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true">
+                                <MoodFace Mood="mood" />
+                            </svg>
+                            <span class="only-full">@Labels.Of(mood)</span>
+                        </button>
+                    }
+                </div>
+            }
+            @* at the end, so that nothing above it moves when a port is put up *@
+            @if (Game.PortSea(coord) is { } port)
+            {
+                <PortSidePicker Game="Game" City="coord" Chosen="port"
+                                OnPick="sea => Change(Game.SetPortSea(coord, sea))" />
+            }
+            @if (Color == PlayerColor.Barbarians)
+            {
+                <p class="hint">@Signs(Tr("Barbarzyńcy mają tylko osadę – bez budynków i cudów.",
+                    "Barbarians have only a settlement – no buildings or wonders."))</p>
+            }
+        </section>
+    }
+}
+
+@code {
+    // from the best to the worst; the enum itself starts with None, which is what a new field has
+    private static readonly Mood[] MoodOrder = [Mood.Happy, Mood.None, Mood.Angry];
+
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter] public HexCoord? Coord { get; set; }
+    [Parameter] public PlayerColor Color { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    // the wonders unfold under their button; a second click on it, or any other button of this panel, folds them
+    private bool _wondersOpen;
+    private HexCoord? _shown;
+
+    protected override void OnParametersSet()
+    {
+        // a newly selected field starts folded
+        if (Coord != _shown)
+        {
+            _shown = Coord;
+            _wondersOpen = false;
+        }
+    }
+
+    private Task Change(bool changed)
+    {
+        _wondersOpen = false;
+        return ChooseWonder(changed);
+    }
+
+    /// <summary>A change that leaves the wonders unfolded, so that another type can be chosen.</summary>
+    private Task ChooseWonder(bool changed) => changed ? OnChanged.InvokeAsync() : Task.CompletedTask;
+
+    private static string Hint(string name, string? note) => note is null ? name : $"{name} – {note}";
+
+    // the color of what a locked button waits for: the group of a missing advance, or else for a wonder the yellow
+    // of a happy city
+    private static string? Tint(Advance? missing, bool unhappy = false) =>
+        missing is { } advance ? Art.Tint(advance.Group())
+        : unhappy ? $"--group:{MoodFace.Yellow}"
+        : null;
+
+    private string? WonderTint(Wonder? wonder) =>
+        Tint(Game.MissingAdvance(Coord!.Value, wonder, Color),
+            Game.WonderRefusals(Coord!.Value, wonder, Color).Contains(CityRefusal.NotHappy));
+
+    /// <summary>The refusal in words; for a city held back by its owner's settlements, with their number.</summary>
+    private string? CityReason(Hex hex, CityRefusal refusal) =>
+        refusal == CityRefusal.CityTooBig && hex.CityOwner is { } owner
+            ? $"{Labels.Of(refusal)} ({Game.Called(owner)}: {Game.SettlementCount(owner)})"
+            : Labels.Of(refusal);
+
+    /// <summary>Everything that keeps the element from being built.</summary>
+    private string? BuildingReason(Hex hex, CityElement element) =>
+        Joined(Game.BuildingRefusals(Coord!.Value, element, Color).Select(refusal => refusal switch
+        {
+            CityRefusal.NoPieceLeft => $"{Labels.Of(refusal)} ({Box.Count(Color, element)})",
+            CityRefusal.NeedsAdvance =>
+                $"{Tr("wymaga rozwinięcia", "requires the advance")}: {Labels.Of(element.Requirement()!.Value)}",
+            _ => CityReason(hex, refusal)!,
+        }));
+
+    /// <summary>Everything that keeps the wonder from being raised; without one, what keeps any from it.</summary>
+    private string? WonderReason(Hex hex, Wonder? wonder) =>
+        Joined(Game.WonderRefusals(Coord!.Value, wonder, Color)
+            .Select(refusal => refusal == CityRefusal.NeedsAdvance ? MissingAdvances(wonder) : CityReason(hex, refusal)!));
+
+    // the reasons in one line, each but the first starting small
+    private static string? Joined(IEnumerable<string> reasons)
+    {
+        var all = reasons.Select((reason, i) => i == 0 ? reason : char.ToLower(reason[0]) + reason[1..]).ToList();
+        return all.Count == 0 ? null : string.Join("; ", all);
+    }
+
+    private string MissingAdvances(Wonder? wonder)
+    {
+        var missing = new[] { Advances.WonderBuilding, wonder?.Requirement() }.OfType<Advance>()
+            .Where(advance => !Game.HasAdvance(Color, advance))
+            .Select(Labels.Of)
+            .ToList();
+        var requires = missing.Count == 1 ? Tr("wymaga rozwinięcia", "requires the advance")
+            : Tr("wymaga rozwinięć", "requires the advances");
+        return $"{requires}: {string.Join(", ", missing)}";
+    }
+
+    /// <summary>The size of the city on the field, or why nothing can be built there: the line above the buildings.</summary>
+    private (string Full, string Short, string Tooltip) CityStatus(Hex hex)
+    {
+        if (hex.CityOwner is not { } owner)
+        {
+            var first = Tr("Najpierw postaw osadę – bez niej nie ma budynków, cudu ani nastroju.",
+                "Place a settlement first – without it there are no buildings, wonder or mood.");
+            return (first, Tr("brak osady", "no settlement"), first);
+        }
+
+        if (owner == PlayerColor.Barbarians)
+        {
+            var barbarian = Labels.Of(CityRefusal.BarbarianCity)!;
+            return ($"{barbarian}.", Tr("barbarzyńcy", "barbarians"), barbarian);
+        }
+
+        var size = $"{hex.CitySize} / {Game.CitySizeLimit(owner)}";
+        return ($"{Tr("Rozmiar miasta", "City size")}: {size}", size,
+            Tr($"Rozmiar miasta i największy dozwolony: tyle, ile osad ma gracz ({Game.Called(owner)}: " +
+                $"{Game.SettlementCount(owner)}), najwyżej {1 + GameState.CitySlots}",
+                $"City size and the largest allowed: as many as the player has settlements " +
+                $"({Game.Called(owner)}: {Game.SettlementCount(owner)}), at most {1 + GameState.CitySlots}"));
+    }
+
+    /// <summary>Why the barren marker cannot be put here, if it cannot.</summary>
+    private string BarrenNote(Hex hex) =>
+        hex.Terrain == Terrain.Wasteland ? Tr(" (pole już jest pustkowiem)", " (the space is already wasteland)") : "";
+
+    /// <summary>Units of players other than the selected one.</summary>
+    private List<PlayerColor> Others(Hex hex) =>
+        hex.Units.Keys.Select(u => u.Color).Distinct().Where(c => c != Color).ToList();
+
+    /// <summary>How full the field is, for the selected color.</summary>
+    private string UnitStatus(Hex hex)
+    {
+        var others = Others(hex);
+        if (others.Count > 0)
+        {
+            var there = string.Join(", ", others.Select(Game.Called));
+            return Tr($"Stoją tu jednostki: {there}. Inny gracz nie może dostawić swoich.",
+                $"Units stand here: {there}. Another player cannot add theirs.");
+        }
+
+        if (!hex.IsLand)
+        {
+            var room = Game.RoomOnShips(hex.Coord, Color);
+            return room == 0
+                ? Tr($"Na morzu jednostki lądowe płyną na statkach ({Game.ShipRoom(Color)} na statek).",
+                    $"At sea land units travel on ships ({Game.ShipRoom(Color)} per ship).")
+                : $"{Tr("Na statkach", "On ships")}: {hex.LandUnitCount} / {room}";
+        }
+
+        var limit = Game.ArmyLimitOn(hex);
+        var onlyXerxes = hex.ArmySize == limit && Game.ArmyCap(Color, true) > limit;
+        return $"{Tr("Wojsko", "Army")}: {hex.ArmySize} / {limit}"
+            + (onlyXerxes ? Tr(" · piąty może być tylko Kserkses", " · the fifth can only be Xerxes") : "");
+    }
+
+    /// <summary>The same in the few characters a narrow panel has room for.</summary>
+    private string UnitStatusShort(Hex hex) =>
+        Others(hex).Count > 0 ? Tr("zajęte", "taken")
+        : hex.IsLand ? $"{hex.ArmySize} / {Game.ArmyLimitOn(hex)}"
+        : $"{hex.LandUnitCount} / {Game.RoomOnShips(hex.Coord, Color)}";
+}

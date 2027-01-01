@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- The game run wholly in the browser, for static hosting such as GitHub Pages. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CoC.Shared\CoC.Shared.csproj" />
+    <Using Include="CoC.Lang" Static="true" />
+  </ItemGroup>
+
+  <!-- the decks the server app reads from its folder; here they are written into the browser's memory at start -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\CoC.Web\Decks\*.json" LogicalName="Decks/%(Filename).json" />
+  </ItemGroup>
+
+</Project>

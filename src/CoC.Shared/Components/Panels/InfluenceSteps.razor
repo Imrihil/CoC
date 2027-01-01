@@ -1,0 +1,109 @@
+@* Cultural influence: from where, on what, and what the die has to show. *@
+@inherits FlowPanel
+
+@if (Flow.City is not { } from)
+{
+    <p class="hint">@Signs(Tr("Wskaż miasto, z którego wpływasz.", "Pick the city you influence from."))</p>
+}
+else if (Flow.Field is not { } target)
+{
+    <p class="chosen">
+        @if (Game[from].HasSettlement)
+        {
+            @CityHeading(from)
+        }
+        else
+        {
+            @Tr("Osadnicy", "Settlers")
+        }
+    </p>
+    <Help>
+        <Short>@Tr("Wskaż cel: na mapie od razu ten budynek.",
+            "Pick the target: the building itself on the map.")</Short>
+        <ChildContent>@Signs(Tr(
+            $"Zasięg to rozmiar miasta ({Game[from].CitySize}), każdy {{CultureToken}} przedłuża go o 1.",
+            $"Range is the city size ({Game[from].CitySize}); each {{CultureToken}} extends it by 1."))</ChildContent>
+    </Help>
+    @if (Game.InfluenceTargets(from, Flow.Extra is not null).Count == 0)
+    {
+        <p class="hint problem">@Tr("Stąd nie ma teraz celu.", "No target from here right now.")</p>
+    }
+}
+else
+{
+    var reach = Game.ReachCost(from, target);
+    <p class="chosen">
+        @(Game[from].HasSettlement ? Game.CityName(from) : Tr("Osadnicy", "Settlers")) →
+        @if (Game[target].CityOwner is { } owner)
+        {
+            <text>@Game.CityName(target) (@Game.Called(owner))</text>
+        }
+        else
+        {
+            <text>@Tr("jednostki na polu", "units on the space")</text>
+        }
+    </p>
+    <div class="picks tiles figures">
+        @foreach (var element in Game.InfluenceableBuildings(target))
+        {
+            var refusal = Game.CheckInfluence(from, target, element, Flow.Extra is not null);
+            <button type="button" class="@(Flow.Element == element ? "active" : "")"
+                    disabled="@(refusal != TurnRefusal.None)" title="@Labels.Of(refusal)"
+                    @onclick="() => Do(() => Flow.ChooseElement(element))">
+                @PieceIcon.Of(Game[target].CityElements[element], element)
+                <span class="only-full">@Labels.Of(element)</span>
+            </button>
+        }
+        @foreach (var (holder, unit) in Game.InfluenceableUnits(target))
+        {
+            var refusal = Game.CheckWinOver(from, target, holder, unit, Flow.Extra is not null);
+            <button type="button" class="@(Flow.WinOver == (holder, unit) ? "active" : "")"
+                    disabled="@(refusal != TurnRefusal.None)" data-win-over
+                    title="@(refusal == TurnRefusal.None ? Who(holder, unit) : $"{Who(holder, unit)} – {Labels.Of(refusal)}")"
+                    aria-label="@Who(holder, unit)"
+                    @onclick="() => Do(() => Flow.ChooseWinOver(holder, unit))">
+                @PieceIcon.Of(holder, unit)
+                <span class="only-full">@Labels.Of(unit)</span>
+            </button>
+        }
+    </div>
+    @if (Game.CanChooseDelight(target))
+    {
+        <label class="option">
+            <input type="checkbox" data-delight checked="@Flow.CardForVillage"
+                   @onchange="() => Do(Flow.ToggleCardForVillage)" />
+            @Tr("Karta", "Card") <em>@Tr("Kulturowy Zachwyt", "Cultural Delight")</em>: @Tr(
+                "przejmij osadę zamiast zostawiać żeton Druidów",
+                "take the settlement instead of leaving a Druid token")
+        </label>
+    }
+    <p class="hint">
+        @{ var sure = Game.Uses(Player, Advance.Conversion) ? "4–6" : "5–6"; }
+        @Signs(reach > 0
+            ? Tr($"Za zasięg: {reach} {{CultureToken}}. ", $"For range: {reach} {{CultureToken}}. ")
+            : "")@Signs(Tr($"Sukces to {sure} na kości.", $"Success is {sure} on the die."))
+        @(Game.CanBoost(from, target)
+            ? Signs(Tr("Brakujące oczka można dopłacić po rzucie: 1 {CultureToken} za oczko.",
+                "Missing pips can be paid for after the roll: 1 {CultureToken} per pip."))
+            : Signs(Tr("{CultureToken} tu nie pomoże.", "{CultureToken} will not help here.")))
+    </p>
+    @if (Flow.Element is not null || Flow.WinOver is not null)
+    {
+        @Gains(Game.InfluenceBonuses(from), caption: Tr("Po sukcesie zyskujesz", "On success you gain"))
+    }
+    @if (Flow.Element is { } aimed)
+    {
+        @Confirm(Tr("Rzuć kością", "Roll the die"),
+            Game.CheckInfluence(from, target, aimed, Flow.Extra is not null), null, () => Flow.Influence())
+    }
+    else if (Flow.WinOver is { } won)
+    {
+        @Confirm(Tr("Rzuć kością", "Roll the die"),
+            Game.CheckWinOver(from, target, won.Owner, won.Type, Flow.Extra is not null), null,
+            () => Flow.Influence())
+    }
+}
+
+@code {
+    private string Who(PlayerColor holder, UnitType unit) => $"{Labels.Of(unit)} ({Game.Called(holder)})";
+}

@@ -1,0 +1,32 @@
+@* A city has just been taken: the cards in hand that are played right after that are named, and can be played from
+   here, until the next move or action. *@
+@inherits FlowPanel
+@inject CardStore Cards
+
+@if (Game.TurnHere && Offered() is { Count: > 0 } cards)
+{
+    <div class="notice conquest-cards" role="status" data-conquest>
+        <p>@Tr("Zajęte", "Captured") <b>@Tr("Miasto", "City")</b> – @Tr("możesz teraz zagrać:", "you can now play:")</p>
+        @foreach (var card in cards)
+        {
+            // two copies differ by what they do in a battle, which tells them apart
+            var name = cards.Count(other => other.Name == card.Name) > 1
+                ? $"{card.Name} ({card.BottomName})"
+                : card.Name;
+            var why = Labels.Of(Game.CheckPlayCard(card));
+            <button type="button" data-conquest-card="@card.Id" disabled="@(why is not null)"
+                    title="@(why ?? Tr($"Zagraj kartę {name}", $"Play the card {name}"))"
+                    @onclick="() => Play(card)">@name</button>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The game whose hands are read.</summary>
+    [Parameter, EditorRequired] public string Table { get; set; } = "";
+
+    private IReadOnlyList<Card> Offered() =>
+        Game.ConquestCards(Game.InHand(Player, Cards.Hand(Table, Player)));
+
+    private Task Play(Card card) => Do(() => Flow.Play(card));
+}

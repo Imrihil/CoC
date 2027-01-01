@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="@Lang.Code(_language)">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="icon" type="image/svg+xml" href="@Assets["_content/CoC.Shared/favicon.svg"]" />
+    <ResourcePreloader />
+    @* by subject; the order matters, later rules override earlier ones *@
+    <link rel="stylesheet" href="@Assets["_content/CoC.Shared/css/base.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/CoC.Shared/css/table.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/CoC.Shared/css/supplies.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/CoC.Shared/css/turn.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/CoC.Shared/css/players.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/CoC.Shared/css/board.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/CoC.Shared/css/panels.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/CoC.Shared/css/steppers.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/CoC.Shared/css/tiles.css"]" />
+    <link rel="stylesheet" href="@Assets["CoC.Web.styles.css"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+
+<body>
+    <ServerRoutes @rendermode="InteractiveServer" Shown="@Lang.Code(_language)" />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script src="@Assets["_content/CoC.Shared/language.js"]"></script>
+    <script src="@Assets["_content/CoC.Shared/device.js"]"></script>
+    <script src="@Assets["_content/CoC.Shared/questions.js"]"></script>
+    <script src="@Assets["_content/CoC.Shared/history.js"]"></script>
+    <script src="@Assets["_content/CoC.Shared/cards.js"]"></script>
+    <script src="@Assets["_content/CoC.Shared/edges.js"]"></script>
+    <script src="@Assets["_content/CoC.Shared/advances.js"]"></script>
+    <script src="@Assets["_content/CoC.Shared/battle.js"]"></script>
+    <script src="@Assets["_content/CoC.Shared/files.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    [CascadingParameter] private HttpContext? Context { get; set; }
+
+    private Language _language;
+
+    protected override void OnInitialized()
+    {
+        // the cookie of language.js; what the server draws itself, around the game and before it, is in it too
+        _language = Lang.Parse(Context?.Request.Cookies["coc.lang"]);
+        Lang.Show(_language);
+    }
+}

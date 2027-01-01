@@ -1,0 +1,39 @@
+@* What comes on its own with an action (Bonus): tiles like the ones beside them, with "+" before the number and the
+   name of what gives it underneath. Nothing to press. *@
+@foreach (var bonus in Bonuses)
+{
+    var told = Told(bonus);
+    <li class="bonus @(bonus.Lost == bonus.Amount ? "lost" : "")" title="@told"
+        data-gain="@(bonus.Card is { } drawn ? drawn.ToString() : bonus.Resource.ToString())">
+        <span class="count-stepper" role="img" aria-label="@told">
+            <span class="what">
+                @if (bonus.Card is { } card)
+                {
+                    <CardIcon Kind="card" Count="bonus.Amount" />
+                }
+                else
+                {
+                    <ResourceIcon Resource="bonus.Resource!.Value" />
+                }
+                <span class="amount">+@bonus.Amount</span>
+            </span>
+        </span>
+        <small class="only-full">@bonus.From</small>
+    </li>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Bonus> Bonuses { get; set; } = null!;
+
+    private static string Told(Bonus bonus)
+    {
+        var what = bonus.Card is { } card
+            ? Tr($"Karta ({Labels.Of(card)})", $"Card ({Labels.Of(card)})")
+            : Labels.Of(bonus.Resource!.Value);
+        var when = bonus.When is null ? "" : $", {bonus.When}";
+        var room = bonus.Lost == 0 ? ""
+            : bonus.Lost == bonus.Amount ? Tr(" (nie zmieści się)", " (will not fit)")
+            : Tr($" (zmieści się {bonus.Amount - bonus.Lost})", $" ({bonus.Amount - bonus.Lost} will fit)");
+        return $"{what}: +{bonus.Amount} – {bonus.From}{when}{room}";
+    }
+}

@@ -1,0 +1,708 @@
+{
+  "cards": [
+    {
+      "id": "A1",
+      "kind": "Action",
+      "name": "Rozwój",
+      "effect": "FreeAdvance",
+      "bottomName": "Peltaści",
+      "battle": "Peltasts",
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: **Dodatkowa Akcja**: Zyskujesz **Rozwinięcie** bez ponoszenia kosztu {Food} (użyj kosteczki z puli, nie z **Toru Wydarzeń**).",
+      "bottom": "(**Armia**) Po odkryciu: Rzuć **Kośćmi** w liczbie równej **Jednostkom Wojskowym**, które posiadasz w tej **Bitwie**.\nJeśli na którejkolwiek **Kości** wyrzucisz **5** lub **6**, możesz anulować jedno „trafienie” podczas usuwania **Poległych**.",
+      "en": {
+        "name": "Advance",
+        "bottomName": "Peltasts",
+        "top": "Pay 1 {CultureToken} to play: **Free Action**: Gain an **Advance** without paying the {Food} cost (use a cube from the supply, not from the **Event Track**).",
+        "bottom": "(**Army**) After the reveal: Roll a number of **Dice** equal to the **Army Units** you have in this **Battle**.\nIf any **Die** shows a **5** or **6**, you may cancel one “hit” when removing **Casualties**."
+      }
+    },
+    {
+      "id": "A2",
+      "kind": "Action",
+      "name": "Rozwój",
+      "effect": "FreeAdvance",
+      "bottomName": "Napór",
+      "battle": "Push",
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: **Dodatkowa Akcja**: Zyskujesz **Rozwinięcie** bez ponoszenia kosztu {Food} (użyj kosteczki z puli, nie z **Toru Wydarzeń**).",
+      "bottom": "(**Armia**) Po usunięciu **Poległych**: Jeśli wyeliminowałeś co najmniej tyle samo **Jednostek** co twój wróg, rzuć **Kością**.\nJeśli wyrzucisz **5** lub **6**, wyeliminuj jeszcze jedną wrogą **Jednostkę**. To „trafienie” nie może być anulowane.",
+      "en": {
+        "name": "Advance",
+        "bottomName": "Push",
+        "top": "Pay 1 {CultureToken} to play: **Free Action**: Gain an **Advance** without paying the {Food} cost (use a cube from the supply, not from the **Event Track**).",
+        "bottom": "(**Army**) After removing **Casualties**: If you eliminated at least as many **Units** as your enemy, roll a **Die**.\nIf you roll a **5** or **6**, eliminate one more enemy **Unit**. This “hit” cannot be canceled."
+      }
+    },
+    {
+      "id": "A3",
+      "kind": "Action",
+      "name": "Inspiracja",
+      "effect": "Inspiration",
+      "bottomName": "Napór",
+      "battle": "Push",
+      "top": "**Dodatkowa Akcja**: Skopiuj **Rozwinięcie** posiadane przez innego gracza (wyłączając **Rozwinięcia Cywilizacji**) bez ponoszenia kosztu {Food} (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\nMusisz posiadać **Jednostkę** lub **Miasto** w zasięgu 2 **Pól** od **Jednostki** lub **Miasta** tego gracza.",
+      "bottom": "(**Armia**) Po usunięciu **Poległych**: Jeśli wyeliminowałeś co najmniej tyle samo **Jednostek** co twój wróg, rzuć **Kością**.\nJeśli wyrzucisz **5** lub **6**, wyeliminuj jeszcze jedną wrogą **Jednostkę**. To „trafienie” nie może być anulowane.",
+      "en": {
+        "name": "Inspiration",
+        "bottomName": "Push",
+        "top": "**Free Action**: Copy an **Advance** another player has (excluding **Civilization Advances**) without paying the {Food} cost (use a cube from the supply, not from the **Event Track**).\nYou must have a **Unit** or **City** within 2 **Spaces** of that player's **Unit** or **City**.",
+        "bottom": "(**Army**) After removing **Casualties**: If you eliminated at least as many **Units** as your enemy, roll a **Die**.\nIf you roll a **5** or **6**, eliminate one more enemy **Unit**. This “hit” cannot be canceled."
+      }
+    },
+    {
+      "id": "A4",
+      "kind": "Action",
+      "name": "Inspiracja",
+      "effect": "Inspiration",
+      "bottomName": "Peltaści",
+      "battle": "Peltasts",
+      "top": "**Dodatkowa Akcja**: Skopiuj **Rozwinięcie** posiadane przez innego gracza (wyłączając **Rozwinięcia Cywilizacji**) bez ponoszenia kosztu {Food} (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\nMusisz posiadać **Jednostkę** lub **Miasto** w zasięgu 2 **Pól** od **Jednostki** lub **Miasta** tego gracza.",
+      "bottom": "(**Armia**) Po odkryciu: Rzuć **Kośćmi** w liczbie równej **Jednostkom Wojskowym**, które posiadasz w tej **Bitwie**.\nJeśli na którejkolwiek **Kości** wyrzucisz **5** lub **6**, możesz anulować jedno „trafienie” podczas usuwania **Poległych**.",
+      "en": {
+        "name": "Inspiration",
+        "bottomName": "Peltasts",
+        "top": "**Free Action**: Copy an **Advance** another player has (excluding **Civilization Advances**) without paying the {Food} cost (use a cube from the supply, not from the **Event Track**).\nYou must have a **Unit** or **City** within 2 **Spaces** of that player's **Unit** or **City**.",
+        "bottom": "(**Army**) After the reveal: Roll a number of **Dice** equal to the **Army Units** you have in this **Battle**.\nIf any **Die** shows a **5** or **6**, you may cancel one “hit” when removing **Casualties**."
+      }
+    },
+    {
+      "id": "A5",
+      "kind": "Action",
+      "name": "Bohaterski Generał",
+      "bottomName": "Formacja Klina",
+      "effect": "HeroicGeneral",
+      "battle": "WedgeFormation",
+      "top": "Zagraj w swojej **Turze** po wygraniu **Bitwy** przeciwko wrogiej **Armii** (w tym {Barbarians}): Popraw {MoodToken} w jednym ze swoich **Miast** o jeden poziom. Możesz zapłacić 1 {MoodToken}, aby zrobić to ponownie w tym samym lub innym **Mieście**.",
+      "bottom": "(**Armia**) Jako **Atakujący**: Dodaj +1{CV} do swojego rzutu na **Walkę** za każdą **Jednostkę Wojskową** wroga.",
+      "en": {
+        "name": "Hero General",
+        "bottomName": "Wedge Formation",
+        "top": "Play in your **Turn** after winning a **Battle** against an enemy **Army** (including {Barbarians}): Improve the {MoodToken} of one of your **Cities** by one level. You may pay 1 {MoodToken} to do it again in the same or another **City**.",
+        "bottom": "(**Army**) As the **Attacker**: Add +1{CV} to your **Combat** roll for each enemy **Army Unit**."
+      }
+    },
+    {
+      "id": "A6",
+      "kind": "Action",
+      "name": "Bohaterski Generał",
+      "bottomName": "Wysokie Morale",
+      "effect": "HeroicGeneral",
+      "battle": "HighMorale",
+      "top": "Zagraj w swojej **Turze** po wygraniu **Bitwy** przeciwko wrogiej **Armii** (w tym {Barbarians}): Popraw {MoodToken} w jednym ze swoich **Miast** o jeden poziom. Możesz zapłacić 1 {MoodToken}, aby zrobić to ponownie w tym samym lub innym **Mieście**.",
+      "bottom": "(**Armia**/**Statek**/**Forteca**) Dodaj +2{CV} do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "Hero General",
+        "bottomName": "High Morale",
+        "top": "Play in your **Turn** after winning a **Battle** against an enemy **Army** (including {Barbarians}): Improve the {MoodToken} of one of your **Cities** by one level. You may pay 1 {MoodToken} to do it again in the same or another **City**.",
+        "bottom": "(**Army**/**Ship**/**Fortress**) Add +2{CV} to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A7",
+      "kind": "Action",
+      "effect": "Spies",
+      "name": "Szpiedzy",
+      "bottomName": "Prowokacja",
+      "battle": "Provocation",
+      "asAction": true,
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: Podejrzyj **Karty Akcji**, **Karty Celów** i **Karty Cudów** innego gracza.\nMożesz następnie wymienić jedną z kart tego gracza ze swoją kartą tego samego typu.",
+      "bottom": "(**Armia**/**Forteca**/**Statek**) Jako **Obrońca**: Twój wróg podczas swojego rzutu na **Walkę** otrzymuje -1{CV} za każdą swoją **Jednostkę Wojskową** w tej **Bitwie Lądowej** lub {Ship} podczas **Bitwy Morskiej**.",
+      "en": {
+        "name": "Spies",
+        "bottomName": "Provocation",
+        "top": "Pay 1 {CultureToken} to play: Look at another player's **Action Cards**, **Objective Cards** and **Wonder Cards**.\nYou may then swap one of that player's cards with one of your cards of the same type.",
+        "bottom": "(**Army**/**Fortress**/**Ship**) As the **Defender**: Your enemy gets -1{CV} on their **Combat** roll for each of their **Army Units** in this **Land Battle**, or {Ship} in a **Sea Battle**."
+      }
+    },
+    {
+      "id": "A8",
+      "kind": "Action",
+      "effect": "Spies",
+      "name": "Szpiedzy",
+      "bottomName": "Wysokie Morale",
+      "asAction": true,
+      "cost": { "CultureToken": 1 },
+      "battle": "HighMorale",
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: Podejrzyj **Karty Akcji**, **Karty Celów** i **Karty Cudów** innego gracza.\nMożesz następnie wymienić jedną z kart tego gracza ze swoją kartą tego samego typu.",
+      "bottom": "(**Armia**/**Statek**/**Forteca**) Dodaj +2{CV} do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "Spies",
+        "bottomName": "High Morale",
+        "top": "Pay 1 {CultureToken} to play: Look at another player's **Action Cards**, **Objective Cards** and **Wonder Cards**.\nYou may then swap one of that player's cards with one of your cards of the same type.",
+        "bottom": "(**Army**/**Ship**/**Fortress**) Add +2{CV} to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A9",
+      "kind": "Action",
+      "name": "Gwałtowny Rozwój",
+      "bottomName": "Lepsza Pozycja",
+      "battle": "BetterPosition",
+      "effect": "AcademyIdeas",
+      "top": "**Dodatkowa Akcja**: Zyskujesz 1 {Ideas} za każdą {Academy}, którą posiadasz.",
+      "bottom": "(**Armia**/**Forteca**) Rzut na Walkę: Twój wróg nie może aktywować żadnych zdolności **Konfliktu**.\nNie możesz użyć, kiedy atakujesz **Miasto**.",
+      "en": {
+        "name": "Rapid Progress",
+        "bottomName": "Better Position",
+        "top": "**Free Action**: Gain 1 {Ideas} for each {Academy} you have.",
+        "bottom": "(**Army**/**Fortress**) Combat Roll: Your enemy cannot activate any **Combat** abilities.\nYou cannot use this when attacking a **City**."
+      }
+    },
+    {
+      "id": "A10",
+      "kind": "Action",
+      "name": "Gwałtowny Rozwój",
+      "bottomName": "Manewr Taktyczny",
+      "effect": "AcademyIdeas",
+      "battle": "TacticalManeuver",
+      "top": "**Dodatkowa Akcja**: Zyskujesz 1 {Ideas} za każdą {Academy}, którą posiadasz.",
+      "bottom": "(**Armia**/**Forteca**/**Statek**) Dodaj +1{CV} do swojego rzutu na **Walkę**. Następnie, po usunięciu **Poległych**: jeśli w tej **Rundzie Walki** wyeliminowałeś co najmniej jedną **Jednostkę** wroga, możesz dobrać **Kartę Akcji**.",
+      "en": {
+        "name": "Rapid Progress",
+        "bottomName": "Tactical Maneuver",
+        "top": "**Free Action**: Gain 1 {Ideas} for each {Academy} you have.",
+        "bottom": "(**Army**/**Fortress**/**Ship**) Add +1{CV} to your **Combat** roll. Then, after removing **Casualties**: if you eliminated at least one enemy **Unit** in this **Combat Round**, you may draw an **Action Card**."
+      }
+    },
+    {
+      "id": "A11",
+      "kind": "Action",
+      "name": "Dobre Pomysły",
+      "effect": "GoodIdeas",
+      "bottomName": "Oblężenie",
+      "battle": "Siege",
+      "top": "Zagraj w swojej **Turze** po przejęciu **Miasta** lub wygraniu **Bitwy** przeciwko wrogiej **Armii** (w tym {Barbarians}): Otrzymujesz 2 {Ideas}.",
+      "bottom": "(**Armia**) Jeśli atakujesz **Miasto**:\n1) Dodaj +1{CV} do swojego rzutu na **Walkę**.\n2) Podczas rzutu na **Walkę** nie aktywują się zdolności **Konfliktu** twojego wroga.\nTwój wróg może zapłacić 2 {Food} przed swoim rzutem na **Walkę**, aby anulować drugi z efektów.",
+      "en": {
+        "name": "Good Ideas",
+        "bottomName": "Siege",
+        "top": "Play in your **Turn** after capturing a **City** or winning a **Battle** against an enemy **Army** (including {Barbarians}): Gain 2 {Ideas}.",
+        "bottom": "(**Army**) If you attack a **City**:\n1) Add +1{CV} to your **Combat** roll.\n2) Your enemy's **Combat** abilities do not activate on the **Combat** roll.\nYour enemy may pay 2 {Food} before their **Combat** roll to cancel the second effect."
+      }
+    },
+    {
+      "id": "A12",
+      "kind": "Action",
+      "name": "Dobre Pomysły",
+      "effect": "GoodIdeas",
+      "bottomName": "Lepsza Pozycja",
+      "battle": "BetterPosition",
+      "top": "Zagraj w swojej **Turze** po przejęciu **Miasta** lub wygraniu **Bitwy** przeciwko wrogiej **Armii** (w tym {Barbarians}): Otrzymujesz 2 {Ideas}.",
+      "bottom": "(**Armia**/**Forteca**) Rzut na Walkę: Twój wróg nie może aktywować żadnych zdolności **Konfliktu**.\nNie możesz użyć, kiedy atakujesz **Miasto**.",
+      "en": {
+        "name": "Good Ideas",
+        "bottomName": "Better Position",
+        "top": "Play in your **Turn** after capturing a **City** or winning a **Battle** against an enemy **Army** (including {Barbarians}): Gain 2 {Ideas}.",
+        "bottom": "(**Army**/**Fortress**) Combat Roll: Your enemy cannot activate any **Combat** abilities.\nYou cannot use this when attacking a **City**."
+      }
+    },
+    {
+      "id": "A13",
+      "kind": "Action",
+      "effect": "Mercenaries",
+      "name": "Najemnicy",
+      "bottomName": "Dla Ludzi",
+      "battle": "ForThePeople",
+      "asAction": true,
+      "top": "**Porusz** dowolne **Armie** {Barbarians} w zasięgu 2 **Pól** od jednego z twoich **Miast** lub **Armii**.\nZapłać 1 {Food}/{Wood}/{Ore}/{CultureToken} za każdą poruszoną **Armię** {Barbarians}. Każda **Armia** porusza się o 1 **Pole** w wybranym przez ciebie kierunku (ale grupy się nie rozdzielają). Może to wywołać **Bitwę**.\nNastępnie umieść po 1 **Jednostce** {Barbarians} w każdym **Mieście**, z którego poruszyłeś **Armię** {Barbarians}.",
+      "bottom": "(**Armia**/**Forteca**) Jeśli bronisz **Miasta**: Dodaj 1 **Kość** do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "Mercenaries",
+        "bottomName": "For the People",
+        "top": "**Move** any {Barbarians} **Armies** within 2 **Spaces** of one of your **Cities** or **Armies**.\nPay 1 {Food}/{Wood}/{Ore}/{CultureToken} for each {Barbarians} **Army** moved. Each **Army** moves 1 **Space** in a direction of your choice (but groups do not split up). This may start a **Battle**.\nThen place 1 {Barbarians} **Unit** in each **City** you moved a {Barbarians} **Army** from.",
+        "bottom": "(**Army**/**Fortress**) If you defend a **City**: Add 1 **Die** to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A14",
+      "kind": "Action",
+      "effect": "Mercenaries",
+      "name": "Najemnicy",
+      "bottomName": "Prowokacja",
+      "battle": "Provocation",
+      "asAction": true,
+      "top": "**Porusz** dowolne **Armie** {Barbarians} w zasięgu 2 **Pól** od jednego z twoich **Miast** lub **Armii**.\nZapłać 1 {Food}/{Wood}/{Ore}/{CultureToken} za każdą poruszoną **Armię** {Barbarians}. Każda **Armia** porusza się o 1 **Pole** w wybranym przez ciebie kierunku (ale grupy się nie rozdzielają). Może to wywołać **Bitwę**.\nNastępnie umieść po 1 **Jednostce** {Barbarians} w każdym **Mieście**, z którego poruszyłeś **Armię** {Barbarians}.",
+      "bottom": "(**Armia**/**Forteca**/**Statek**) Jako **Obrońca**: Twój wróg podczas swojego rzutu na **Walkę** otrzymuje -1{CV} za każdą swoją **Jednostkę Wojskową** w tej **Bitwie Lądowej** lub {Ship} podczas **Bitwy Morskiej**.",
+      "en": {
+        "name": "Mercenaries",
+        "bottomName": "Provocation",
+        "top": "**Move** any {Barbarians} **Armies** within 2 **Spaces** of one of your **Cities** or **Armies**.\nPay 1 {Food}/{Wood}/{Ore}/{CultureToken} for each {Barbarians} **Army** moved. Each **Army** moves 1 **Space** in a direction of your choice (but groups do not split up). This may start a **Battle**.\nThen place 1 {Barbarians} **Unit** in each **City** you moved a {Barbarians} **Army** from.",
+        "bottom": "(**Army**/**Fortress**/**Ship**) As the **Defender**: Your enemy gets -1{CV} on their **Combat** roll for each of their **Army Units** in this **Land Battle**, or {Ship} in a **Sea Battle**."
+      }
+    },
+    {
+      "id": "A15",
+      "kind": "Action",
+      "effect": "CulturalDelight",
+      "name": "Kulturowy Zachwyt",
+      "bottomName": "Prowokacja",
+      "battle": "Provocation",
+      "top": "Po zadeklarowaniu **Wpływu Kulturowego**, zagraj tę kartę, aby wziąć za cel **Miasto** {Barbarians} o rozmiarze 1, zamiast **Miasta** gracza (stosując wszystkie pozostałe zasady). Jeśli zakończy się sukcesem, zamień element {Settlement} na swój. Jeśli są tam jakiekolwiek **Jednostki** {Barbarians}, możesz wymienić jedną z nich na {Settler} lub {Infantry} i usunąć resztę.\n(Nie jest to traktowane jako **Bitwa** i nie wyzwala efektów „przejęcia”).",
+      "bottom": "(**Armia**/**Forteca**/**Statek**) Jako **Obrońca**: Twój wróg podczas swojego rzutu na **Walkę** otrzymuje -1{CV} za każdą swoją **Jednostkę Wojskową** w tej **Bitwie Lądowej** lub {Ship} podczas **Bitwy Morskiej**.",
+      "en": {
+        "name": "Cultural Delight",
+        "bottomName": "Provocation",
+        "top": "After declaring **Cultural Influence**, play this card to target a {Barbarians} **City** of size 1 instead of a player's **City** (following all other rules). If it succeeds, replace the {Settlement} piece with your own. If there are any {Barbarians} **Units** there, you may exchange one of them for a {Settler} or {Infantry} and remove the rest.\n(This does not count as a **Battle** and does not trigger “capture” effects).",
+        "bottom": "(**Army**/**Fortress**/**Ship**) As the **Defender**: Your enemy gets -1{CV} on their **Combat** roll for each of their **Army Units** in this **Land Battle**, or {Ship} in a **Sea Battle**."
+      }
+    },
+    {
+      "id": "A16",
+      "kind": "Action",
+      "effect": "CulturalDelight",
+      "name": "Kulturowy Zachwyt",
+      "bottomName": "Ulepszona Obrona",
+      "battle": "ImprovedDefense",
+      "top": "Po zadeklarowaniu **Wpływu Kulturowego**, zagraj tę kartę, aby wziąć za cel **Miasto** {Barbarians} o rozmiarze 1, zamiast **Miasta** gracza (stosując wszystkie pozostałe zasady). Jeśli zakończy się sukcesem, zamień element {Settlement} na swój. Jeśli są tam jakiekolwiek **Jednostki** {Barbarians}, możesz wymienić jedną z nich na {Settler} lub {Infantry} i usunąć resztę.\n(Nie jest to traktowane jako **Bitwa** i nie wyzwala efektów „przejęcia”).",
+      "bottom": "(**Armia**/**Forteca**) Jeśli bronisz **Miasta**: Usuwając **Poległych**, anuluj jedno otrzymane „trafienie”.",
+      "en": {
+        "name": "Cultural Delight",
+        "bottomName": "Improved Defense",
+        "top": "After declaring **Cultural Influence**, play this card to target a {Barbarians} **City** of size 1 instead of a player's **City** (following all other rules). If it succeeds, replace the {Settlement} piece with your own. If there are any {Barbarians} **Units** there, you may exchange one of them for a {Settler} or {Infantry} and remove the rest.\n(This does not count as a **Battle** and does not trigger “capture” effects).",
+        "bottom": "(**Army**/**Fortress**) If you defend a **City**: When removing **Casualties**, cancel one “hit” you took."
+      }
+    },
+    {
+      "id": "A17",
+      "kind": "Action",
+      "name": "Rozwój Miasta",
+      "bottomName": "Taktyczny Odwrót",
+      "asAction": true,
+      "cost": { "CultureToken": 1 },
+      "effect": "CityDevelopment",
+      "battle": "TacticalRetreat",
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: Możesz **Wznieść Budynek** bez opłacania kosztu **Surowców** (pozostałe zasady i ograniczenia, takie jak aktywowanie **Miasta**, mają zastosowanie).",
+      "bottom": "(**Armia**) **Po odkryciu**, jako **Obrońca**: Rozpatrz wszystkie inne efekty „*Po odkryciu*”, a następnie **Bitwa** dobiega końca.\nWykonaj **Odwrót** na sąsiadujące **Pole** bez wrogiej **Armii** i wrogiego **Miasta**.\nTwój wróg wygrywa tę **Bitwę**.",
+      "en": {
+        "name": "City Development",
+        "bottomName": "Tactical Retreat",
+        "top": "Pay 1 {CultureToken} to play: You may **Build a Building** without paying its **Resource** cost (other rules and limits, such as activating the **City**, still apply).",
+        "bottom": "(**Army**) **After the reveal**, as the **Defender**: Resolve all other “*After the reveal*” effects, then the **Battle** ends.\n**Retreat** to an adjacent **Space** without an enemy **Army** or enemy **City**.\nYour enemy wins this **Battle**."
+      }
+    },
+    {
+      "id": "A18",
+      "kind": "Action",
+      "name": "Rozwój Miasta",
+      "bottomName": "Peltaści",
+      "battle": "Peltasts",
+      "asAction": true,
+      "cost": { "CultureToken": 1 },
+      "effect": "CityDevelopment",
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: Możesz **Wznieść Budynek** bez opłacania kosztu **Surowców** (pozostałe zasady i ograniczenia, takie jak aktywowanie **Miasta**, mają zastosowanie).",
+      "bottom": "(**Armia**) Po odkryciu: Rzuć **Kośćmi** w liczbie równej **Jednostkom Wojskowym**, które posiadasz w tej **Bitwie**.\nJeśli na którejkolwiek **Kości** wyrzucisz **5** lub **6**, możesz anulować jedno „trafienie” podczas usuwania **Poległych**.",
+      "en": {
+        "name": "City Development",
+        "bottomName": "Peltasts",
+        "top": "Pay 1 {CultureToken} to play: You may **Build a Building** without paying its **Resource** cost (other rules and limits, such as activating the **City**, still apply).",
+        "bottom": "(**Army**) After the reveal: Roll a number of **Dice** equal to the **Army Units** you have in this **Battle**.\nIf any **Die** shows a **5** or **6**, you may cancel one “hit” when removing **Casualties**."
+      }
+    },
+    {
+      "id": "A19",
+      "kind": "Action",
+      "effect": "SeasonalHarvest",
+      "name": "Sezonowe Zbiory",
+      "bottomName": "Taktyczny Odwrót",
+      "battle": "TacticalRetreat",
+      "top": "Zagraj tę kartę podczas **Zbierania** **Surowców**: Możesz **Zbierać** wielokrotnie z tych samych **Pól Lądu** (jednakże cały czas **Zbierasz** tę samą liczbę **Surowców**).",
+      "bottom": "(**Armia**) **Po odkryciu**, jako **Obrońca**: Rozpatrz wszystkie inne efekty „*Po odkryciu*”, a następnie **Bitwa** dobiega końca.\nWykonaj **Odwrót** na sąsiadujące **Pole** bez wrogiej **Armii** i wrogiego **Miasta**.\nTwój wróg wygrywa tę **Bitwę**.",
+      "en": {
+        "name": "Seasonal Harvest",
+        "bottomName": "Tactical Retreat",
+        "top": "Play this card while **Collecting** **Resources**: You may **Collect** several times from the same **Land Spaces** (but you still **Collect** the same number of **Resources**).",
+        "bottom": "(**Army**) **After the reveal**, as the **Defender**: Resolve all other “*After the reveal*” effects, then the **Battle** ends.\n**Retreat** to an adjacent **Space** without an enemy **Army** or enemy **City**.\nYour enemy wins this **Battle**."
+      }
+    },
+    {
+      "id": "A20",
+      "kind": "Action",
+      "effect": "SeasonalHarvest",
+      "name": "Sezonowe Zbiory",
+      "bottomName": "Peltaści",
+      "battle": "Peltasts",
+      "top": "Zagraj tę kartę podczas **Zbierania** **Surowców**: Możesz **Zbierać** wielokrotnie z tych samych **Pól Lądu** (jednakże cały czas **Zbierasz** tę samą liczbę **Surowców**).",
+      "bottom": "(**Armia**) Po odkryciu: Rzuć **Kośćmi** w liczbie równej **Jednostkom Wojskowym**, które posiadasz w tej **Bitwie**.\nJeśli na którejkolwiek **Kości** wyrzucisz **5** lub **6**, możesz anulować jedno „trafienie” podczas usuwania **Poległych**.",
+      "en": {
+        "name": "Seasonal Harvest",
+        "bottomName": "Peltasts",
+        "top": "Play this card while **Collecting** **Resources**: You may **Collect** several times from the same **Land Spaces** (but you still **Collect** the same number of **Resources**).",
+        "bottom": "(**Army**) After the reveal: Roll a number of **Dice** equal to the **Army Units** you have in this **Battle**.\nIf any **Die** shows a **5** or **6**, you may cancel one “hit” when removing **Casualties**."
+      }
+    },
+    {
+      "id": "A21",
+      "kind": "Action",
+      "name": "Odkrywcy",
+      "effect": "Explorers",
+      "bottomName": "Napór",
+      "battle": "Push",
+      "asAction": true,
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: Możesz: Odkryć nieodkryty **Obszar** sąsiadujący z **Obszarem**, na którym jest jedno z twoich **Miast**.\n**I/LUB**\nUmieścić darmowego {Settler} w jednym z twoich **Miast**.",
+      "bottom": "(**Armia**) Po usunięciu **Poległych**: Jeśli wyeliminowałeś co najmniej tyle samo **Jednostek** co twój wróg, rzuć **Kością**.\nJeśli wyrzucisz **5** lub **6**, wyeliminuj jeszcze jedną wrogą **Jednostkę**. To „trafienie” nie może być anulowane.",
+      "en": {
+        "name": "Explorers",
+        "bottomName": "Push",
+        "top": "Pay 1 {CultureToken} to play: You may: Explore an unexplored **Region** adjacent to a **Region** that has one of your **Cities**.\n**AND/OR**\nPlace a free {Settler} in one of your **Cities**.",
+        "bottom": "(**Army**) After removing **Casualties**: If you eliminated at least as many **Units** as your enemy, roll a **Die**.\nIf you roll a **5** or **6**, eliminate one more enemy **Unit**. This “hit” cannot be canceled."
+      }
+    },
+    {
+      "id": "A22",
+      "kind": "Action",
+      "name": "Odkrywcy",
+      "effect": "Explorers",
+      "bottomName": "Przygotowana Obrona",
+      "battle": "PreparedDefense",
+      "asAction": true,
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: Możesz: Odkryć nieodkryty **Obszar** sąsiadujący z **Obszarem**, na którym jest jedno z twoich **Miast**.\n**I/LUB**\nUmieścić darmowego {Settler} w jednym z twoich **Miast**.",
+      "bottom": "(**Armia**/**Forteca**/**Statek**) Jako **Obrońca**: Dodaj 1 **Kość** do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "Explorers",
+        "bottomName": "Prepared Defense",
+        "top": "Pay 1 {CultureToken} to play: You may: Explore an unexplored **Region** adjacent to a **Region** that has one of your **Cities**.\n**AND/OR**\nPlace a free {Settler} in one of your **Cities**.",
+        "bottom": "(**Army**/**Fortress**/**Ship**) As the **Defender**: Add 1 **Die** to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A23",
+      "kind": "Action",
+      "name": "Negocjacje",
+      "effect": "Negotiations",
+      "bottomName": "Zwiadowcy",
+      "battle": "Scouts",
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: **Dodatkowa Akcja** *na początku twojej tury*: Wybierz gracza.\nNie możesz w tej **Turze** wywołać **Bitwy** przeciwko niemu. Ten gracz nie może wywołać **Bitwy** przeciwko tobie w swojej najbliższej **Turze**.",
+      "bottom": "(**Armia**/**Forteca**/**Statek**) Po odkryciu, przed wszystkimi innymi efektami: Efekt **Karty Akcji** twojego wroga (jeśli jakiś występuje) zostaje anulowany.\nNastępnie weź jego kartę na swoją rękę.",
+      "en": {
+        "name": "Negotiations",
+        "bottomName": "Scouts",
+        "top": "Pay 1 {CultureToken} to play: **Free Action** *at the start of your turn*: Choose a player.\nYou cannot start a **Battle** against them this **Turn**. That player cannot start a **Battle** against you in their next **Turn**.",
+        "bottom": "(**Army**/**Fortress**/**Ship**) After the reveal, before all other effects: The effect of your enemy's **Action Card** (if any) is canceled.\nThen take their card into your hand."
+      }
+    },
+    {
+      "id": "A24",
+      "kind": "Action",
+      "name": "Negocjacje",
+      "effect": "Negotiations",
+      "bottomName": "Poświęcenie",
+      "battle": "Sacrifice",
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: **Dodatkowa Akcja** *na początku twojej tury*: Wybierz gracza.\nNie możesz w tej **Turze** wywołać **Bitwy** przeciwko niemu. Ten gracz nie może wywołać **Bitwy** przeciwko tobie w swojej najbliższej **Turze**.",
+      "bottom": "(**Armia**/**Statek**) Po odkryciu: Przed jakimikolwiek rzutami usuń jedną ze swoich **Jednostek Wojskowych**/{Ship}.\nTwój wróg musi zrobić to samo, jak również musi anulować efekt zagranej przez siebie **Karty Akcji** (jeśli jakiś występuje).",
+      "en": {
+        "name": "Negotiations",
+        "bottomName": "Sacrifice",
+        "top": "Pay 1 {CultureToken} to play: **Free Action** *at the start of your turn*: Choose a player.\nYou cannot start a **Battle** against them this **Turn**. That player cannot start a **Battle** against you in their next **Turn**.",
+        "bottom": "(**Army**/**Ship**) After the reveal: Before any rolls, remove one of your **Army Units**/{Ship}.\nYour enemy must do the same, and must also cancel the effect of the **Action Card** they played (if any)."
+      }
+    },
+    {
+      "id": "A25",
+      "kind": "Action",
+      "name": "Przywództwo",
+      "effect": "Leadership",
+      "bottomName": "Lepsza Pozycja",
+      "battle": "BetterPosition",
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: Zyskujesz dodatkową **Akcję Główną** w tej **Turze**.",
+      "bottom": "(**Armia**/**Forteca**) Rzut na Walkę: Twój wróg nie może aktywować żadnych zdolności **Konfliktu**.\nNie możesz użyć, kiedy atakujesz **Miasto**.",
+      "en": {
+        "name": "Leadership",
+        "bottomName": "Better Position",
+        "top": "Pay 1 {CultureToken} to play: Gain an extra **Main Action** this **Turn**.",
+        "bottom": "(**Army**/**Fortress**) Combat Roll: Your enemy cannot activate any **Combat** abilities.\nYou cannot use this when attacking a **City**."
+      }
+    },
+    {
+      "id": "A26",
+      "kind": "Action",
+      "name": "Przywództwo",
+      "effect": "Leadership",
+      "bottomName": "Łucznicy",
+      "battle": "Archers",
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: Zyskujesz dodatkową **Akcję Główną** w tej **Turze**.",
+      "bottom": "(**Armia**) Po odkryciu: Rzuć **Kością**. Jeśli wyrzucisz **5** lub **6**, twój wróg natychmiast usuwa jedną **Jednostkę Wojskową** (przed wykonaniem rzutu na **Walkę**).",
+      "en": {
+        "name": "Leadership",
+        "bottomName": "Archers",
+        "top": "Pay 1 {CultureToken} to play: Gain an extra **Main Action** this **Turn**.",
+        "bottom": "(**Army**) After the reveal: Roll a **Die**. If you roll a **5** or **6**, your enemy immediately removes one **Army Unit** (before making the **Combat** roll)."
+      }
+    },
+    {
+      "id": "A27",
+      "kind": "Action",
+      "name": "Zabójstwo",
+      "effect": "Assassination",
+      "bottomName": "Lepsza Pozycja",
+      "battle": "BetterPosition",
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: **Dodatkowa Akcja**: Wybierz gracza. Ten gracz, w swojej najbliższej **Turze**, wykonuje o 1 **Akcję Główną** mniej.\n(Nie możesz wybrać gracza, na którego już działa inna karta „*Zabójstwa*”).",
+      "bottom": "(**Armia**/**Forteca**) Rzut na Walkę: Twój wróg nie może aktywować żadnych zdolności **Konfliktu**.\nNie możesz użyć, kiedy atakujesz **Miasto**.",
+      "en": {
+        "name": "Assassination",
+        "bottomName": "Better Position",
+        "top": "Pay 1 {CultureToken} to play: **Free Action**: Choose a player. That player takes 1 **Main Action** fewer in their next **Turn**.\n(You cannot choose a player already affected by another “*Assassination*” card).",
+        "bottom": "(**Army**/**Fortress**) Combat Roll: Your enemy cannot activate any **Combat** abilities.\nYou cannot use this when attacking a **City**."
+      }
+    },
+    {
+      "id": "A28",
+      "kind": "Action",
+      "name": "Zabójstwo",
+      "effect": "Assassination",
+      "bottomName": "Łucznicy",
+      "battle": "Archers",
+      "cost": { "CultureToken": 1 },
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: **Dodatkowa Akcja**: Wybierz gracza. Ten gracz, w swojej najbliższej **Turze**, wykonuje o 1 **Akcję Główną** mniej.\n(Nie możesz wybrać gracza, na którego już działa inna karta „*Zabójstwa*”).",
+      "bottom": "(**Armia**) Po odkryciu: Rzuć **Kością**. Jeśli wyrzucisz **5** lub **6**, twój wróg natychmiast usuwa jedną **Jednostkę Wojskową** (przed wykonaniem rzutu na **Walkę**).",
+      "en": {
+        "name": "Assassination",
+        "bottomName": "Archers",
+        "top": "Pay 1 {CultureToken} to play: **Free Action**: Choose a player. That player takes 1 **Main Action** fewer in their next **Turn**.\n(You cannot choose a player already affected by another “*Assassination*” card).",
+        "bottom": "(**Army**) After the reveal: Roll a **Die**. If you roll a **5** or **6**, your enemy immediately removes one **Army Unit** (before making the **Combat** roll)."
+      }
+    },
+    {
+      "id": "A29",
+      "kind": "Action",
+      "name": "Wielkie Zbiory",
+      "effect": "BigHarvest",
+      "bottomName": "Przygotowana Obrona",
+      "battle": "PreparedDefense",
+      "top": "Zagraj tę kartę podczas **Zbierania** **Surowców**: Możesz **Zebrać** dwa **Surowce** więcej niż zwykle (ale nadal tylko jeden z pojedynczego **Pola**).\nNie można tego łączyć z „*Sezonowymi Zbiorami*” ani z kolejną kartą „*Wielkich Zbiorów*”.",
+      "bottom": "(**Armia**/**Forteca**/**Statek**) Jako **Obrońca**: Dodaj 1 **Kość** do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "Great Harvest",
+        "bottomName": "Prepared Defense",
+        "top": "Play this card while **Collecting** **Resources**: You may **Collect** two **Resources** more than usual (but still only one from a single **Space**).\nThis cannot be combined with “*Seasonal Harvest*” or with another “*Great Harvest*” card.",
+        "bottom": "(**Army**/**Fortress**/**Ship**) As the **Defender**: Add 1 **Die** to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A30",
+      "kind": "Action",
+      "name": "Wielkie Zbiory",
+      "effect": "BigHarvest",
+      "bottomName": "Napór",
+      "battle": "Push",
+      "top": "Zagraj tę kartę podczas **Zbierania** **Surowców**: Możesz **Zebrać** dwa **Surowce** więcej niż zwykle (ale nadal tylko jeden z pojedynczego **Pola**).\nNie można tego łączyć z „*Sezonowymi Zbiorami*” ani z kolejną kartą „*Wielkich Zbiorów*”.",
+      "bottom": "(**Armia**) Po usunięciu **Poległych**: Jeśli wyeliminowałeś co najmniej tyle samo **Jednostek** co twój wróg, rzuć **Kością**.\nJeśli wyrzucisz **5** lub **6**, wyeliminuj jeszcze jedną wrogą **Jednostkę**. To „trafienie” nie może być anulowane.",
+      "en": {
+        "name": "Great Harvest",
+        "bottomName": "Push",
+        "top": "Play this card while **Collecting** **Resources**: You may **Collect** two **Resources** more than usual (but still only one from a single **Space**).\nThis cannot be combined with “*Seasonal Harvest*” or with another “*Great Harvest*” card.",
+        "bottom": "(**Army**) After removing **Casualties**: If you eliminated at least as many **Units** as your enemy, roll a **Die**.\nIf you roll a **5** or **6**, eliminate one more enemy **Unit**. This “hit” cannot be canceled."
+      }
+    },
+    {
+      "id": "A31",
+      "kind": "Action",
+      "effect": "NewGoals",
+      "name": "Nowe Cele",
+      "bottomName": "Flankowanie",
+      "asAction": true,
+      "cost": { "CultureToken": 1 },
+      "battle": "Flanking",
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: Dobierz 2 **Karty Celów**.\nMożesz wymienić jedną ze swoich **Kart Celów** na jedną z tych dwóch dobranych kart.\nKarty, których nie zatrzymujesz, wtasuj z powrotem do talii **Celów**.",
+      "bottom": "(**Armia**/**Statek**) Jako **Atakujący**: Dodaj 1 **Kość** do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "New Objectives",
+        "bottomName": "Flank Attack",
+        "top": "Pay 1 {CultureToken} to play: Draw 2 **Objective Cards**.\nYou may swap one of your **Objective Cards** for one of those two drawn cards.\nShuffle the cards you do not keep back into the **Objective** deck.",
+        "bottom": "(**Army**/**Ship**) As the **Attacker**: Add 1 **Die** to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A32",
+      "kind": "Action",
+      "effect": "NewGoals",
+      "name": "Nowe Cele",
+      "bottomName": "Wysokie Morale",
+      "asAction": true,
+      "cost": { "CultureToken": 1 },
+      "battle": "HighMorale",
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: Dobierz 2 **Karty Celów**.\nMożesz wymienić jedną ze swoich **Kart Celów** na jedną z tych dwóch dobranych kart.\nKarty, których nie zatrzymujesz, wtasuj z powrotem do talii **Celów**.",
+      "bottom": "(**Armia**/**Statek**/**Forteca**) Dodaj +2{CV} do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "New Objectives",
+        "bottomName": "High Morale",
+        "top": "Pay 1 {CultureToken} to play: Draw 2 **Objective Cards**.\nYou may swap one of your **Objective Cards** for one of those two drawn cards.\nShuffle the cards you do not keep back into the **Objective** deck.",
+        "bottom": "(**Army**/**Ship**/**Fortress**) Add +2{CV} to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A33",
+      "kind": "Action",
+      "name": "Synergia Technologii",
+      "effect": "TechSynergy",
+      "bottomName": "Przygotowana Obrona",
+      "battle": "PreparedDefense",
+      "asAction": true,
+      "top": "Kup dwa **Rozwinięcia** tej samej kategorii (dla obu użyj kosteczek z puli, nie z **Toru Wydarzeń**).",
+      "bottom": "(**Armia**/**Forteca**/**Statek**) Jako **Obrońca**: Dodaj 1 **Kość** do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "Tech Synergy",
+        "bottomName": "Prepared Defense",
+        "top": "Buy two **Advances** of the same group (use cubes from the supply for both, not from the **Event Track**).",
+        "bottom": "(**Army**/**Fortress**/**Ship**) As the **Defender**: Add 1 **Die** to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A34",
+      "kind": "Action",
+      "name": "Synergia Technologii",
+      "effect": "TechSynergy",
+      "bottomName": "Łucznicy",
+      "battle": "Archers",
+      "asAction": true,
+      "top": "Kup dwa **Rozwinięcia** tej samej kategorii (dla obu użyj kosteczek z puli, nie z **Toru Wydarzeń**).",
+      "bottom": "(**Armia**) Po odkryciu: Rzuć **Kością**. Jeśli wyrzucisz **5** lub **6**, twój wróg natychmiast usuwa jedną **Jednostkę Wojskową** (przed wykonaniem rzutu na **Walkę**).",
+      "en": {
+        "name": "Tech Synergy",
+        "bottomName": "Archers",
+        "top": "Buy two **Advances** of the same group (use cubes from the supply for both, not from the **Event Track**).",
+        "bottom": "(**Army**) After the reveal: Roll a **Die**. If you roll a **5** or **6**, your enemy immediately removes one **Army Unit** (before making the **Combat** roll)."
+      }
+    },
+    {
+      "id": "A35",
+      "kind": "Action",
+      "name": "Nauczaj Nas!",
+      "effect": "TeachUs",
+      "bottomName": "Przygotowana Obrona",
+      "battle": "PreparedDefense",
+      "top": "Zagraj tę kartę po przejęciu **Miasta** innego gracza: Skopiuj jedno z **Rozwinięć** tego gracza bez ponoszenia kosztu {Food} (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n(Gracz zatrzymuje swoje **Rozwinięcie**).",
+      "bottom": "(**Armia**/**Forteca**/**Statek**) Jako **Obrońca**: Dodaj 1 **Kość** do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "Teach Us!",
+        "bottomName": "Prepared Defense",
+        "top": "Play this card after capturing another player's **City**: Copy one of that player's **Advances** without paying the {Food} cost (use a cube from the supply, not from the **Event Track**).\n(The player keeps their **Advance**).",
+        "bottom": "(**Army**/**Fortress**/**Ship**) As the **Defender**: Add 1 **Die** to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A36",
+      "kind": "Action",
+      "name": "Nauczaj Nas!",
+      "effect": "TeachUs",
+      "bottomName": "Łucznicy",
+      "battle": "Archers",
+      "top": "Zagraj tę kartę po przejęciu **Miasta** innego gracza: Skopiuj jedno z **Rozwinięć** tego gracza bez ponoszenia kosztu {Food} (użyj kosteczki z puli, nie z **Toru Wydarzeń**).\n(Gracz zatrzymuje swoje **Rozwinięcie**).",
+      "bottom": "(**Armia**) Po odkryciu: Rzuć **Kością**. Jeśli wyrzucisz **5** lub **6**, twój wróg natychmiast usuwa jedną **Jednostkę Wojskową** (przed wykonaniem rzutu na **Walkę**).",
+      "en": {
+        "name": "Teach Us!",
+        "bottomName": "Archers",
+        "top": "Play this card after capturing another player's **City**: Copy one of that player's **Advances** without paying the {Food} cost (use a cube from the supply, not from the **Event Track**).\n(The player keeps their **Advance**).",
+        "bottom": "(**Army**) After the reveal: Roll a **Die**. If you roll a **5** or **6**, your enemy immediately removes one **Army Unit** (before making the **Combat** roll)."
+      }
+    },
+    {
+      "id": "A37",
+      "kind": "Action",
+      "name": "Milicja",
+      "bottomName": "Formacja Klina",
+      "cost": { "CultureToken": 1 },
+      "effect": "Militia",
+      "battle": "WedgeFormation",
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: **Dodatkowa Akcja**: Umieść darmową {Infantry} w jednym z twoich **Miast**. (**Miasto** nie aktywuje się).",
+      "bottom": "(**Armia**) Jako **Atakujący**: Dodaj +1{CV} do swojego rzutu na **Walkę** za każdą **Jednostkę Wojskową** wroga.",
+      "en": {
+        "name": "Militia",
+        "bottomName": "Wedge Formation",
+        "top": "Pay 1 {CultureToken} to play: **Free Action**: Place a free {Infantry} in one of your **Cities**. (The **City** is not activated).",
+        "bottom": "(**Army**) As the **Attacker**: Add +1{CV} to your **Combat** roll for each enemy **Army Unit**."
+      }
+    },
+    {
+      "id": "A38",
+      "kind": "Action",
+      "name": "Milicja",
+      "bottomName": "Wysokie Morale",
+      "cost": { "CultureToken": 1 },
+      "effect": "Militia",
+      "battle": "HighMorale",
+      "top": "Zapłać 1 {CultureToken}, aby zagrać: **Dodatkowa Akcja**: Umieść darmową {Infantry} w jednym z twoich **Miast**. (**Miasto** nie aktywuje się).",
+      "bottom": "(**Armia**/**Statek**/**Forteca**) Dodaj +2{CV} do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "Militia",
+        "bottomName": "High Morale",
+        "top": "Pay 1 {CultureToken} to play: **Free Action**: Place a free {Infantry} in one of your **Cities**. (The **City** is not activated).",
+        "bottom": "(**Army**/**Ship**/**Fortress**) Add +2{CV} to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A39",
+      "kind": "Action",
+      "effect": "TechExchange",
+      "name": "Wymiana Technologii",
+      "bottomName": "Manewr Taktyczny",
+      "battle": "TacticalManeuver",
+      "top": "**Dodatkowa Akcja**: Skopiuj **Rozwinięcie** posiadane przez innego gracza, który następnie wybiera i kopiuje jedno z twoich **Rozwinięć**. Obaj robicie to bez ponoszenia kosztu {Food} (użyjcie kosteczek z puli, nie z **Toru Wydarzeń**).\nMusicie mieć **Jednostki** lub **Miasta** w zasięgu 2 **Pól** od siebie.",
+      "bottom": "(**Armia**/**Forteca**/**Statek**) Dodaj +1{CV} do swojego rzutu na **Walkę**. Następnie, po usunięciu **Poległych**: jeśli w tej **Rundzie Walki** wyeliminowałeś co najmniej jedną **Jednostkę** wroga, możesz dobrać **Kartę Akcji**.",
+      "en": {
+        "name": "Tech Exchange",
+        "bottomName": "Tactical Maneuver",
+        "top": "**Free Action**: Copy an **Advance** another player has; that player then chooses and copies one of your **Advances**. You both do this without paying the {Food} cost (use cubes from the supply, not from the **Event Track**).\nYou must have **Units** or **Cities** within 2 **Spaces** of each other.",
+        "bottom": "(**Army**/**Fortress**/**Ship**) Add +1{CV} to your **Combat** roll. Then, after removing **Casualties**: if you eliminated at least one enemy **Unit** in this **Combat Round**, you may draw an **Action Card**."
+      }
+    },
+    {
+      "id": "A40",
+      "kind": "Action",
+      "effect": "TechExchange",
+      "name": "Wymiana Technologii",
+      "bottomName": "Lepsza Pozycja",
+      "battle": "BetterPosition",
+      "top": "**Dodatkowa Akcja**: Skopiuj **Rozwinięcie** posiadane przez innego gracza, który następnie wybiera i kopiuje jedno z twoich **Rozwinięć**. Obaj robicie to bez ponoszenia kosztu {Food} (użyjcie kosteczek z puli, nie z **Toru Wydarzeń**).\nMusicie mieć **Jednostki** lub **Miasta** w zasięgu 2 **Pól** od siebie.",
+      "bottom": "(**Armia**/**Forteca**) Rzut na Walkę: Twój wróg nie może aktywować żadnych zdolności **Konfliktu**.\nNie możesz użyć, kiedy atakujesz **Miasto**.",
+      "en": {
+        "name": "Tech Exchange",
+        "bottomName": "Better Position",
+        "top": "**Free Action**: Copy an **Advance** another player has; that player then chooses and copies one of your **Advances**. You both do this without paying the {Food} cost (use cubes from the supply, not from the **Event Track**).\nYou must have **Units** or **Cities** within 2 **Spaces** of each other.",
+        "bottom": "(**Army**/**Fortress**) Combat Roll: Your enemy cannot activate any **Combat** abilities.\nYou cannot use this when attacking a **City**."
+      }
+    },
+    {
+      "id": "A41",
+      "kind": "Action",
+      "name": "Synergia Pomysłów",
+      "bottomName": "Wysokie Morale",
+      "asAction": true,
+      "effect": "IdeaSynergy",
+      "battle": "HighMorale",
+      "top": "Kup **Rozwinięcie** (użyj kosteczki z puli, nie z **Toru Wydarzeń**), a następnie zyskaj 2 {Ideas}.",
+      "bottom": "(**Armia**/**Statek**/**Forteca**) Dodaj +2{CV} do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "Idea Synergy",
+        "bottomName": "High Morale",
+        "top": "Buy an **Advance** (use a cube from the supply, not from the **Event Track**), then gain 2 {Ideas}.",
+        "bottom": "(**Army**/**Ship**/**Fortress**) Add +2{CV} to your **Combat** roll."
+      }
+    },
+    {
+      "id": "A42",
+      "kind": "Action",
+      "name": "Synergia Pomysłów",
+      "bottomName": "Flankowanie",
+      "asAction": true,
+      "effect": "IdeaSynergy",
+      "battle": "Flanking",
+      "top": "Kup **Rozwinięcie** (użyj kosteczki z puli, nie z **Toru Wydarzeń**), a następnie zyskaj 2 {Ideas}.",
+      "bottom": "(**Armia**/**Statek**) Jako **Atakujący**: Dodaj 1 **Kość** do swojego rzutu na **Walkę**.",
+      "en": {
+        "name": "Idea Synergy",
+        "bottomName": "Flank Attack",
+        "top": "Buy an **Advance** (use a cube from the supply, not from the **Event Track**), then gain 2 {Ideas}.",
+        "bottom": "(**Army**/**Ship**) As the **Attacker**: Add 1 **Die** to your **Combat** roll."
+      }
+    }
+  ]
+}

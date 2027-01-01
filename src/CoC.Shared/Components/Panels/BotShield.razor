@@ -1,0 +1,50 @@
+@* A value of the bot on a white shield, rimmed in the bot's color, and filled with it where nothing it can do is worth
+   more. A question mark while it is not weighing, a cross on what it would not do. *@
+@using System.Globalization
+
+<svg class="bot-worth @(Worth?.Best == true ? "best" : null)" viewBox="0 0 24 22" role="img" aria-label="@Shown.Says"
+     x="@(X is { } x ? Art.N(x) : null)" y="@(Y is { } y ? Art.N(y) : null)" data-worth="@Shown.Text"
+     width="@(X is null ? null : "24")" height="@(X is null ? null : "22")"
+     style="--player:@Art.Fill(Color); --ink:@Art.Ink(Color)">
+    @* Razor takes a text tag written in code for its own *@
+    @((MarkupString)$"<title>{Shown.Says}</title>")
+    <path d="M12 1 L22 4.2 V11 C22 16 17.6 19.3 12 21 C6.4 19.3 2 16 2 11 V4.2 Z" />
+    @((MarkupString)$"<text x=\"12\" y=\"13.6\">{Shown.Text}</text>")
+</svg>
+
+@code {
+    private static readonly CultureInfo Polish = CultureInfo.GetCultureInfo("pl-PL");
+
+    /// <summary>What the bot makes of it; null while it has not weighed it.</summary>
+    [Parameter, EditorRequired] public BotWorth? Worth { get; set; }
+
+    [Parameter, EditorRequired] public PlayerColor Color { get; set; }
+
+    /// <summary>Where it stands on the board; one on a button or on a tile is placed by the style sheet.</summary>
+    [Parameter] public double? X { get; set; }
+
+    [Parameter] public double? Y { get; set; }
+
+    private (string Text, string Says) Shown
+    {
+        get
+        {
+            if (Worth is not { } worth)
+            {
+                return ("?", Tr("Bot jeszcze tego nie liczy", "The bot has not weighed this yet"));
+            }
+
+            if (worth.Value is not { } value)
+            {
+                return ("✕", Tr("Bot tego teraz nie zrobi", "The bot will not do this now"));
+            }
+
+            // two places at most, so that it fits the shield
+            var tenths = Math.Round(value, 1) + 0.0;
+            // a decimal comma in Polish, a point in English
+            var text = tenths.ToString(Math.Abs(tenths) >= 10 ? "0" : "0.0",
+                English ? CultureInfo.InvariantCulture : Polish);
+            return (text, Tr($"Wartość dla bota: {text} PZ", $"Value to the bot: {text} VP"));
+        }
+    }
+}

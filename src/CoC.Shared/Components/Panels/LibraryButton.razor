@@ -1,0 +1,17 @@
+@* The great library lends one advance a turn: the tile opens the board under the map to point it out there, and
+   pressed again closes it. *@
+@inherits FlowPanel
+
+@if (Game.LibraryChoices().Count > 0)
+{
+    var says = Flow.Borrowing
+        ? Tr("Wielka Biblioteka: wskaż rozwinięcie na planszy u dołu ekranu – kliknij, żeby zrezygnować",
+            "Great Library: point to an advance on the board at the bottom of the screen – click to cancel")
+        : Tr("Wielka Biblioteka: wybierz rozwinięcie, z którego skorzystasz do końca tury",
+            "Great Library: pick an advance to use until the end of the turn");
+    <button type="button" class="wide @(Flow.Borrowing ? "active" : "")" data-library title="@says" aria-label="@says"
+            aria-pressed="@(Flow.Borrowing ? "true" : "false")" @onclick="() => Do(Flow.ToggleBorrowing)">
+        <ButtonLabel Text="@Tr("Wielka Biblioteka: wybierz rozwinięcie", "Great Library: pick an advance")"
+                     Icon="@Art.Glyph(Wonder.Library)" />
+    </button>
+}

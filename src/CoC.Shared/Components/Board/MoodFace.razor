@@ -1,0 +1,32 @@
+@* The mood token, a theatre mask on a shield as in the rulebook. Rendered inside a parent <svg>. *@
+<path d="@Shield" fill="@Fill" stroke="@Art.Dark" stroke-width="0.8" stroke-linejoin="round" />
+<path class="face" d="@Face" />
+@if (Mood == Mood.Happy)
+{
+    @* the laughing mouth is the only filled part *@
+    <path d="M-4,0.2 H4 Q3.6,4.8 0,4.8 Q-3.6,4.8 -4,0.2 Z" fill="@Art.Dark" />
+}
+
+@code {
+    /// <summary>The color of a happy city.</summary>
+    public const string Yellow = "#facc15";
+
+    // a straight top, straight sides down to the middle, then two slightly round lines meeting at the bottom
+    private const string Shield = "M-6.5,-7.5 H6.5 V0 Q5.8,5.2 0,7.5 Q-5.8,5.2 -6.5,0 Z";
+
+    [Parameter, EditorRequired] public Mood Mood { get; set; }
+
+    private string Fill => Mood switch
+    {
+        Mood.Happy => Yellow,
+        Mood.Angry => "#ef4444",
+        _ => "#d1d5db",
+    };
+
+    private string Face => Mood switch
+    {
+        Mood.Happy => "M-4.2,-2.6 q1.6,-2.4 3.2,0 M1,-2.6 q1.6,-2.4 3.2,0",
+        Mood.Angry => "M-4.4,-4.6 L-1.2,-2.2 M4.4,-4.6 L1.2,-2.2 M-2.8,-1.4 h0.1 M2.7,-1.4 h0.1 M-3.4,4 Q0,-0.4 3.4,4",
+        _ => "M-2.6,-2.4 h0.1 M2.5,-2.4 h0.1 M-3,2 h6",
+    };
+}

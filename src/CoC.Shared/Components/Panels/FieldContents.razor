@@ -1,0 +1,57 @@
+@* What stands on a field looked into during the game: one clicked on the map that has nothing of the player's on it,
+   or nothing to be done with it. It only tells; nothing is changed from here. *@
+@{
+    var hex = Game[Coord];
+}
+<section class="field-view" data-field="@($"{Coord.Column},{Coord.Row}")">
+    <h2 class="keep">
+        <span class="only-full">@Tr("Na polu", "Space")</span> (@(Coord.Column + 1), @(Coord.Row + 1))
+        <span class="only-full">· @(hex.IsBarren ? Tr("Jałowa Ziemia", "Barren Land") : Labels.Of(hex.Terrain))</span>
+    </h2>
+    @if (hex.HasSettlement)
+    {
+        <p class="city-heading" title="@($"{Game.CityName(Coord)} · {hex.CitySize} · {Labels.Of(hex.Mood)}")">
+            <span class="name">@Game.CityName(Coord)</span>
+            <span class="only-full">·</span>
+            <span>@hex.CitySize</span>
+            <span class="only-full">·</span>
+            <TextIcon Name="@hex.Mood.ToString()" />
+        </p>
+    }
+    @if (hex.Wonders.Count == 0 && hex.CityElements.Count == 0 && hex.Units.Count == 0)
+    {
+        <p class="hint keep">@Signs(Tr("Nic tu nie stoi.", "Nothing stands here."))</p>
+    }
+    else
+    {
+        <ul class="contents">
+            @foreach (var wonder in hex.Wonders)
+            {
+                <li title="@($"{Labels.Of(wonder.Type)} – {Game.Called(wonder.Color)}")">
+                    <PieceIcon Color="wonder.Color" Glyph="@Art.Glyph(wonder.Type)" Shape="PieceBadge.BadgeShape.Wonder" />
+                    <span class="only-full">@Labels.Of(wonder.Type)</span>
+                </li>
+            }
+            @foreach (var (element, color) in hex.CityElements)
+            {
+                var gives = Game.BuildingGives(element, color);
+                <li title="@($"{Labels.Of(element)} – {Game.Called(color)}" + (gives is null ? "" : $"\n{gives}"))">
+                    <PieceIcon Color="color" Glyph="@Art.Glyph(element)" Shape="Art.Shape(element)" />
+                    <span class="only-full">@Labels.Of(element)</span>
+                </li>
+            }
+            @foreach (var ((color, type), count) in hex.Units.OrderBy(u => u.Key.Color).ThenBy(u => u.Key.Type))
+            {
+                <li title="@($"{Labels.Of(type)} ×{count} – {Game.Called(color)}")">
+                    <PieceIcon Color="color" Glyph="@Art.Glyph(type)" Shape="Art.Shape(type)" />
+                    <span><span class="only-full">@Labels.Of(type)</span> ×@count</span>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
+    [Parameter, EditorRequired] public HexCoord Coord { get; set; }
+}
