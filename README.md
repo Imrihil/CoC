@@ -180,6 +180,9 @@ kurczy się do samych ikon (nazwy są w dymkach) i nadal się z niego korzysta; 
 robi to sam, dopóki go nie rozwiniesz. Wybranie akcji nie rozszerza wąskiego panelu: wybory i przyciski mieszczą
 się w nim; rozwija się sam tylko na czas fazy podsumowania, bitwy, wydarzenia oraz gdy coś czeka na rzut lub decyzję.
 Po końcu gry pokazuje rozwinięte punkty, ale `«` zwija go, żeby odsłonić mapę.
+Obok stoi przycisk, który **chowa lewy panel całkiem** – zawsze, także w czasie wydarzenia czy bitwy – i zostawia po
+nim wąski pasek z przyciskiem `»`; świeci on, gdy coś w panelu czeka na gracza. Tam, gdzie historia stoi pod lewym
+panelem (okno węższe niż 1100 px), chowa się razem z nim.
 Nigdzie nie ma pasków przewijania. Gdy coś chowa się za krawędzią panelu, mapy, planszy rozwinięć, kafelka, karty
 czy okna, przy tej krawędzi stoi mały pomarańczowy trójkącik. Kliknięcie przewija w tę stronę o ćwierć wysokości
 albo szerokości (co najmniej o linię); działa też kółko myszy, a w bok – z klawiszem Shift.
@@ -273,8 +276,8 @@ z liczbą posiadanych). Gdy okno się zwęża, najpierw
 nimi. Ikona jest kolorowa z liczbą posiadanych albo szara, gdy
 gracz nie ma z grupy żadnego. Kliknięcie dowolnej ikony rozwija nad paskiem całą planszę (6 × 2 grupy po 4 rozwinięcia
 i kolumna z kartą przywódcy nad rozwinięciami cywilizacji), od razu przewiniętą do tego, co ikona oznacza; kliknięcie
-innej ikony przewija dalej, a tej samej – zwija planszę (w bardzo wąskim oknie grupy stoją po 3 w rzędzie, przywódca
-i cywilizacja w ostatnim, i widać naraz dwa rzędy, reszta się przewija).
+innej ikony przewija dalej, a tej samej – zwija planszę (w bardzo wąskim oknie układ zostaje ten sam, ale na
+szerokość mieszczą się trzy kolumny i planszę przesuwa się w lewo i w prawo).
 Na planszy zaznacza się i odznacza rozwinięcia. Każdy gracz zaczyna z Uprawami i Górnictwem. Co robi rozwinięcie
 i co pozwala wznieść, mówi dymek po najechaniu na nie.
 
@@ -352,6 +355,8 @@ panelem i widać tam dwa ostatnie wpisy, a **▾ całość** na dole rozwija res
 przerywaną linią; miasta mają nazwy M1, M2… albo – z [cywilizacją](#cywilizacje) – historyczne. Figurki i miasta są
 wypukłe jak kafle mapy, a Barbarzyńcy są na niej prawie czarni, żeby nie ginęli w górach (w panelach zostają szarzy).
 
+Przyciski, które coś zatwierdzają albo kończą (✓: zatwierdzenie akcji, **Zakończ ruch**, **Zatwierdź ułożenie**
+kafla, **Gotowe**), są zielone; czerwone jest tylko zakończenie tury przed wykorzystaniem akcji.
 Nad przyciskiem, który zatwierdza akcję, panel pokazuje też, co przyjdzie **samo z siebie** (zielone „+”, z nazwą
 tego, co to daje): np. Ideę z Powszechnej Edukacji przy zbieraniu w mieście z Akademią, żywność z Kanałów i Pól
 Ryżowych, żeton z rozwinięcia czy kartę z Obserwatorium. Przy zbieraniu takie premie stoją wśród zbieranych surowców

@@ -140,7 +140,7 @@
                 }
             </div>
         }
-        <button type="button" data-spying-done @onclick="() => Do(Game.EndSpying)"><ButtonLabel
+        <button type="button" class="primary" data-spying-done @onclick="() => Do(Game.EndSpying)"><ButtonLabel
             Text="@Tr("Gotowe", "Done")" Icon="@Art.CheckIcon" /></button>
     </div>
 }
@@ -223,7 +223,7 @@
                 </button>
             }
         </div>
-        <button type="button" @onclick="() => Do(Game.EndGoldSwaps)"><ButtonLabel
+        <button type="button" class="primary" @onclick="() => Do(Game.EndGoldSwaps)"><ButtonLabel
             Text="@Tr("Gotowe", "Done")" Icon="@Art.CheckIcon" /></button>
     </div>
 }

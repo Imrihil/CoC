@@ -78,6 +78,10 @@ public sealed partial class GameState
     public IReadOnlyList<string> ChoreOptions() =>
         Chore is { } chore ? [.. Options(chore).Select(option => option.Label)] : [];
 
+    /// <summary>Which of those answers confirm what was being chosen, and so end the asking.</summary>
+    public IReadOnlyList<bool> ChoreConfirms() =>
+        Chore is { } chore ? [.. Options(chore).Select(option => option.Confirms)] : [];
+
     /// <summary>
     /// Which of those answers are not to be read by whoever looks on: the ones naming a card, while the one asked is
     /// not the player whose turn it is.
@@ -135,12 +139,16 @@ public sealed partial class GameState
     // an answer to a chore, with the fields it is about, if it is about any: the map offers those
     private sealed record Answer(
         string Label, Action Apply, IReadOnlyList<HexCoord> Fields, (PlayerColor Color, UnitType Type)? Unit = null,
-        bool NamesCard = false, PlayerColor? Seat = null, Forfeit? Forfeit = null, Resource? Gets = null);
+        bool NamesCard = false, PlayerColor? Seat = null, Forfeit? Forfeit = null, Resource? Gets = null,
+        bool Confirms = false);
 
     // the answers to a chore, in the order the buttons show them
     private sealed class Choices : List<Answer>
     {
         public void Add(string label, Action apply) => Add(new Answer(label, apply, []));
+
+        // an answer that says what has been chosen is the way it stays
+        public void Confirm(string label, Action apply) => Add(new Answer(label, apply, [], Confirms: true));
 
         // an answer that brings a token
         public void Add(string label, Action apply, Resource gets) =>
@@ -184,7 +192,7 @@ public sealed partial class GameState
                 PeekOptions(chore, choices.Add);
                 break;
             case ChoreKind.Lay:
-                LayOptions(chore, choices.Add);
+                LayOptions(chore, choices);
                 break;
             case ChoreKind.Restore:
                 RestoreOptions(chore, choices.Add);
@@ -499,7 +507,7 @@ public sealed partial class GameState
 
         if (chore.Done > 0 && choices.Count > 0)
         {
-            choices.Add(Tr("Wystarczy", "Enough"), () => Turn.Chores.Remove(chore));
+            choices.Confirm(Tr("Wystarczy", "Enough"), () => Turn.Chores.Remove(chore));
         }
     }
 
@@ -607,7 +615,7 @@ public sealed partial class GameState
         // nothing left to give up ends it as well
         if (chore.Done > 0 || choices.Count == 0)
         {
-            choices.Add(Tr("Wystarczy", "Enough"), () => Turn.Chores.Remove(chore));
+            choices.Confirm(Tr("Wystarczy", "Enough"), () => Turn.Chores.Remove(chore));
         }
     }
 
@@ -969,7 +977,7 @@ public sealed partial class GameState
 
         if (choices.Count > 0)
         {
-            choices.Add(Tr("Wystarczy", "Enough"), () => Turn.Chores.Remove(chore));
+            choices.Confirm(Tr("Wystarczy", "Enough"), () => Turn.Chores.Remove(chore));
         }
     }
 

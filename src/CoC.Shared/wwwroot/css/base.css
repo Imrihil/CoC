@@ -128,6 +128,11 @@ button.danger {
     --field: 38px;
 }
 
+/* the left panel put away altogether, for the map: a rail with the button that brings it back */
+.app.side-folded {
+    --side: 38px;
+}
+
 .app.ingame {
     grid-template: "top top top" auto "side board field" minmax(0, 1fr) / var(--side) minmax(0, 1fr) var(--field);
 }
@@ -142,6 +147,15 @@ button.danger {
 
     .app.ingame.field-closed {
         grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+
+    /* the history stands under the left panel here, and goes with it */
+    .app.ingame.side-folded .sidebar {
+        grid-area: 2 / 1 / -1 / 2;
+    }
+
+    .app.ingame.side-folded .field-panel {
+        display: none;
     }
 }
 
@@ -374,6 +388,34 @@ button.danger {
 
 .closed .panel-toggle {
     height: 38px;
+}
+
+.panel-toggle button svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+    margin: auto;
+    fill: currentColor;
+}
+
+.sidebar.closed > :not(.panel-toggle) {
+    display: none;
+}
+
+.sidebar.closed > .panel-toggle {
+    justify-content: center;
+    height: auto;
+    padding: 6px 0;
+    background: none;
+}
+
+.sidebar.closed > .panel-toggle button {
+    margin: 0;
+}
+
+.panel-toggle button.waiting {
+    background: #8a5a12;
+    border-color: #ffb454;
 }
 
 /* No scrollbar anywhere. A small triangle at an edge says something is hidden past it, and a press of it goes there;

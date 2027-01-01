@@ -166,7 +166,7 @@
                 : Game.CanSkipEvent(drawn) ? null
                 : drawn is null ? Tr("Najpierw dokończ to, co czeka", "Finish what is waiting first")
                 : Waits(drawn);
-            <button type="button" data-event="done" disabled="@(waits is not null)" title="@waits"
+            <button type="button" data-event="done" class="primary" disabled="@(waits is not null)" title="@waits"
                     @onclick="() => SeenTo(drawn)"><ButtonLabel Text="@Tr("Gotowe", "Done")"
                     Icon="@Art.CheckIcon" /></button>
         }
@@ -191,6 +191,7 @@
             var seats = Game.ChoreSeats();
             var covered = _shown != chore;
             var fields = Game.ChoreFields();
+            var confirms = Game.ChoreConfirms();
             var only = Flow.NarrowedTo;
         }
         @if (mine && fields.Any(about => about.Count > 0))
@@ -211,7 +212,8 @@
             var at = i;
             if ((!covered || !secrets[at]) && (only is not { } field || fields[at].Contains(field)))
             {
-                <button type="button" data-option="@at" class="@(seats[at] is null ? null : "in-color")"
+                <button type="button" data-option="@at"
+                        class="@(confirms[at] ? "primary" : seats[at] is null ? null : "in-color")"
                         style="@(seats[at] is { } seat ? $"--player:{Art.Fill(seat)}; --ink:{Art.Ink(seat)}" : null)"
                         @onclick="() => Do(() => Flow.Answer(at))">@Signs(choices[at])</button>
             }

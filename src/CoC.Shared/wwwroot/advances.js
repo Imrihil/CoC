@@ -4,7 +4,10 @@ window.cocAdvances = {
         const board = document.getElementById('advance-board');
         const target = board?.querySelector(part);
         if (target) {
-            board.scrollTop += target.getBoundingClientRect().top - board.getBoundingClientRect().top;
+            // down to it in a low window, and sideways to it in a narrow one
+            const to = target.getBoundingClientRect();
+            const from = board.getBoundingClientRect();
+            board.scrollBy(to.left - from.left, to.top - from.top);
         }
     }
 };

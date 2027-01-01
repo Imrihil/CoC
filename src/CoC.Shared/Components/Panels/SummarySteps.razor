@@ -42,7 +42,7 @@
                              title="@Tr($"{CardMarkup.About(card)}\nKarta {card.Id}",
                                  $"{CardMarkup.About(card)}\nCard {card.Id}")">
                             <span><em>@name</em> @Tr("za", "for") @Signs($"2 {{{cost}}}")</span>
-                            <button type="button" data-take="@card.Id"
+                            <button type="button" class="primary" data-take="@card.Id"
                                     @onclick="() => Do(() => Game.AnswerPaidGoal(card.Id, cost, true))"><ButtonLabel
                                     Text="@Tr("Zrealizuj", "Complete")" Icon="@Art.CheckIcon" /></button>
                             <button type="button" data-leave="@card.Id"

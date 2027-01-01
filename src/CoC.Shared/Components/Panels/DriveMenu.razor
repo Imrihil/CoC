@@ -124,7 +124,7 @@
                                 <p class="hint problem">@Tr("Plik nie jest jeszcze udostępniony przeciwnikowi.",
                                     "The file has not been shared with the opponent yet.")</p>
                                 @EmailField()
-                                <button type="button" class="wide" data-share disabled="@(!Online.SignedIn || !Mail)"
+                                <button type="button" class="wide primary" data-share disabled="@(!Online.SignedIn || !Mail)"
                                         @onclick="Share">
                                     <ButtonLabel Text="@Tr("Udostępnij", "Share")" Icon="@Art.CheckIcon" />
                                 </button>

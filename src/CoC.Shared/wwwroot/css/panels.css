@@ -935,6 +935,7 @@ label.check {
     /* too narrow for a button floating in the corner: it gets a bar of its own */
     .panel-toggle {
         justify-content: center;
+        gap: 6px;
         height: auto;
         padding: 6px 0;
         background: #23272d;
@@ -1090,14 +1091,15 @@ label.check {
         z-index: 1;
         justify-content: center;
         margin: -8px -6px 0;
-        padding: 10px 26px 10px 2px;
+        padding: 10px 26px;
         font-size: 11px;
         letter-spacing: 0;
     }
 
+    /* a button on either side of the name */
     .panel-toggle:has(+ section > .turn-title) {
         z-index: 2;
-        justify-content: flex-end;
+        justify-content: space-between;
         height: 0;
         padding: 0;
         background: none;
@@ -1106,7 +1108,7 @@ label.check {
     .panel-toggle:has(+ section > .turn-title) button {
         width: 21px;
         height: 30px;
-        margin: 4px 3px 0 0;
+        margin: 4px 3px 0;
     }
 
     .turn-buttons {

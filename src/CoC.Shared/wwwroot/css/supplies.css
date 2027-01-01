@@ -716,22 +716,12 @@
     }
 }
 
-/* three groups a row here, with the leader's card and the civilization in a row of their own at the end; two of the
-   five rows show at once, to leave some of the map */
+/* still seven by two here, three columns of it in sight, and the board goes sideways to the others */
 @container (max-width: 500px) {
     .advance-board {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        max-height: min(270px, 55vh);
-    }
-
-    .advance-board > .leader-card {
-        grid-column: 1;
-        grid-row: 5;
-    }
-
-    .advance-board > .civ-group {
-        grid-column: 2;
-        grid-row: 5;
+        grid-template-columns: repeat(7, calc((100% - 8px) / 3));
+        justify-content: start;
+        overflow-x: auto;
     }
 
     /* fourteen icons in a row need every bit of it */

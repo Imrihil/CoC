@@ -325,7 +325,7 @@ public sealed partial class GameState
         }
     }
 
-    private void LayOptions(Chore chore, Action<string, Action> choose)
+    private void LayOptions(Chore chore, Choices choices)
     {
         if (chore.Laying is not { } laying)
         {
@@ -334,7 +334,7 @@ public sealed partial class GameState
 
         if (laying.Ways.Count > 1)
         {
-            choose(Tr("Obróć kafel", "Turn the tile"), () =>
+            choices.Add(Tr("Obróć kafel", "Turn the tile"), () =>
             {
                 laying.At = (laying.At + 1) % laying.Ways.Count;
                 Lay(laying);
@@ -348,11 +348,11 @@ public sealed partial class GameState
         var places = Places(laying);
         if (places.Count > 1)
         {
-            choose(Tr("Przestaw statek na inne pole morza", "Move the ship to another sea space"), () =>
+            choices.Add(Tr("Przestaw statek na inne pole morza", "Move the ship to another sea space"), () =>
                 Station(laying, places[(places.IndexOf(laying.Stands!.Value) + 1) % places.Count]));
         }
 
-        choose(Tr("Zatwierdź ułożenie", "Confirm layout"), () =>
+        choices.Confirm(Tr("Zatwierdź ułożenie", "Confirm layout"), () =>
         {
             Turn.Chores.Remove(chore);
             Ground(laying);

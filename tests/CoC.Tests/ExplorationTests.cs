@@ -115,6 +115,8 @@ public class ExplorationTests
         Assert.NotNull(game.Laying);
         var before = fields.Select(at => game[at].Terrain).ToList();
         Assert.False(game.CanUndo);
+        // only the button that confirms the layout is drawn as a confirmation
+        Assert.Equal(game.ChoreOptions().Select(option => option == "Zatwierdź ułożenie"), game.ChoreConfirms());
 
         Assert.True(game.DoChore(game.ChoreOptions().ToList().IndexOf("Obróć kafel")));
         var turned = fields.Select(at => game[at].Terrain).ToList();
