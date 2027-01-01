@@ -237,7 +237,8 @@ Wyjątkiem są osadnicy: ponad 4 na polu są przy wczytywaniu pomijani.
 ## Zasoby i żetony
 
 W rozgrywce pod mapą jest pasek z tym, co ma aktywny gracz, a kolor wybiera się zakładkami nad jego lewym
-brzegiem. Na pasku są: żywność, drewno, ruda, złoto i idee oraz żetony nastroju i kultury. W tej samej kolejności surowce stoją wszędzie:
+brzegiem. Ostatnia zakładka, ze strzałką, chowa cały pasek, żeby widać było całą mapę, i przywraca go; pasek wraca
+też sam, gdy trzeba na nim wybrać rozwinięcie albo kartę. Na pasku są: żywność, drewno, ruda, złoto i idee oraz żetony nastroju i kultury. W tej samej kolejności surowce stoją wszędzie:
 w kosztach, płatnościach, wyborach, szlakach handlowych i historii. Panel ma odcień koloru tego gracza, a nazwy zasobów są w dymkach. Ikony zasobów to koła, jak w
 grze (kwadraty są dla rozwinięć): białe rysunki na tłach o ton ciemniejszych niż teren, z którego się je zbiera (drewno
 ma brąz pni drzew na polach lasu). Liczba stoi w kółku w prawym dolnym rogu ikony (zero na szaro). Wszędzie, gdzie coś
@@ -271,8 +272,9 @@ z liczbą posiadanych). Gdy okno się zwęża, najpierw
 żetony nastroju i kultury przechodzą pod zasoby, a dopiero w bardzo wąskim ikony stają w jednym rzędzie nad
 nimi. Ikona jest kolorowa z liczbą posiadanych albo szara, gdy
 gracz nie ma z grupy żadnego. Kliknięcie dowolnej ikony rozwija nad paskiem całą planszę (6 × 2 grupy po 4 rozwinięcia
-i kolumna z kartą przywódcy nad rozwinięciami cywilizacji), a ponowne ją zwija (w bardzo wąskim oknie grupy stoją
-po 3 w rzędzie, przywódca i cywilizacja w ostatnim, i widać naraz dwa rzędy, reszta się przewija).
+i kolumna z kartą przywódcy nad rozwinięciami cywilizacji), od razu przewiniętą do tego, co ikona oznacza; kliknięcie
+innej ikony przewija dalej, a tej samej – zwija planszę (w bardzo wąskim oknie grupy stoją po 3 w rzędzie, przywódca
+i cywilizacja w ostatnim, i widać naraz dwa rzędy, reszta się przewija).
 Na planszy zaznacza się i odznacza rozwinięcia. Każdy gracz zaczyna z Uprawami i Górnictwem. Co robi rozwinięcie
 i co pozwala wznieść, mówi dymek po najechaniu na nie.
 

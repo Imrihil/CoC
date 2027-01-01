@@ -11,8 +11,16 @@
                 title="@Game.Called(color)" aria-label="@Game.Called(color)" aria-pressed="@(Color == color ? "true" : "false")"
                 @onclick="() => ColorChanged.InvokeAsync(color)"></button>
     }
+    @{
+        var folding = _hidden ? Tr("Pokaż dolny pasek", "Show the bottom bar")
+            : Tr("Schowaj dolny pasek", "Hide the bottom bar");
+    }
+    <button type="button" class="fold-bar" title="@folding" aria-label="@folding"
+            aria-expanded="@(_hidden ? "false" : "true")" @onclick="Fold">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@(_hidden ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6")" /></svg>
+    </button>
 </div>
-<section class="supply @(ReadOnly ? "readonly" : "")" style="--player:@Art.Fill(Color)"
+<section class="supply @(ReadOnly ? "readonly" : "")" style="--player:@Art.Fill(Color)" hidden="@_hidden"
          aria-label="@Tr("Zasoby gracza", "Player resources"): @Game.Called(Color)">
     @if (Color != PlayerColor.Barbarians)
     {
@@ -249,9 +257,34 @@
     // the kind of card whose icon the cards were last asked for by
     private CardKind? _at;
 
+    // put away by hand, so that the whole map is seen; a pick of an advance or a call for the cards brings it back
+    private bool _hidden;
+    private bool _cardsWere;
+
+    private Task Fold()
+    {
+        _hidden = !_hidden;
+        if (!_hidden)
+        {
+            return Task.CompletedTask;
+        }
+
+        // what was unfolded is put away with it, but for the board a pick holds up
+        _board = false;
+        _scale = false;
+        _cardsWere = false;
+        return CardsOpen ? CardsOpenChanged.InvokeAsync(false) : Task.CompletedTask;
+    }
+
     // picking an advance needs the board, which the cards would cover
     protected override Task OnParametersSetAsync()
     {
+        if (Unfolded && !_unfolded || CardsOpen && !_cardsWere)
+        {
+            _hidden = false;
+        }
+
+        _cardsWere = CardsOpen;
         if (!CardsOpen)
         {
             _at = null;

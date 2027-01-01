@@ -1,3 +1,14 @@
+// An icon under the board stands for a part of it: the board is scrolled to that part, within itself only.
+window.cocAdvances = {
+    show(part) {
+        const board = document.getElementById('advance-board');
+        const target = board?.querySelector(part);
+        if (target) {
+            board.scrollTop += target.getBoundingClientRect().top - board.getBoundingClientRect().top;
+        }
+    }
+};
+
 // An advance's tile scrolls to show the rest of what it does. Once the pointer or the focus leaves it, it is back at
 // its name. Listened for on the list item too, as a button that is disabled may stay silent. A triangle over a tile
 // (edges.js) counts as the tile it tells about, though it lies elsewhere.

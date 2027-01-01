@@ -853,3 +853,28 @@ button.color.active {
     height: 22px;
     margin-bottom: 0;
 }
+
+/* the last tab puts the whole bar away, and brings it back */
+button.fold-bar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 18px;
+    margin: 0 0 2px 8px;
+    padding: 0;
+    color: #e5e7eb;
+    background: #2f343d;
+    border: 1px solid #565d69;
+    border-bottom: 0;
+    border-radius: 7px 7px 0 0;
+}
+
+button.fold-bar svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+}

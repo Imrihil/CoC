@@ -1,6 +1,7 @@
 @* The active player's advances: an icon for every group, with how many of its four they have, grey when none, and
    beside them one for the leader over one for the civilization's advances. Any of the icons unfolds the whole board
-   above them, where the advances are marked and unmarked. *@
+   above them, scrolled to what it stands for, where the advances are marked and unmarked. *@
+@inject IJSRuntime Js
 @{
     var civilization = Game.CivilizationOf(Color);
 }
@@ -230,7 +231,7 @@
                 var label = $"{Labels.Of(group)}: {count} {Tr("z", "of")} {Advances.PerGroup}";
                 <button type="button" data-group="@group" title="@label" aria-label="@label"
                         aria-expanded="@(Open || Unfolded ? "true" : "false")" aria-controls="advance-board"
-                        @onclick="Unfold">
+                        @onclick="@(() => Unfold($"[data-group='{group}']"))">
                     <svg viewBox="0 0 34 34" aria-hidden="true">
                         <rect x="1" y="1" width="28" height="28" rx="6" fill="@(count > 0 ? Art.Fill(group) : NoneFill)"
                               stroke="@(count > 0 ? "#ffffff59" : NoneRim)" />
@@ -256,14 +257,16 @@
     @* the leader has the shape of its piece on the map, apart from the crown of autocracy *@
     <button type="button" class="leader-tab" aria-label="@leaderLabel"
             title="@(leading is null ? leaderLabel : $"{leaderLabel}\n{LeaderText(leading)}")"
-            aria-expanded="@(Open || Unfolded ? "true" : "false")" aria-controls="advance-board" @onclick="Unfold">
+            aria-expanded="@(Open || Unfolded ? "true" : "false")" aria-controls="advance-board"
+            @onclick="@(() => Unfold(".leader-card"))">
         <svg viewBox="0 0 34 34" aria-hidden="true">
             <PieceBadge Color="Color" Glyph="@Art.Glyph(UnitType.Leader)" Shape="PieceBadge.BadgeShape.Patch"
                         Size="26" X="15" Y="15" Absent="!leaderThere" />
         </svg>
     </button>
     <button type="button" class="civ-tab" title="@civLabel" aria-label="@civLabel"
-            aria-expanded="@(Open || Unfolded ? "true" : "false")" aria-controls="advance-board" @onclick="Unfold">
+            aria-expanded="@(Open || Unfolded ? "true" : "false")" aria-controls="advance-board"
+            @onclick="@(() => Unfold(".civ-group"))">
         <svg viewBox="0 0 34 34" aria-hidden="true">
             <rect x="1" y="1" width="28" height="28" rx="6" fill="@(brought > 0 ? Art.Fill(Color) : NoneFill)"
                   stroke="@(brought > 0 ? "#ffffff59" : NoneRim)" />
@@ -292,6 +295,9 @@
     private PlayerColor _shown;
     // the tab of the leader card pressed, if any was
     private int? _leader;
+    // the part of the board the icon pressed last stands for, and the one still to be scrolled to
+    private string? _at;
+    private string? _goTo;
 
     [Parameter, EditorRequired] public GameState Game { get; set; } = null!;
     [Parameter] public PlayerColor Color { get; set; }
@@ -403,10 +409,29 @@
         }
     }
 
-    private Task Unfold()
+    // an icon unfolds the board at its part, or moves along to it; pressed again, it puts the board away. One held up
+    // by a pick is only moved along
+    private Task Unfold(string part)
     {
         _pending = null;
-        return OpenChanged.InvokeAsync(!Open);
+        if (Open && !Unfolded && _at == part)
+        {
+            _at = null;
+            return OpenChanged.InvokeAsync(false);
+        }
+
+        _at = _goTo = part;
+        return Open || Unfolded ? Task.CompletedTask : OpenChanged.InvokeAsync(true);
+    }
+
+    // the board is scrolled once it stands on the page
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_goTo is { } part && (Open || Unfolded))
+        {
+            _goTo = null;
+            await Js.InvokeVoidAsync("cocAdvances.show", part);
+        }
     }
 
     private Task ChooseLeader(int leader) =>

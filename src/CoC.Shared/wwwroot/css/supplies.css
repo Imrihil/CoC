@@ -11,6 +11,11 @@
     border-top: 3px solid var(--player);
 }
 
+/* put away by the last of the color tabs */
+.supply[hidden] {
+    display: none;
+}
+
 /* the forms of government stand together in a frame, which takes no room of its own: it lies behind the three
    columns they already have */
 .advance-board > .others, .advance-strip > .others {
