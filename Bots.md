@@ -68,7 +68,7 @@ turę. Liczy ocenione stoły, nie czas, więc gra tak samo na szybkim i wolnym k
 | 5.2 | zakłada trzecie miasto: dobre miejsce liczy dla jednego osadnika, miasta warte 2,5 raza więcej | +1,6 PZ wobec 5.1 (od +0,3 do +2,9), 59% wygranych, 4,1 miasta zamiast 3,7 |
 
 Czego próbowano bez skutku: planu dalszego miasta i celu na dwie tury oraz rozgrywania drugiej tury dla najlepszych
-planów (gałąź `feature/two-turns` w starym repozytorium); tego, by cel był tym cenniejszy, im bliżej spełnienia;
+planów; tego, by cel był tym cenniejszy, im bliżej spełnienia;
 podniesienia wartości wszystkich rozwinięć (+1,0 i +0,8 PZ, za mało, by to uznać).
 
 **Został**, bo jest najsilniejszy i ma osobny kod, na którym da się budować dalej. Nazwę „mistrzowski” stracił, bo do
