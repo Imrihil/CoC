@@ -1113,7 +1113,7 @@ surowce i rękę. Wie tylko to, co wiedziałby człowiek przy stole – nie zagl
 nieodkryty teren. Kolorów botów może być dowolnie wiele, także same boty, i można je mieszać z ludźmi i IBO. Na liście
 graczy bot ma ikonę robota.
 
-Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.1.0` – myślący), więc nazwy można kiedyś zmienić bez
+Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.2.0` – myślący), więc nazwy można kiedyś zmienić bez
 psucia zapisów. O tym, który to bot, mówi pierwsza liczba (jego generacja); druga rośnie, gdy zmienia się jego gra.
 Bot, którego już nie ma, oddaje kolor szybkiemu.
 
@@ -1239,6 +1239,8 @@ Trzyma się też zasad gracza:
   Barbarzyńców z sąsiedniego), chce mieć w nim o 1 obrońcę więcej, niż ono liczy (Forteca liczy się za jednego), i nie
   osłabiać go dla ataku. Atakować chce co najmniej o 1 jednostką więcej, niż stoi na polu (o 2 przy Fortecy), i wysyła
   tylu, ilu może odejść bez osłabiania miasta.
+- **Miasta:** nowe ceni wysoko, a dobre miejsce na miasto liczy tylko dla jednego osadnika, więc drugiego nie trzyma
+  po to samo.
 - **Miejsce na nowe miasta:** trzecie i każde następne zakłada tylko tam, gdzie sięga lądu spoza kafli startowych, przy
   którym nie ma jeszcze jego miasta, a największemu miastu zostawia obok co najmniej 2 wolne pola do zbierania. W
   ostatniej turze gry obu ograniczeń nie ma, a pierwszego nie ma też na mapie, na której od początku nie było czego

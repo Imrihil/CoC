@@ -360,9 +360,10 @@ public sealed partial class ThinkingBrain
     /// turned over in the game, beside no city there is. On a map with nothing to turn over the question is not asked,
     /// nor in the last turn, when a settlement is a point and nothing else.
     /// </summary>
-    internal static bool Barren(GameState game, PlayerColor color, HexCoord field)
+    internal static bool Barren(GameState game, PlayerColor color, HexCoord field, HexCoord? planned = null)
     {
-        var cities = game.Cities(color);
+        // a place another settler is counted for stands for a city there
+        var cities = planned is { } one ? [.. game.Cities(color), one] : game.Cities(color).ToList();
         if (cities.Count < 2 || TurnsLeft(game) == 0
             || game.Turn.Laid.Count == 0 && !game.Hexes.Any(hex => hex.IsFaceDown))
         {

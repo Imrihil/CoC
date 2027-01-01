@@ -324,18 +324,16 @@ public sealed partial class ThinkingBrain
     {
         var (game, color) = (table.Game, table.Color);
         var (settlers, army, ships, near) = (0, 0, 0, 0);
-        double spot = 0;
-        var spotted = 0;
+        List<HexCoord> settling = [];
         foreach (var (hex, _, type, count) in table.Mine)
         {
             switch (type)
             {
                 case UnitType.Settler:
                     settlers += count;
-                    if (spotted < 2)
+                    if (settling.Count < 2)
                     {
-                        spot += Spot(table, hex.Coord);
-                        spotted++;
+                        settling.Add(hex.Coord);
                     }
 
                     break;
@@ -360,7 +358,7 @@ public sealed partial class ThinkingBrain
         }
 
         Add(parts, Feature.Settlers, Math.Min(2, settlers));
-        Add(parts, Feature.SettlerSpot, spot);
+        Add(parts, Feature.SettlerSpot, Spots(table, settling));
         Add(parts, Feature.Army, Math.Min(8, army));
         Add(parts, Feature.ArmyNear, Math.Min(4, near));
         Add(parts, Feature.Ships, Math.Min(3, ships));
@@ -374,18 +372,40 @@ public sealed partial class ThinkingBrain
         }
     }
 
-    // how good the best place for a city is that a settler on the field could soon reach, from 0 to 1
-    private static double Spot(Table table, HexCoord from)
+    // the places the settlers could found, each counted once: the better one first, then what it leaves the other
+    private static double Spots(Table table, List<HexCoord> settlers)
+    {
+        if (settlers.Count == 0)
+        {
+            return 0;
+        }
+
+        var first = Spot(table, settlers[0], null);
+        if (settlers.Count == 1)
+        {
+            return first.Value;
+        }
+
+        var second = Spot(table, settlers[1], null);
+        var (best, other) = second.Value > first.Value ? (second, settlers[0]) : (first, settlers[1]);
+        return best.Value + Spot(table, other, best.Site).Value;
+    }
+
+    // how good the best place for a city is that a settler on the field could soon reach, from 0 to 1, and where it is.
+    // A city already counted on for another settler takes the fields beside it
+    private static (double Value, HexCoord? Site) Spot(Table table, HexCoord from, HexCoord? taken)
     {
         var (game, color) = (table.Game, table.Color);
         double best = 0;
+        HexCoord? site = null;
         for (var apart = 0; apart <= 3; apart++)
         foreach (var coord in Ring(from, apart))
         {
             if (!game.Contains(coord) || game[coord] is var hex && (!hex.IsLand || hex.IsFaceDown || hex.IsBarren
                     || hex.CityElements.Count > 0 || hex.Terrain == Terrain.Wasteland)
                 // a site the rules of play leave be is none to walk to
-                || Crowds(game, color, coord) || Barren(game, color, coord))
+                || taken is { } other && coord.Apart(other) <= 1
+                || Crowds(game, color, coord) || Barren(game, color, coord, taken))
             {
                 continue;
             }
@@ -404,17 +424,21 @@ public sealed partial class ThinkingBrain
                     fields += 0.4;
                 }
                 else if (Gives(game, color, coord, field)
-                         && !table.Cities.Any(city => city.Coord.Apart(next) <= 1))
+                         && !table.Cities.Any(city => city.Coord.Apart(next) <= 1)
+                         && !(taken is { } planned && planned.Apart(next) <= 1))
                 {
                     fields += field.Terrain == Terrain.Plain ? 1.2 : 1;
                 }
             }
 
             var value = Math.Min(1, fields / 4) / (1 + 0.6 * apart);
-            best = Math.Max(best, value);
+            if (value > best)
+            {
+                (best, site) = (value, coord);
+            }
         }
 
-        return best;
+        return (best, site);
     }
 
     private static void Explored(Table table, Span<double> parts)

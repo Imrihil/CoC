@@ -7,23 +7,6 @@ odtwarzano). Ścieżki są od `src/CoC.Shared`. „Mała” praca to pojedyncze 
 **Stan na 28.12:** punkty 1–3 z listy poniżej są zrobione (w tabelach oznaczone ✔). Przy okazji reguły, których pilnował
 tylko interfejs, przeszły do gry, a obsługa formatów zapisu 1–3 została usunięta.
 
-### Wycena celów i rozwinięć w myślącym (1.01)
-
-Różnice w PZ na partię przeciw myślącemu 5.0 (po 96 partii; żadna nie wychodzi poza błąd, ok. ±1,2–1,9):
-
-| Wariant | PZ | wygrane |
-|---|---|---|
-| im bliżej celu, tym cenniej (bliskość w kwadracie) | −0,3 i −0,4 | 52% |
-| wszystkie rozwinięcia warte 1,6 raza więcej | +1,0 i +0,8 | 55% i 51% |
-| rozwinięcia otwierające drogę do celu | +0,6 | 55% |
-| dwa ostatnie razem | −0,3 | 48% |
-
-Włączone są tylko rozwinięcia otwierające drogę do celu (wersja 5.1.0): przy celach o budynkach, statkach, słoniach,
-jeździe i formie rządów bot nie widział wcześniej żadnego postępu. Wagi rozwinięć zostały bez zmian.
-
-Nadal nie działa cel „Rządy” (0–2 razy na 96 partii): dwa rozwinięcia wstępne i cztery z grupy to za daleko na plan
-jednej tury.
-
 ## Kolejność, którą proponuję
 
 1. ✔ **Odciąć logikę od polskich napisów** (mała) – bez tego wersja angielska będzie źle działać.
@@ -267,15 +250,48 @@ Pomysły, w kolejności spodziewanego zysku:
 - wartość surowców malejąca z zapasem i zależna od tego, na co są potrzebne (cud, cel);
 - celowanie w Barbarzyńców o kilka pól.
 
-### Boty: błędy zostawione, bo zmieniłyby grę starszych wersji albo wymagają pomiaru
+### Dwa boty (1.01)
 
-- **Magazyn wyceniany na odwrót** (planujący i strategiczny, `HeuristicBrain2.Position.cs`): liczona jest wartość
-  dobrania kolejnych jednostek zamiast trzymanych, więc pełny magazyn jest wart zero. Poprawka wymaga strojenia
-  `PosStore` od nowa.
-- W kopii stołu planujących botów rywale „trzymają” także spełnione już cele, co zawyża ich wagę.
-- Planujący nigdy nie wybiera części swoich zamiarów (rozwinięcia, miasta przy trzech, dochód, wojsko), bo przegrywają
-  ze stałą wagą celu.
-- Klasyczny i nowy czytają teren zakrytych pól na ręcznie narysowanych mapach.
-- W talii celów są dwie karty „Rządy”; po spełnieniu jednej nowy bot liczy drugą jak cel bitewny.
-- Limit czasu na planowanie sprawia, że gra botów planujących (i wynik areny) zależy od szybkości komputera.
-- Strategiczny: plan przerwany limitem czasu może zastąpić lepszy, wcześniej dokończony (pomysł: trzymać najlepszy).
+Boty nowy, planujący i strategiczny usunięto: grały podobnie do pozostałych i żaden nie był potrzebny. Nowy wygrywał
+z klasycznym 60% partii (+1,0 PZ, 96 partii), strategiczny ok. 73% (+5 PZ), tyle co mistrzowski lub mniej (w
+bezpośrednich grach mistrzowski wygrał 53%, +1,6 PZ, w granicy błędu). Zostały **szybki** (dawny klasyczny,
+`QuickBrain`) i **myślący** (dawny mistrzowski, `ThinkingBrain`). Wyżej nazwy są takie, jak w chwili pisania. Kod
+usuniętych jest w historii gita.
+
+Znane w botach, które zostały:
+
+- Myślący nie idzie osadnikiem odkryć kafla obok, choć strategiczny to robił: w takiej turze bierze rozwinięcia (test
+  w `BotRulesTests` jest pominięty).
+- Szybki czyta teren zakrytych pól na ręcznie narysowanych mapach.
+- W kopii stołu myślącego rywale „trzymają” także spełnione już cele, co może zawyżać ich wagę (do sprawdzenia).
+
+### Wycena celów i rozwinięć w myślącym (1.01)
+
+Różnice w PZ na partię przeciw myślącemu 5.0 (po 96 partii; żadna nie wychodzi poza błąd, ok. ±1,2–1,9):
+
+| Wariant | PZ | wygrane |
+|---|---|---|
+| im bliżej celu, tym cenniej (bliskość w kwadracie) | −0,3 i −0,4 | 52% |
+| wszystkie rozwinięcia warte 1,6 raza więcej | +1,0 i +0,8 | 55% i 51% |
+| rozwinięcia otwierające drogę do celu | +0,6 | 55% |
+| dwa ostatnie razem | −0,3 | 48% |
+
+Włączone są tylko rozwinięcia otwierające drogę do celu (wersja 5.1.0): przy celach o budynkach, statkach, słoniach,
+jeździe i formie rządów bot nie widział wcześniej żadnego postępu. Wagi rozwinięć zostały bez zmian.
+
+Nadal nie działa cel „Rządy” (0–2 razy na 96 partii): dwa rozwinięcia wstępne i cztery z grupy to za daleko na plan
+jednej tury.
+
+### Miasta w myślącym (1.01)
+
+Myślący nie zakładał trzeciego miasta, choć mógł: dwaj osadnicy liczyli sobie to samo jedyne dobre miejsce (po
+założeniu obie wartości znikały), a miasto było warte mniej niż darmowe rozwinięcie po Matematyce. Teraz miejsce liczy
+się dla jednego osadnika, a wagi miast są 2,5 raza większe (wersja 5.2.0).
+
+| Przeciw myślącemu 5.1 (96 partii) | PZ na partię (przedział 95%) | wygrane | miasta (było 3,7) |
+|---|---|---|---|
+| miejsce liczone raz, wagi miast × 1,7 | +1,7 (od +0,1 do +3,3) | 57% | 3,9 |
+| miejsce liczone raz, wagi miast × 2,5 (włączone) | +1,6 (od +0,3 do +2,9) | 59% | 4,1 |
+
+W przeciwieństwie do wyceny celów ten zysk wychodzi poza błąd pomiaru. Miast nadal jest dużo mniej niż u człowieka
+w porównaniu z IBO (ok. 7).

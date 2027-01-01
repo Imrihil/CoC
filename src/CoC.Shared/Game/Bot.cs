@@ -30,7 +30,7 @@ public static class BotBrains
     /// </summary>
     public static string Version(BotKind kind) => kind switch
     {
-        BotKind.Thinking => "5.1.0",
+        BotKind.Thinking => "5.2.0",
         _ => "1.0.0",
     };
 }

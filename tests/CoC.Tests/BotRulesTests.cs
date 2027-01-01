@@ -177,7 +177,7 @@ public class BotRulesTests
         Assert.Equal(2, game.Cities(Blue).Count);
     }
 
-    [Fact(Skip = "The thinking bot does not: it holds a settler in a good spot nearly as dear as the city")]
+    [Fact]
     public void A_third_city_is_founded_where_it_reaches_ground_turned_over()
     {
         var (game, site) = ThirdCity();
@@ -191,7 +191,7 @@ public class BotRulesTests
         Assert.Contains(site, game.Cities(Blue));
     }
 
-    [Fact(Skip = "The thinking bot does not: it holds a settler in a good spot nearly as dear as the city")]
+    [Fact(Skip = "The thinking bot does not: it spends such a turn on advances")]
     public void A_settler_by_the_unknown_goes_to_turn_it_over()
     {
         // two cities already, and nothing new for a third to reach: the settler is for looking further
