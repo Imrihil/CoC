@@ -1113,6 +1113,8 @@ surowce i rękę. Wie tylko to, co wiedziałby człowiek przy stole – nie zagl
 nieodkryty teren. Kolorów botów może być dowolnie wiele, także same boty, i można je mieszać z ludźmi i IBO. Na liście
 graczy bot ma ikonę robota.
 
+Skąd się wzięły te dwa, jakie boty były wcześniej i co można w nich jeszcze zrobić, opisuje [Bots.md](Bots.md).
+
 Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.2.0` – myślący), więc nazwy można kiedyś zmienić bez
 psucia zapisów. O tym, który to bot, mówi pierwsza liczba (jego generacja); druga rośnie, gdy zmienia się jego gra.
 Bot, którego już nie ma, oddaje kolor szybkiemu.
@@ -1396,9 +1398,9 @@ napisu bez angielskiej wersji ani karty bez `en`.
 
 ## Publikacja na GitHub Pages
 
-Akcja `.github/workflows/deploy.yml` po każdym wypchnięciu do `main` (poza zmianami samych plików `.md`) uruchamia
+Akcja `.github/workflows/deploy.yml` po wypchnięciu do `main` zmian w katalogu `src` (poza samymi plikami `.md`) uruchamia
 testy, publikuje `CoC.WebAssembly` z kompilacją AOT (boty liczą w niej kilka razy szybciej) i wstawia wynik na gałąź
-`gh-pages`. Kompilacja trwa kilkanaście minut; lokalnie publikuje się bez niej, a z nią po
+`gh-pages`. Całość trwa ok. 10 minut; lokalnie publikuje się bez niej, a z nią po
 `dotnet workload install wasm-tools` (SDK 10) i z `-p:RunAOTCompilation=true`. Można ją też uruchomić ręcznie (**Actions →
 Deploy to GitHub Pages → Run workflow**). Raz, po pierwszym udanym przebiegu, trzeba w repozytorium na GitHubie:
 
@@ -1406,7 +1408,7 @@ Deploy to GitHub Pages → Run workflow**). Raz, po pierwszym udanym przebiegu, 
 2. w **Build and deployment → Source** wybrać **Deploy from a branch**,
 3. w **Branch** wybrać `gh-pages` i folder `/ (root)`, po czym nacisnąć **Save**.
 
-Gra będzie pod <https://imrihil.github.io/ClashOfCultures/>, a pierwsze wejście pobiera ok. 9 MB. Strona jest
+Gra będzie pod <https://imrihil.github.io/CoC/>, a pierwsze wejście pobiera ok. 9 MB. Strona jest
 publiczna (repozytorium prywatne ma Pages tylko w płatnym planie). Jeśli akcja nie może zapisać gałęzi,
 w **Settings → Actions → General → Workflow permissions** trzeba wybrać **Read and write permissions**.
 

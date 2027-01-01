@@ -7,8 +7,10 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - '**.md'
+    # only a change of what the page is built from deploys it; anything else can be published by hand
+    paths:
+      - 'src/**'
+      - '!src/**/*.md'
 
 # a newer push makes the older run pointless
 concurrency:
