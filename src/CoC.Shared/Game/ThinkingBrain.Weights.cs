@@ -66,6 +66,7 @@ public sealed partial class ThinkingBrain
             (Feature.ObjectiveCards, 0.5, 0.3),
             (Feature.ObjectiveMet, 1.4, 1.7),
             (Feature.ObjectiveNear, 0.4, 0.3),
+            (Feature.ObjectiveOpen, 0.6, 0.4),
             (Feature.Chooser, 0.5, 0.4),
             (Feature.Prey, 0.4, 0.4),
             (Feature.Rivals, 0.35, 0.5),

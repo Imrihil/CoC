@@ -313,6 +313,24 @@ public partial class ObjectiveGoalTests
         Assert.Equal(4, game.Amount(Blue, Resource.Ideas));
     }
 
+    // these goals show no progress until a building stands, so the bot would never set out towards them
+    [Theory]
+    [InlineData(ObjectiveGoal.Educated, Advance.Writing)]
+    [InlineData(ObjectiveGoal.Government, Advance.Draft)] // autocracy asks for it; Tactics, before it, is held here
+    public void The_thinking_bot_sees_a_way_to_a_goal_in_the_advance_that_opens_it(ObjectiveGoal goal, Advance opening)
+    {
+        var (game, hands) = Table();
+        hands.Give(Blue, Objective(goal));
+        var parts = new double[ThinkingBrain.Features];
+        ThinkingBrain.Weigh(game, Blue, parts);
+        var before = parts[(int)ThinkingBrain.Feature.ObjectiveOpen];
+
+        Learn(game, Blue, opening);
+        ThinkingBrain.Weigh(game, Blue, parts);
+
+        Assert.True(parts[(int)ThinkingBrain.Feature.ObjectiveOpen] > before);
+    }
+
     [Fact]
     public void Having_more_of_a_building_than_the_others_counts_at_the_end_of_the_age()
     {

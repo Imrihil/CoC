@@ -1113,7 +1113,7 @@ surowce i rękę. Wie tylko to, co wiedziałby człowiek przy stole – nie zagl
 nieodkryty teren. Kolorów botów może być dowolnie wiele, także same boty, i można je mieszać z ludźmi i IBO. Na liście
 graczy bot ma ikonę robota.
 
-Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.0.0` – myślący), więc nazwy można kiedyś zmienić bez
+Zapis gry trzyma bota jako **wersję** (`1.0.0` – szybki, `5.1.0` – myślący), więc nazwy można kiedyś zmienić bez
 psucia zapisów. O tym, który to bot, mówi pierwsza liczba (jego generacja); druga rośnie, gdy zmienia się jego gra.
 Bot, którego już nie ma, oddaje kolor szybkiemu.
 
@@ -1226,6 +1226,8 @@ decyzję: przycisk zatrzymania albo **Rozpatrz**.
   pominąłby (np. drugą aktywację miasta albo ruch bez celu), byle nie atak bez przewagi.
 - **Cele płacone surowcami** („Drewno!”, „Żywność!” itd.) spełnia od razu, gdy tylko może – 2 PZ są warte więcej niż
   to, co się za nie płaci.
+- **Droga do celu z ręki:** rozwinięcie, które dopiero otwiera taką drogę (budynek liczony w celu, port dla floty,
+  targowisko dla słoni i jazdy, dwa rozwinięcia przed formą rządów), jest dla niego warte więcej.
 - **Miasta nie burzy** za sztukę złota w Fazie Podsumowania, także zagrożonego.
 - **Cud w zasięgu:** cud z karty, który da się wznieść akcjami tej i następnej tury (brakujące rozwinięcia, nastrój,
   zbiory, sama budowa; żetonów kultury musi już starczać), jest coś wart już teraz – tym więcej, im mniej akcji brakuje

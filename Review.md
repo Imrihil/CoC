@@ -7,6 +7,23 @@ odtwarzano). Ścieżki są od `src/CoC.Shared`. „Mała” praca to pojedyncze 
 **Stan na 28.12:** punkty 1–3 z listy poniżej są zrobione (w tabelach oznaczone ✔). Przy okazji reguły, których pilnował
 tylko interfejs, przeszły do gry, a obsługa formatów zapisu 1–3 została usunięta.
 
+### Wycena celów i rozwinięć w myślącym (1.01)
+
+Różnice w PZ na partię przeciw myślącemu 5.0 (po 96 partii; żadna nie wychodzi poza błąd, ok. ±1,2–1,9):
+
+| Wariant | PZ | wygrane |
+|---|---|---|
+| im bliżej celu, tym cenniej (bliskość w kwadracie) | −0,3 i −0,4 | 52% |
+| wszystkie rozwinięcia warte 1,6 raza więcej | +1,0 i +0,8 | 55% i 51% |
+| rozwinięcia otwierające drogę do celu | +0,6 | 55% |
+| dwa ostatnie razem | −0,3 | 48% |
+
+Włączone są tylko rozwinięcia otwierające drogę do celu (wersja 5.1.0): przy celach o budynkach, statkach, słoniach,
+jeździe i formie rządów bot nie widział wcześniej żadnego postępu. Wagi rozwinięć zostały bez zmian.
+
+Nadal nie działa cel „Rządy” (0–2 razy na 96 partii): dwa rozwinięcia wstępne i cztery z grupy to za daleko na plan
+jednej tury.
+
 ## Kolejność, którą proponuję
 
 1. ✔ **Odciąć logikę od polskich napisów** (mała) – bez tego wersja angielska będzie źle działać.

@@ -30,13 +30,16 @@ public sealed partial class ThinkingBrain
         WonderInReach,
         // the others and what may happen
         Chooser, Prey, Rivals, RivalCities, BarbarianRoom, ExposedSettlers, Shortfall,
+        // the share held of the advances that open the way to a held goal
+        ObjectiveOpen,
     }
 
     internal static readonly int Features = Enum.GetValues<Feature>().Length;
 
     /// <summary>The features that do not fade at the end of a game: they are points, or cost them, at once.</summary>
     private static bool Lasts(Feature feature) =>
-        feature is Feature.ObjectiveMet or Feature.ObjectiveNear or Feature.Rivals or Feature.RivalCities
+        feature is Feature.ObjectiveMet or Feature.ObjectiveNear or Feature.ObjectiveOpen
+            or Feature.Rivals or Feature.RivalCities
             or Feature.Shortfall or Feature.ExposedSettlers or Feature.Prey
             // this counts the turns left for itself
             or Feature.WonderInReach;
@@ -481,6 +484,8 @@ public sealed partial class ThinkingBrain
                     else
                     {
                         Add(parts, Feature.ObjectiveNear, close);
+                        Add(parts, Feature.ObjectiveOpen,
+                            Math.Max(Opened(table, card.Goal), Opened(table, card.BottomGoal)));
                     }
 
                     break;
@@ -508,6 +513,28 @@ public sealed partial class ThinkingBrain
         }
 
         return (false, close);
+    }
+
+    // some goals show no way at all until a building or a unit stands, though the advance that lets it be made is
+    // most of the way there; and a form of government asks for two advances before its own group can be begun
+    private static double Opened(Table table, ObjectiveGoal? goal)
+    {
+        var (game, color) = (table.Game, table.Color);
+        double Held(Advance advance) =>
+            ((game.HasAdvance(color, advance.Group().Top()) ? 1 : 0) + (game.HasAdvance(color, advance) ? 1 : 0)) / 2.0;
+        return goal switch
+        {
+            ObjectiveGoal.Government => new[] { AdvanceGroup.Democracy, AdvanceGroup.Autocracy, AdvanceGroup.Theocracy }
+                .Max(group => Held(group.Requirement()!.Value)),
+            ObjectiveGoal.Educated => Held(CityElement.Academy.Requirement()!.Value),
+            ObjectiveGoal.CoastalCulture or ObjectiveGoal.GreatFleet => Held(CityElement.Port.Requirement()!.Value),
+            ObjectiveGoal.Religious => Held(CityElement.Temple.Requirement()!.Value),
+            ObjectiveGoal.Fortified => Held(CityElement.Fortress.Requirement()!.Value),
+            ObjectiveGoal.Scientists => Held(CityElement.Observatory.Requirement()!.Value),
+            ObjectiveGoal.Commercial or ObjectiveGoal.Ivory or ObjectiveGoal.Horsemen =>
+                Held(CityElement.Market.Requirement()!.Value),
+            _ => 0,
+        };
     }
 
     private static double Nearness(Table table, ObjectiveGoal goal)

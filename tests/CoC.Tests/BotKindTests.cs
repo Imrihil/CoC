@@ -55,7 +55,7 @@ public sealed class BotKindTests
 
         var kinds = JsonNode.Parse(saved)!["botKinds"]!;
         Assert.Equal("1.0.0", (string?)kinds["Blue"]);
-        Assert.Equal("5.0.0", (string?)kinds["Red"]);
+        Assert.Equal("5.1.0", (string?)kinds["Red"]);
         Assert.Equal(BotKind.Quick, loaded.BotKindOf(Blue));
         Assert.Equal(BotKind.Thinking, loaded.BotKindOf(Red));
     }
