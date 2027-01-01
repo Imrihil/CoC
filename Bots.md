@@ -1,0 +1,114 @@
+# Boty – generacje i pomysły
+
+Numer generacji to pierwsza liczba wersji bota, którą trzyma zapis gry (`1.0.0`, `5.2.0`); druga rośnie, gdy zmienia się
+jego gra. Jak boty grają dzisiaj, opisuje [README](README.md#bot--komputerowy-gracz).
+
+Liczby niżej są przybliżone. Pochodzą z pomiarów robionych po drodze: w różnych dniach, na różnej liczbie partii, wobec
+różnych przeciwników i na zmieniającym się silniku, więc nie da się ich wprost zestawiać. Jeśli nie napisano inaczej,
+to partie dwuosobowe, a „+5 PZ” to średnia różnica punktów na partię.
+
+## W skrócie
+
+| Gen. | Nazwa | Jak wybiera ruch | Siła (mniej więcej) | Los |
+|---|---|---|---|---|
+| 1 | klasyczny, dziś **szybki** | najlepszy ruch po tym, co daje od razu | punkt odniesienia | została |
+| 2 | nowy | jak 1, z poprawionymi wycenami | +0 do +1 PZ wobec 1 | usunięta |
+| 3 | planujący | planuje całą turę na wycenach 2 | ok. +4 PZ wobec 1 | usunięta |
+| 4 | strategiczny | jak 3, z celem na koniec tury i zasadami gracza | ok. +5 PZ wobec 1 | usunięta |
+| 5 | mistrzowski, dziś **myślący** | planuje turę, oceniając stoły na kopii gry | ok. +6 PZ wobec 1 już w wersji 5.0 | została |
+
+## Generacje
+
+### 1. Klasyczny, dziś „szybki” (`QuickBrain`, od 29.12)
+
+Wycenia każdy możliwy ruch w punktach: co daje teraz i do końca gry, mniej to, co kosztuje, liczone w akcjach (rady ze
+`Strategy.md`), oraz o ile akcji przybliża do celu z własnej karty albo do cudu. Niczego nie przeszukuje i nie kopiuje
+gry.
+
+Co mu kolejno dodawano i co to dało:
+
+- wycena celów i cudów: wygrał 97 ze 160 partii z wersją bez niej (przegrał 53) i spełniał prawie trzy razy więcej
+  celów;
+- nowa wycena zwykłych ruchów (rozbudowa, osadnicy osobno, odkrywanie, bitwy, niszczenie): 86–87% wygranych z wersją
+  sprzed niej, w trzy osoby 73%, w cztery 66%. Najwięcej dawało samo odkrywanie;
+- nastrój miast, dwa główne miasta i obrona przed Barbarzyńcami: bez zysku w sile (44–50%), ale zaczął grać tak, jak
+  chciał gracz (rzadziej traci nastrój i miasta);
+- wycena kart, Podatków i zdolności przywódców po tym, co dają w tej chwili.
+
+**Został**, bo rusza się od razu, jest prosty i jest stałym punktem odniesienia w pomiarach. Nie jest rozwijany.
+
+### 2. Nowy (30.12) – usunięty
+
+Kopia klasycznego z kilkunastoma kolejnymi poprawkami wycen. Najpierw nie dało się go od klasycznego odróżnić (550
+partii: −0,1 ± 0,6 PZ), w późniejszym pomiarze wygrywał ok. 60% (+1 PZ, 96 partii).
+
+### 3. Planujący (30.12) – usunięty
+
+Na początku tury planował wszystkie akcje naraz na wycenach nowego, z bezpieczeństwem miast na koniec tury w ocenie
+planu; po ruchu losowym planował resztę od nowa. Myślał do 4 sekund według zegara, więc na wolnym urządzeniu grał
+słabiej. Wobec klasycznego ok. +4 PZ (80 partii, ± 2).
+
+### 4. Strategiczny (30–31.12) – usunięty
+
+Kopia planującego z celem na koniec tury i zgrubnym rachunkiem następnych tur. Potem dostał zasady gracza: zapas w
+obronie i w ataku, większą wagę odkrywania, pilnowanie nastroju największego miasta, potencjał gospodarczy i wybór
+pierwszego gracza, oraz zakaz przeczekiwania tur. Wobec klasycznego +5,0 i +5,2 PZ (72 i 74% wygranych, po 192 partie).
+Same zasady gracza siły wyraźnie nie zmieniły (29,5 z 60 partii z poprzednią wersją).
+
+### 5. Mistrzowski, dziś „myślący” (`ThinkingBrain`, od 31.12)
+
+Napisany od nowa, bez kodu poprzednich. Zamiast wyceniać ruchy, robi każdy na kopii gry (bez cudzych kart, z
+przetasowaną talią i losowymi zakrytymi kaflami) i ocenia stół, jaki wyszedł. Szuka najlepszego ciągu ruchów na całą
+turę. Liczy ocenione stoły, nie czas, więc gra tak samo na szybkim i wolnym komputerze.
+
+| Wersja | Co się zmieniło | Wynik |
+|---|---|---|
+| 5.0 | pierwsza; potem zakaz burzenia miast za złoto, płacenie celów surowcami i plan cudu na tę i następną turę | +6,4 i +5,8 PZ wobec klasycznego (76 i 72%, po 192 partie); wobec strategicznego 53% i +1,6 PZ (w granicy błędu) |
+| 5.1 | ceni rozwinięcie, które dopiero otwiera drogę do celu z ręki | +0,6 PZ wobec 5.0 (w granicy błędu) |
+| 5.2 | zakłada trzecie miasto: dobre miejsce liczy dla jednego osadnika, miasta warte 2,5 raza więcej | +1,6 PZ wobec 5.1 (od +0,3 do +2,9), 59% wygranych, 4,1 miasta zamiast 3,7 |
+
+Czego próbowano bez skutku: planu dalszego miasta i celu na dwie tury oraz rozgrywania drugiej tury dla najlepszych
+planów (gałąź `feature/two-turns` w starym repozytorium); tego, by cel był tym cenniejszy, im bliżej spełnienia;
+podniesienia wartości wszystkich rozwinięć (+1,0 i +0,8 PZ, za mało, by to uznać).
+
+**Został**, bo jest najsilniejszy i ma osobny kod, na którym da się budować dalej. Nazwę „mistrzowski” stracił, bo do
+oczekiwanej gry wciąż mu daleko.
+
+## Dlaczego usunięto generacje 2–4
+
+Grały bardzo podobnie: 3 i 4 stały na wycenach 2, a 2 na wycenach 1. Żadna nie miała niczego, czego nie daje 1
+(szybkość) albo 5 (siła), a każda była osobną kopią kodu – razem ok. połowy wszystkich linii botów. W starym zapisie z
+takim botem jego kolor przejmuje bot szybki. Kod jest w historii gita.
+
+## Wobec człowieka
+
+Zestawienie gracza z 31.12: boty z IBO 4 bez cywilizacji, gracz z IBO 6 z cywilizacjami, więc nie jest to porównanie
+wprost. Boty: 24,5–31 PZ wobec 58,5, cele 1,5–3,5 wobec 8, cuda 0–0,5 wobec 2, miasta 3–4 wobec 7, rozwinięcia 17–19
+wobec 29, a wpływu kulturowego próbowały 6,5–10 razy wobec 1. Od tego czasu doszły wersje 5.1 i 5.2; zestawienia nie
+powtórzono.
+
+## Pomysły na rozwój
+
+Dotyczą bota myślącego, mniej więcej w kolejności spodziewanego zysku:
+
+1. **Plan na kilka tur.** Cud (17 surowców), cel „Rządy” (sześć rozwinięć), dalekie miejsce na miasto czy Barbarzyńcy o
+   kilka pól nie mieszczą się w jednej turze. Proste plany na dwie tury pomogły tylko przy cudzie.
+2. **Więcej miast.** Nadal ok. 4 wobec 7: częściej werbować osadników, cenić osadnika w drodze, sprawdzić inne wagi miast
+   (mierzone były tylko 1,7 i 2,5 raza).
+3. **Odkrywanie.** Gdy może odkryć kafel obok albo wziąć darmowe rozwinięcia, bierze rozwinięcia (ten test w
+   `BotRulesTests` jest pominięty).
+4. **Cele i surowce.** „Rządy”, „Flota” i cele płacone surowcami zdarzają się rzadko. Wartość surowca powinna zależeć od
+   tego, na co jest potrzebny, i maleć z zapasem.
+5. **Rozwinięcia i cuda osobno.** Sprawdzono tylko podniesienie wszystkich rozwinięć naraz; każdy postawiony cud jest
+   dziś wart tyle samo.
+6. **Wpływ kulturowy.** Bot sięga po niego dużo częściej niż człowiek; sprawdzić, czy przy słabym zbiorze nie lepiej
+   ruszyć osadnikiem.
+7. **Handel.** Bot sam niczego nie proponuje.
+8. **Więcej przeciwników.** Pomiary myślącego były dwuosobowe: zmierzyć go w trzy i cztery osoby i powtórzyć zestawienie
+   z IBO.
+9. **Strojenie wag grą** (`BotArena tune`) zamiast dobierania ich pojedynczo.
+
+## Jak mierzyć
+
+`tools/BotArena` ([opis](tools/BotArena/README.md)). Jedna runda porównawcza (96 partii, ok. 10 minut) pokazuje dopiero
+różnice od ok. 1,5 PZ; mniejsze giną w przypadku.
