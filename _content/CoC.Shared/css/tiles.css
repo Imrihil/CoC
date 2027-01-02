@@ -1,0 +1,169 @@
+/* every button of the game is a tile: flat and square-cornered, as wide as its row lets it be, its sign over its
+   words where it has one. Those that already lie in a grid of tiles are left to it. */
+.sidebar section :is(.notice, .choices, .token-choice, .paid-goal, .trade-row, .turn-buttons, .confirm) > button,
+.sidebar section button.wide,
+.games-menu :is(.games-actions, .confirm) > button,
+.games-menu button.wide,
+.card-choices > button,
+.card-draw > button,
+.hand-cards .confirm > button,
+.government-change > button {
+    display: flex;
+    flex: 1 1 calc(33% - 2px);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 2px 4px;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+    border: 0;
+    border-radius: 2px;
+}
+
+.games-menu :is(.row-actions, .games-actions, .confirm) > button:hover:not(:disabled):not(.primary),
+.sidebar section :is(.notice, .choices, .token-choice, .paid-goal, .trade-row, .turn-buttons, .confirm) > button:hover:not(:disabled):not(.primary, .danger, [class*="active"]),
+.sidebar section button.wide:hover:not(:disabled):not(.primary, .danger),
+.card-choices > button:hover:not(:disabled):not(.primary),
+.card-draw > button:hover:not(:disabled),
+.hand-cards .confirm > button:hover:not(:disabled):not(.primary),
+.government-change > button:hover:not(:disabled):not(.primary) {
+    background: #3f4652;
+}
+
+.sidebar section :is(.notice, .choices, .token-choice, .paid-goal, .trade-row, .turn-buttons, .confirm) > button:is(.primary, .danger):hover:not(:disabled),
+.sidebar section button.wide:is(.primary, .danger):hover:not(:disabled),
+.games-menu button.wide:hover:not(:disabled),
+:is(.card-choices, .hand-cards .confirm, .government-change, .games-menu .games-actions, .games-menu .confirm) > button.primary:hover:not(:disabled) {
+    filter: brightness(1.15);
+}
+
+/* the draws of the administration always stand in one row, however narrow, their words in two lines where they must;
+   the question of one takes the line under them */
+.card-draw > button {
+    flex-basis: 0;
+}
+
+.card-draw > .confirm {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: center;
+}
+
+.card-draw > .confirm > span {
+    flex-basis: 100%;
+    text-align: center;
+}
+
+/* the words of a tile take no more than they need, whatever the box around says of its own spans */
+.sidebar section button > span {
+    flex-basis: auto;
+}
+
+/* one that stands alone has the whole line */
+.sidebar section button.wide {
+    flex-basis: 100%;
+    width: 100%;
+    margin-top: 8px;
+    min-height: 52px;
+}
+
+/* the sign of a tile stands over its words; in a narrow panel it is all the tile shows */
+.sidebar section :is(.notice, .choices, .token-choice, .paid-goal, .trade-row, .turn-buttons, .confirm) > button > svg.only-compact,
+.sidebar section button.wide > svg.only-compact,
+.games-menu :is(.games-actions, .confirm) > button > svg.only-compact,
+.games-menu button.wide > svg.only-compact,
+.card-choices > button > svg.only-compact,
+.card-draw > button > svg.only-compact,
+.hand-cards .confirm > button > svg.only-compact,
+.government-change > button > svg.only-compact {
+    display: block;
+    order: -1;
+    width: 20px;
+    height: 20px;
+}
+
+/* a saved game is opened and thrown away by small tiles on its line; the button of the menu and the ones that fold
+   the left panel are square-cornered like the rest */
+.games-menu .row-actions > button {
+    min-height: 32px;
+    border: 0;
+    border-radius: 2px;
+}
+
+.games-menu button.wide {
+    width: 100%;
+    margin-top: 8px;
+}
+
+.tool, .panel-toggle button {
+    border-radius: 2px;
+}
+
+/* the raised edges part tiles by themselves: those of one group touch, and only the groups stand apart */
+.sidebar section :is(.notice, .choices, .token-choice, .paid-goal, .trade-row, .turn-buttons, .confirm),
+.card-choices, .government-change, .games-menu .games-actions, .games-menu .row-actions, .games-menu .confirm {
+    gap: 0;
+}
+
+/* the words over a group keep a little room from it, as a question within a row of buttons does */
+.sidebar section :is(.notice, .choices, .token-choice, .paid-goal, .trade-row, .turn-buttons, .confirm) > :is(span, p),
+.card-choices > span, .government-change > :is(span, p), .games-menu .confirm > span {
+    margin-bottom: 3px;
+}
+
+.sidebar section .turn-buttons > .confirm {
+    margin-block: 4px;
+}
+
+@container (max-width: 150px) {
+    .sidebar section :is(.notice, .choices, .token-choice, .paid-goal, .trade-row, .turn-buttons, .confirm) > button {
+        flex-basis: calc(50% - 2px);
+        padding-inline: 1px;
+    }
+
+    /* the words of a confirmation are long: it takes a line of its own, not to break in the middle of one */
+    .sidebar section button.wide, .sidebar section .notice > button.primary {
+        flex-basis: 100%;
+    }
+}
+
+/* a tile is raised like the tiles of the map, lit from the upper left: a light edge along its top and left side, a dark
+   one along the other two; pressed, it sinks. Named through :where, so that the ring round a chosen or an asking one,
+   or any other shadow of a tile's own, takes the place of this */
+:root {
+    --raised: inset 1px 1px 0 rgb(255 255 255 / .24), inset -1px -1px 0 rgb(0 0 0 / .5);
+}
+
+:where(
+    .sidebar section :is(.notice, .choices, .token-choice, .paid-goal, .trade-row, .turn-buttons, .confirm) > button,
+    .sidebar section button.wide,
+    .games-menu :is(.row-actions, .games-actions, .confirm) > button,
+    .games-menu button.wide,
+    .card-choices > button,
+    .card-draw > button,
+    .hand-cards .confirm > button,
+    .government-change > button,
+    .tool,
+    .panel-toggle button,
+    .picks > button,
+    .grid.tiles > button:not(.wonder-tab),
+    .wonder-options.tiles > button,
+    .turn-buttons.tiles > button,
+    .turn-buttons .ibo-pace button,
+    button.tile,
+    .map-size > label,
+    .seat .pick,
+    :is(.supply, .sidebar) button.advance
+) {
+    box-shadow: var(--raised);
+}
+
+button:active:not(:disabled) {
+    --raised: inset 1px 1px 0 rgb(0 0 0 / .5), inset -1px -1px 0 rgb(255 255 255 / .14);
+}

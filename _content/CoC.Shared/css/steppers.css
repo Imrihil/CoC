@@ -1,0 +1,282 @@
+/* A number set a step at a time (CountStepper): the picture of what is counted, how many in a disc at its corner,
+   "+" over "−" beside it. Loaded last, so that it holds wherever a panel has rules for its own buttons and icons. */
+.count-stepper {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+}
+
+/* with a name between the picture and the buttons it takes the whole row */
+.count-stepper.named {
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+}
+
+.count-stepper .name {
+    flex: 1;
+}
+
+.count-stepper .what {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin-right: 2px;
+}
+
+.count-stepper .what > svg, .count-stepper .what .text-icon svg {
+    display: block;
+    width: 30px;
+    height: 30px;
+}
+
+.count-stepper .updown {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.count-stepper .updown button {
+    width: 22px;
+    height: 15px;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 13px;
+    border-radius: 6px 6px 2px 2px;
+}
+
+.count-stepper .updown button + button {
+    border-radius: 2px 2px 6px 6px;
+}
+
+/* what a piece costs (Costs): discs standing on one another at the lower left corner of its picture */
+.costed {
+    position: relative;
+    display: inline-flex;
+}
+
+.costs {
+    position: absolute;
+    /* a few pixels onto the picture, which stays readable */
+    right: calc(100% - 4px);
+    bottom: -3px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+}
+
+.costs b {
+    box-sizing: border-box;
+    min-width: 12px;
+    height: 12px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 10px;
+    text-align: center;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+}
+
+.costs b + b {
+    margin-top: -2px;
+}
+
+/* room over the picture of a building for three of them */
+.action-details .grid button.stacked {
+    padding-top: 6px;
+}
+
+/* a wonder asks for up to four kinds, more than its line is high: the button grows to hold them */
+.action-details .wonder-options .costed {
+    align-items: center;
+    min-height: calc(var(--kinds, 4) * 10px - 4px);
+    margin-left: 6px;
+}
+
+/* the units to be had, as tiles like the buildings: three to a row, the picture with its counter over its name */
+.unit-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    margin-block: 6px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.unit-tiles li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 6px 0 4px;
+    font-size: 11px;
+    background: #31363f;
+    border-radius: 2px;
+}
+
+.unit-tiles li.active {
+    background: #3d4757;
+    box-shadow: inset 0 0 0 2px #fff;
+}
+
+
+/* in the administration the buttons stand under the picture, and a line with a word parts the army and the fleet */
+.unit-tiles.under .count-stepper {
+    flex-direction: column;
+    gap: 5px;
+}
+
+.unit-tiles.under .count-stepper .what {
+    margin-right: 0;
+}
+
+.unit-tiles li.group {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    height: 22px;
+    padding: 0 14px;
+    font-size: 12px;
+    color: #a9aeb8;
+    white-space: nowrap;
+    background: none;
+}
+
+.unit-tiles li.group i {
+    flex: 1;
+    height: 1px;
+    background: #454c57;
+}
+
+/* a kind that cannot be put here, and is not here: its picture is faded, as its buttons are */
+.unit-tiles li.disabled .what {
+    opacity: .45;
+}
+
+/* units to count, three kinds to a line: the picture with its number and "+" over "−", named by the tooltip */
+.unit-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.unit-grid li {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+    padding: 3px 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+}
+
+/* a kind that cannot be put here, and is not here: its picture is faded, as its buttons are */
+.unit-grid li.disabled .what {
+    opacity: .45;
+}
+
+/* the line before a group of units runs across all three */
+.unit-grid li.group {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding: 0;
+    border: 0;
+}
+
+/* the button that folds the panel floats over its right edge while the panel scrolls: what ends in buttons there
+   keeps clear of it */
+@container (min-width: 151px) {
+    .sidebar .rows li, .sidebar .units:not(.unit-grid) li, .sidebar .unit-grid {
+        padding-right: 22px;
+    }
+}
+
+@container (max-width: 150px) {
+    .unit-tiles li.group {
+        padding-inline: 6px;
+    }
+
+    .unit-grid {
+        grid-template-columns: 1fr;
+    }
+
+    /* a third of a narrow panel: the buttons go under the picture */
+    .unit-tiles .count-stepper {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .unit-tiles .count-stepper .what {
+        margin-right: 0;
+    }
+
+    /* the number stays within the tile at the panel's edge */
+    .unit-tiles .count-stepper .amount {
+        right: -3px;
+    }
+
+    /* four resources still share a line: the picture a little smaller, its number closer */
+    .payment .count-stepper .what, .payment .count-stepper .what > svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .payment .count-stepper .amount {
+        right: -1px;
+    }
+
+    .payment.settled ul {
+        gap: 3px;
+    }
+
+    .payment ul:has([data-partner]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* there is no room beside a picture here: the costs lie on its edge */
+    .costs {
+        right: auto;
+        left: -4px;
+    }
+
+    .action-details .wonder-options .costed {
+        margin-left: 0;
+    }
+}
+
+/* how many, in the corner of the picture, here and on the bar of what a color has */
+.supply .amount, .count-stepper .amount, .paid-as .amount {
+    position: absolute;
+    right: -5px;
+    bottom: -4px;
+    min-width: 16px;
+    padding: 0 3px;
+    color: #1f2937;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+    background: #fff;
+    border: 1px solid #1f2937;
+    border-radius: 8px;
+    pointer-events: none;
+}
+
+.supply .amount.zero, .count-stepper .amount.zero {
+    color: #4b5563;
+    background: #cbd5e1;
+}

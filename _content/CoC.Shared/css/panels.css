@@ -1,0 +1,1149 @@
+/* panels */
+
+.hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #9aa0ab;
+    text-wrap: pretty;
+}
+
+/* an instruction in one line: the whole of it comes out under the "?" */
+.help {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #9aa0ab;
+    text-wrap: pretty;
+}
+
+.help summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.help summary::-webkit-details-marker {
+    display: none;
+}
+
+.help summary b {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+    border: 1px solid #5b6472;
+    border-radius: 50%;
+}
+
+.help[open] summary b {
+    color: #fff;
+    background: #3d4757;
+    border-color: #fff;
+}
+
+.help p {
+    margin: 4px 0 0;
+}
+
+/* a heading with what it takes to read its list behind the "?" */
+.help.heading {
+    margin: 0;
+}
+
+.help.heading h2 {
+    margin-bottom: 0;
+}
+
+.help.heading summary {
+    margin-bottom: 8px;
+}
+
+/* width, height and the two turns of the map are tiles; a size is typed right in its own */
+.map-size > label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 6px 1px 4px;
+    font-size: 11px;
+    background: #31363f;
+    border-radius: 2px;
+    cursor: text;
+}
+
+.map-size > label:hover {
+    background: #3f4652;
+}
+
+.map-size > label:focus-within {
+    box-shadow: inset 0 0 0 2px #fff;
+}
+
+.map-size input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    font: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    color: inherit;
+    text-align: center;
+    background: none;
+    border: 0;
+    outline: none;
+}
+
+.map-size > * {
+    min-height: 50px;
+}
+
+/* terrain brushes and player buttons are tiles too: the whole tile wears the color, with the number in the middle */
+.brushes, .starts {
+    display: grid;
+}
+
+/* seven of them, in two rows */
+.brushes {
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 10px;
+}
+
+button.tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 46px;
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+    border: 0;
+    border-radius: 2px;
+}
+
+button.tile:hover:not(:disabled) {
+    filter: brightness(1.12);
+}
+
+button.tile .number {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+button.tile .name {
+    font-size: 11px;
+}
+
+/* the eraser: no terrain, so no color */
+button.tile.none {
+    border: 2px dashed #8a93a3;
+}
+
+/* white inside a dark line, to show on the lightest of the colors */
+button.tile.active {
+    box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 4px rgb(0 0 0 / .6);
+}
+
+.swatch {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+}
+
+
+button.option.active {
+    background: #3d4757;
+    border-color: #fff;
+    box-shadow: 0 0 0 1px #fff;
+}
+
+
+/* what changes the whole map at once stands over the terrain brushes: the layouts under their caption, and a step
+   below them what has nothing to do with players */
+.map-tools {
+    margin-bottom: 12px;
+}
+
+.map-tools .hint {
+    margin-top: 0;
+}
+
+.map-tools .layouts {
+    /* the standard tables for two to four players and the triangle that shows five to eight, four to a row */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 4px;
+}
+
+.map-tools .confirm {
+    margin-top: 6px;
+}
+
+.layouts b {
+    font-size: 17px;
+    line-height: 1;
+}
+
+/* a scenario tile is a layout tile with the place named under the count: the name stays on its one line,
+   so the row stands as tall as the standard layouts over it */
+.map-tools .scenarios > button > span {
+    white-space: nowrap;
+}
+
+/* one column per player, four to a row, so that the order of turns reads left to right, row by row */
+.starts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 8px;
+}
+
+.starts button.tile {
+    cursor: grab;
+}
+
+.starts button.tile.dragged {
+    opacity: 0.4;
+}
+
+/* on its own color dimmed: the tile with the starting fields, who plays it and, where chosen, its civilization */
+.seat {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-bottom: 2px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--player) 32%, #23272d);
+}
+
+.seat .pick {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 40px;
+    margin: 0 2px;
+    padding: 3px 1px;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+    border: 0;
+    border-radius: 2px;
+    background: rgb(0 0 0 / .22);
+    cursor: pointer;
+}
+
+.seat .pick:hover {
+    background: rgb(255 255 255 / .12);
+}
+
+.seat .pick.active {
+    background: rgb(0 0 0 / .45);
+    box-shadow: inset 0 0 0 2px #fff;
+}
+
+.seat .pick.listed > span {
+    white-space: nowrap;
+}
+
+/* "Bot strategiczny" takes two lines rather than spill over the next color */
+.seat .pick.listed > span.kind {
+    white-space: normal;
+}
+
+/* a civilization is chosen, so it reads at full strength */
+.seat .pick.civ {
+    background: rgb(0 0 0 / .45);
+    font-size: 10.5px;
+}
+
+/* a list behind a tile: it takes the clicks, and the tile shows what is chosen */
+.seat .pick.listed select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* where the browser can, the page draws the list itself: it looks like the app and every line has its tooltip */
+@supports (appearance: base-select) {
+    .seat .pick.listed select, .seat .pick.listed select::picker(select) {
+        appearance: base-select;
+    }
+}
+
+.seat .pick.listed select {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+}
+
+.seat .pick.listed select::picker(select) {
+    padding: 2px;
+    color: #e6e8ec;
+    background: #1c1f24;
+    border: 1px solid #5b6472;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / .55);
+}
+
+.seat .pick.listed option {
+    gap: 6px;
+    min-height: 0;
+    padding: 6px 10px 6px 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    color: #e6e8ec;
+    background: #1c1f24;
+    border-radius: 4px;
+}
+
+.seat .pick.listed option:checked {
+    background: #3d4757;
+}
+
+.seat .pick.listed option:hover:not(:disabled), .seat .pick.listed option:focus-visible {
+    background: #3f4652;
+}
+
+.seat .pick.listed option:disabled {
+    color: #7c828d;
+}
+
+.seat .pick:focus-visible, .seat .pick.listed:has(select:focus-visible) {
+    outline: 2px solid #9db4ff;
+    outline-offset: -2px;
+}
+
+.hint.warning-hint {
+    color: #ffb454;
+}
+
+.start-set {
+    margin: 6px 0;
+}
+
+/* the pieces of one choice side by side; an icon is wider than its piece, so they close up */
+.start-set .pieces {
+    display: flex;
+    justify-content: center;
+}
+
+.start-set .pieces svg + svg {
+    margin-left: -6px;
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* what ends the drawing of the map stays at the panel's lower edge, however far the settings above are scrolled */
+.sidebar > section.actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: #23272d;
+    border-top: 1px solid #3a404a;
+}
+
+.confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* six columns: three buildings or wonders to a row, and the wonders' tab as wide as two */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.grid button {
+    grid-column: span 2;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    font-size: 12px;
+    text-align: left;
+}
+
+/* a building or a wonder: the icon over its name, so that three fit side by side */
+.grid button.stacked {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 1px;
+    font-size: 11px;
+    text-align: center;
+}
+
+/* what is chosen from lies as tiles rather than buttons: flat, square, side by side, three to a row that runs from
+   one edge of its panel to the other */
+.grid.tiles, .wonder-options.tiles {
+    gap: 0;
+}
+
+.sidebar section .tiles {
+    margin-inline: -14px;
+}
+
+/* the folder of the wonders reaches the edges itself, and its tiles with it */
+.sidebar section .wonder-folder {
+    margin-inline: -14px;
+}
+
+.sidebar section .wonder-folder.open {
+    padding-inline: 0;
+}
+
+.sidebar section .wonder-folder .tiles {
+    margin-inline: 0;
+}
+
+.grid.tiles > button:not(.wonder-tab), .grid.tiles > button.locked:disabled:not(.wonder-tab),
+.wonder-options.tiles > button, .wonder-options.tiles > button.locked:disabled {
+    position: relative;
+    margin: 0;
+    border: 0;
+    border-radius: 2px;
+}
+
+.grid.tiles > button:not(.wonder-tab):hover:not(:disabled), .wonder-options.tiles > button:hover:not(:disabled) {
+    background: #3f4652;
+}
+
+.grid.tiles > button.option.active, .wonder-options.tiles > button.option.active {
+    background: #3d4757;
+    box-shadow: inset 0 0 0 2px #fff;
+}
+
+/* a building the city has: faded, but for its tick */
+.grid.tiles > button.raised:disabled {
+    opacity: 1;
+}
+
+.grid.tiles > button.raised > :not(.tick) {
+    opacity: .4;
+}
+
+.grid button .tick {
+    position: absolute;
+    top: 2px;
+    right: 5px;
+    color: #4ade80;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+/* anything else picked out of a few at the press of a button lies in the same tiles: the actions of a turn, what a
+   city does, an ability, a token, a figure or a player; resources four to a row, as in a price */
+.picks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 8px;
+}
+
+.picks > :not(button) {
+    margin-bottom: 2px;
+}
+
+.picks.four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.picks.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.picks > button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    margin: 0;
+    padding: 6px 1px 4px;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+    border: 0;
+    border-radius: 2px;
+}
+
+.picks > button:hover:not(:disabled) {
+    background: #3f4652;
+}
+
+.picks > button.active {
+    background: #3d4757;
+    box-shadow: inset 0 0 0 2px #fff;
+}
+
+.picks > button.asking, .picks > button.asking:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 2px #fff;
+}
+
+.picks > button.primary:hover:not(:disabled) {
+    background: #2f6f4f;
+    filter: brightness(1.15);
+}
+
+.picks > button.danger:hover:not(:disabled) {
+    background: #9b2f2f;
+    filter: brightness(1.15);
+}
+
+/* the question of a tile takes a line of the grid to itself; where the tiles reach the panel's edges, its words
+   keep to the line of the panel's text */
+.picks > .confirm {
+    grid-column: 1 / -1;
+}
+
+.sidebar section .tiles > .confirm {
+    padding: 4px 14px 2px;
+}
+
+/* a tile that stands alone takes the whole width */
+.picks.one {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.picks.one > button {
+    min-height: 52px;
+}
+
+/* a button that shows its word in a wide panel and its sign in a narrow one shows both as a tile: the sign over it */
+.picks.labelled > button > svg {
+    display: block;
+    order: -1;
+    width: 22px;
+    height: 22px;
+}
+
+/* a figure or a building over its name, a resource or a token alone on its tile */
+.picks.figures > button > svg {
+    width: 30px;
+    height: 30px;
+}
+
+.picks > button > svg.resource-icon {
+    display: block;
+    width: 28px;
+    height: 28px;
+}
+
+/* players in their own colors */
+.picks.players > button {
+    min-height: 40px;
+    font-weight: 700;
+    background: var(--player);
+    color: var(--ink);
+}
+
+.picks.players > button:hover:not(:disabled) {
+    background: var(--player);
+    filter: brightness(1.15);
+}
+
+/* what the tiles under it are for */
+.asked {
+    margin: 8px 0 0;
+    font-size: 12px;
+}
+
+.asked + .picks {
+    margin-top: 4px;
+}
+
+/* in a box that waits for an answer the tiles run from edge to edge of the box */
+.notice .picks {
+    flex: 0 0 calc(100% + 16px);
+    margin: 0 -8px;
+}
+
+.notice .picks span {
+    flex-basis: auto;
+}
+
+.sidebar section .notice .tiles {
+    margin-inline: -8px;
+}
+
+/* buildings that wait for an advance and units that cannot be had: low tiles, as wide as the ones above them, in the
+   colors of the groups to get */
+.waiting {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    margin-top: 2px;
+    font-size: 11px;
+    color: #9aa0ab;
+}
+
+/* what they are, over them, in line with the rest of the panel's text */
+.waiting > .only-full {
+    grid-column: 1 / -1;
+    padding: 4px 14px 1px;
+}
+
+/* tinted by the group of the advance it waits for, or else gray */
+.piece-waiting {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--group, #6b7280) var(--strength, 45%), #23272d);
+}
+
+.piece-waiting svg {
+    width: 20px;
+    height: 20px;
+    opacity: .7;
+}
+
+/* the settlement, across the whole panel */
+.grid button.span {
+    grid-column: 1 / -1;
+    justify-content: center;
+}
+
+/* waiting for an advance, or else for a happy city: a quiet tint of the color of its group, or of the mood */
+.grid button.locked:disabled, .updown button.locked:disabled {
+    opacity: 1;
+    color: inherit;
+    background: color-mix(in srgb, var(--group) var(--strength, 32%), #23272d);
+    border: 1px solid var(--edge, color-mix(in srgb, var(--group) 90%, #23272d));
+}
+
+.grid button.locked:disabled > * {
+    opacity: .55;
+}
+
+.updown button.locked:disabled {
+    color: #ffffff8c;
+}
+
+.grid svg, .units svg {
+    flex: none;
+}
+
+/* the title of the wonders' folder: a tab in the player's color, like the colors over the supply. Closed, it is
+   lower and stands just clear of the folder's edge; open, it is taller and runs into it. */
+.grid button.wonder-tab {
+    grid-column: span 4;
+    justify-content: center;
+    margin: 8px 0 0;
+    border: 0;
+    border-radius: 10px 10px 0 0;
+    background: var(--player);
+    color: var(--ink);
+    text-align: center;
+}
+
+.grid button.wonder-tab:hover:not(:disabled) {
+    filter: brightness(1.2);
+}
+
+.grid button.wonder-tab.open {
+    margin: 0 0 -2px;
+}
+
+.wonder-folder {
+    margin-top: 2px;
+    border-top: 3px solid var(--player);
+}
+
+.wonder-folder.open {
+    padding: 6px;
+    border-radius: 0 0 6px 6px;
+    background: color-mix(in srgb, var(--player) 38%, #23272d);
+}
+
+.wonder-folder + .picks {
+    margin-top: 6px;
+}
+
+/* an arrow towards each sea a port could lead to */
+.port-side path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* the field's own buttons: wasteland, and clearing or hiding, side by side; on water the first only keeps its place */
+.field-tools > button.absent {
+    visibility: hidden;
+}
+
+/* what stands on a field looked into during the game */
+.contents {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.contents li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+}
+
+.contents svg {
+    flex: none;
+}
+
+.field-view .city-heading {
+    margin: 0;
+}
+
+.units {
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+
+.units li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+}
+
+/* two lines are always reserved, so the rows below never shift */
+.section-status {
+    height: 3em;
+    margin: 0 0 4px;
+    overflow: hidden;
+}
+
+/* the line before a group of units, with the field's counter on it; of one height, so no row ever shifts */
+.units li.group {
+    height: 22px;
+    padding: 0;
+    color: #a9aeb8;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.units li.group i {
+    flex: 1;
+    height: 1px;
+    background: #454c57;
+}
+
+
+.units li.disabled .name {
+    color: #7c828d;
+}
+
+/* the last age in place of a picture of it, as tall as one */
+.picks .age-mark {
+    font-size: 13px;
+    line-height: 18px;
+}
+
+label.check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.variants label.check {
+    margin-top: 10px;
+}
+
+.switch input:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.switch input {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    border-radius: 10px;
+    background: #474e5a;
+    cursor: pointer;
+}
+
+.switch input::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform .15s;
+}
+
+.switch input:checked {
+    background: #46a374;
+}
+
+.switch input:checked::after {
+    transform: translateX(16px);
+}
+
+/* A narrow panel shows icons only; the names are in the tooltips. It goes by the panel's own width. */
+
+.sidebar, .field-panel {
+    container-type: inline-size;
+}
+
+/* on the tile with the name of whose turn it is the button stands in the middle of its height */
+.panel-toggle:has(+ section > .turn-title) button {
+    margin-top: 6px;
+}
+
+.only-compact, .panel-toggle .to-full, .when-below {
+    display: none;
+}
+
+/* a count that the narrow panel shows without the instruction it stands in elsewhere */
+.sidebar .tally {
+    width: 100%;
+    margin: 8px 0 0;
+    font-size: 12px;
+    text-align: center;
+}
+
+@media (max-width: 1100px) {
+    .when-beside {
+        display: none;
+    }
+
+    .when-below {
+        display: inline;
+    }
+}
+
+@container (max-width: 150px) {
+    /* the slots of an IBO's Scale do not fit in one row here, so it stands upright: its left end at the top */
+    .sidebar .ibo-scale {
+        flex-direction: column;
+    }
+
+    .sidebar .ibo-scale .ibo-name {
+        margin: 0;
+    }
+
+    .sidebar .ibo-scale {
+        align-items: stretch;
+    }
+
+    /* a slot takes the whole width, so its token stands beside the piece */
+    .sidebar .ibo-scale .slot {
+        flex: none;
+        width: 100%;
+        height: 24px;
+    }
+
+    .sidebar .ibo-scale .slot:has(.token) > svg {
+        margin-bottom: 0;
+    }
+
+    .sidebar .ibo-scale .token {
+        right: auto;
+        bottom: auto;
+        left: calc(50% + 12px);
+        transform: scale(.65);
+        transform-origin: left center;
+    }
+
+    .sidebar .ibo-overlay {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ibo-caption {
+        text-align: center;
+    }
+
+    .turn-buttons .ibo-pace button {
+        padding-inline: 0;
+        font-size: 12px;
+    }
+
+    .ibo-ages {
+        gap: 1px;
+    }
+
+    .ibo-ages b {
+        font-size: 12px;
+    }
+
+    .turn-buttons.tiles > button[data-undo], .turn-buttons.tiles > button.end-turn {
+        min-height: 40px;
+    }
+
+    .only-full, h2:not(.keep), .hint:not(.keep):not(.problem), .units .name, .panel-toggle .to-icons,
+    .help:not(.heading), .help.heading b, .help.heading p {
+        display: none;
+    }
+
+    .help.heading summary {
+        justify-content: center;
+    }
+
+    /* the choices of an action stay in the narrow panel: one to a line where they are words, and a stepper under
+       what it counts where the two do not fit side by side */
+    .action-details .choices {
+        grid-template-columns: 1fr;
+    }
+
+    .action-details .rows li {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .only-compact, .panel-toggle .to-full {
+        display: inline-block;
+    }
+
+    .sidebar section, .field-panel section {
+        padding: 8px 6px;
+    }
+
+    /* too narrow for a button floating in the corner: it gets a bar of its own */
+    .panel-toggle {
+        justify-content: center;
+        height: auto;
+        padding: 6px 0;
+        background: #23272d;
+    }
+
+    .panel-toggle button {
+        margin: 0;
+    }
+
+    h2.keep, .hint.keep {
+        text-align: center;
+    }
+
+    /* the history's heading is short enough to share its line with the arrow, as in the wide panel */
+    .field-panel:not(.closed) > .panel-toggle {
+        justify-content: flex-end;
+        height: 0;
+        padding: 0;
+        background: none;
+    }
+
+    .field-panel:not(.closed) > .panel-toggle button {
+        margin: 3px 4px 0 0;
+    }
+
+    .history h2.keep {
+        margin-top: -8px;
+        padding-top: 8px;
+        text-align: left;
+    }
+
+    /* the switch and its box in the middle of the panel */
+    label.check {
+        justify-content: center;
+    }
+
+    .start-set .pieces svg + svg {
+        margin-left: -10px;
+    }
+
+    /* a field's name is short enough to share its line with the button, as in the wide panel */
+    .panel-toggle:has(+ section > .field-title) {
+        z-index: 2;
+        justify-content: flex-end;
+        height: 0;
+        padding: 0;
+        background: none;
+    }
+
+    .panel-toggle:has(+ section > .field-title) button {
+        margin: 6px 6px 0 0;
+    }
+
+    /* the name stays in sight with the button, and the pieces scroll under them */
+    .sidebar > section:has(> .field-title) {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #23272d;
+    }
+
+    .sidebar .field-title {
+        line-height: 22px;
+        text-align: left;
+    }
+
+
+    .section-status {
+        height: 1.5em;
+    }
+
+    .units li, .contents li {
+        justify-content: center;
+        gap: 4px;
+    }
+
+    /* as bare icons, what stands on a field takes a row, not a column */
+    .contents {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0 8px;
+    }
+
+    .grid {
+        gap: 4px;
+    }
+
+    .sidebar section .tiles, .sidebar section .wonder-folder {
+        margin-inline: -6px;
+    }
+
+    .sidebar section .wonder-folder .tiles {
+        margin-inline: 0;
+    }
+
+    .grid button {
+        display: flex;
+        justify-content: center;
+        padding: 3px 0;
+    }
+
+    /* four columns of a player in a narrow panel: nothing but the tile, a sign and a few letters */
+    .seat .pick {
+        min-height: 32px;
+        margin: 0 1px;
+        font-size: 10px;
+    }
+
+    .seat .pick b {
+        font-size: 10px;
+        white-space: normal;
+    }
+
+    .picks.map-size {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .map-size > * {
+        min-height: 40px;
+    }
+
+    .map-size input {
+        font-size: 15px;
+    }
+
+    button.tile {
+        height: 32px;
+    }
+
+    button.tile .number {
+        font-size: 14px;
+    }
+
+    button.wide {
+        display: flex;
+        justify-content: center;
+    }
+
+
+
+    .confirm {
+        justify-content: center;
+        font-size: 12px;
+        text-align: center;
+    }
+
+    /* the name of whose turn it is shares its tile with the button, and both stay in sight while the panel scrolls
+       under them */
+    .sidebar .turn-title.keep {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        justify-content: center;
+        margin: -8px -6px 0;
+        padding: 10px 26px 10px 2px;
+        font-size: 11px;
+        letter-spacing: 0;
+    }
+
+    .panel-toggle:has(+ section > .turn-title) {
+        z-index: 2;
+        justify-content: flex-end;
+        height: 0;
+        padding: 0;
+        background: none;
+    }
+
+    .panel-toggle:has(+ section > .turn-title) button {
+        width: 21px;
+        height: 30px;
+        margin: 4px 3px 0 0;
+    }
+
+    .turn-buttons {
+        gap: 4px;
+    }
+
+    .turn-buttons button {
+        display: flex;
+        justify-content: center;
+        padding: 5px 0;
+    }
+
+    .turn-actions.picks > button {
+        min-height: 40px;
+    }
+
+    .asked {
+        text-align: center;
+    }
+
+    /* four icons do not fit across the folded panel */
+    .picks.four {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* nor do the players' names: the color says who, and the name is in the tooltip */
+    .picks.players > button, .barter .picks > .seat {
+        font-size: 0;
+    }
+
+    .barter .picks > button.seat {
+        min-height: 26px;
+    }
+
+    .players li {
+        grid-template-columns: 24px 26px 18px minmax(0, 1fr) auto;
+        gap: 2px;
+        padding-inline: 2px;
+    }
+}
