@@ -11,7 +11,7 @@
 <PageTitle>@(Game.Device is not null && Game.MovesHere && Game.Stage != GameStage.Over ? "● " : "")Clash of Cultures</PageTitle>
 
 @* a drag over the map, and a stroke of uncovering with it, ends wherever the button is let go *@
-<div class="app @(Game.Phase == GamePhase.Play ? "playing" : "") @(InGame ? "ingame" : "") @SideClass @(BattleShown && !ShrunkAtEnd && !_sideFolded ? "side-battle" : "") @(InGame && !_fieldOpen ? "field-closed" : "")"
+<div class="app @(Game.Phase == GamePhase.Play ? "playing" : "") @(InGame ? "ingame" : "") @SideClass @(BattleShown && HeldWide ? "side-battle" : "") @(InGame && !_fieldOpen ? "field-closed" : "")"
      @onmouseup="_letGo">
     <header class="topbar">
         <h1>Clash of Cultures</h1>
@@ -95,37 +95,16 @@
         </div>
     </header>
 
-    <aside class="sidebar @(_sideFolded ? "closed" : "")">
+    <aside class="sidebar">
+        @* CSS shows the one that fits the panel's current width, which the server does not know *@
         <div class="panel-toggle">
-            @if (_sideFolded)
-            {
-                @* lit while what waits in it is to be done there *@
-                <button type="button" class="@(Awaited ? "waiting" : null)" data-side="show" aria-expanded="false"
-                        aria-label="@Tr("Pokaż lewy panel", "Show the left panel")"
-                        title="@(Awaited ? Tr("Pokaż lewy panel – coś tu czeka", "Show the left panel – something waits here")
-                            : Tr("Pokaż lewy panel", "Show the left panel"))"
-                        @onclick="() => _sideFolded = false">»</button>
-            }
-            else
-            {
-                @* put away altogether, for the map: also while the panel holds itself wide *@
-                <button type="button" data-side="hide" aria-expanded="true"
-                        aria-label="@Tr("Schowaj lewy panel", "Hide the left panel")"
-                        title="@Tr("Schowaj lewy panel", "Hide the left panel")" @onclick="() => _sideFolded = true">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Art.FoldAwayIcon" /></svg>
-                </button>
-                @* CSS shows the one that fits the panel's current width, which the server does not know *@
-                @if (!HeldWide)
-                {
-                    <button type="button" class="to-icons"
-                            aria-label="@Tr("Zmniejsz lewy panel do ikon", "Shrink the left panel to icons")"
-                            title="@Tr("Zmniejsz lewy panel do ikon", "Shrink the left panel to icons")"
-                            @onclick="Narrow">«</button>
-                }
-                <button type="button" class="to-full" aria-label="@Tr("Rozwiń lewy panel", "Expand the left panel")"
-                        title="@Tr("Rozwiń lewy panel", "Expand the left panel")"
-                        @onclick="Widen">»</button>
-            }
+            <button type="button" class="to-icons"
+                    aria-label="@Tr("Zmniejsz lewy panel do ikon", "Shrink the left panel to icons")"
+                    title="@Tr("Zmniejsz lewy panel do ikon", "Shrink the left panel to icons")"
+                    @onclick="Narrow">«</button>
+            <button type="button" class="to-full" aria-label="@Tr("Rozwiń lewy panel", "Expand the left panel")"
+                    title="@Tr("Rozwiń lewy panel", "Expand the left panel")"
+                    @onclick="Widen">»</button>
         </div>
         @if (Game.Phase == GamePhase.MapSetup)
         {
@@ -276,11 +255,9 @@
 
     // null until the user chooses: then the window width decides (icons only in a narrow one)
     private bool? _sideFull;
-    // the left panel put away altogether, over whatever width it has
-    private bool _sideFolded;
 
-    // the finished game opens the panel on the scores, and it shrinks only when asked to there
-    private bool _shrunkAtEnd;
+    // what held the panel wide when the user narrowed it: while that lasts, the panel stays narrow
+    private object? _narrowedOver;
 
     private Func<MouseEventArgs, Task> _letGo = null!;
 
@@ -359,6 +336,7 @@
             _picked = null;
         }
 
+        ForgetNarrowing();
         StateHasChanged();
     });
 
@@ -388,7 +366,7 @@
         _administering = false;
         _picked = null;
         _called = null;
-        _shrunkAtEnd = false;
+        _narrowedOver = null;
         _flow = new ActionFlow(Game);
     }
 
@@ -397,6 +375,8 @@
     // the colors follow the game again whenever it moves on to another player, action or step
     private void Changed()
     {
+        ForgetNarrowing();
+
         // a hand asked for by a battle or an exchange is put away as soon as there is nothing left to pick from it for
         if (_called is { } called
             && !Game.CanFightWithCards(called.Color) && !_flow.PicksForBarter(called.Color))
@@ -525,30 +505,35 @@
         && (Game.Stage != GameStage.Turns || Game.PendingRoll is not null || Game.IsBusy || Game.TradePending || Game.Barter is not null
             || Game.BattleFought is not null || Cards.Event(_name) is not null);
 
-    private string SideClass => _sideFolded ? "side-folded"
-        : ShrunkAtEnd ? "side-icons" : StepsOpen ? "side-full" : _sideFull switch
+    private string SideClass => StepsOpen && HeldWide ? "side-full" : _sideFull switch
     {
         true => "side-full",
         false => "side-icons",
         null => "",
     };
 
-    // wide whatever was chosen, so there is nothing for the button that narrows it to do
-    private bool HeldWide => !ShrunkAtEnd && (StepsOpen || BattleShown);
-
-    // what is to be done in the left panel, which the button that brings it back tells of
-    private bool Awaited => StepsOpen || BattleShown || (InGame && _flow.Action is not null);
-
-    private bool Ended => InGame && Game.Stage == GameStage.Over;
-
-    private bool ShrunkAtEnd => Ended && _shrunkAtEnd;
-
     // a battle under way, or one just over and not yet closed
     private bool BattleShown => InGame && !_flow.RunningOn && (Game.Battle ?? Game.BattleFought) is not null;
 
-    private void Narrow() => (_sideFull, _shrunkAtEnd) = (false, Ended);
+    // what holds the panel wide whatever was chosen: nothing, or one thing asking for it, told from the next
+    private object? Holding => !StepsOpen && !BattleShown ? null
+        : (BattleShown, Cards.Event(_name)?.Id, Game.Stage, Game.CurrentPlayer, Game.Age, Game.Round);
 
-    private void Widen() => (_sideFull, _shrunkAtEnd) = (true, false);
+    private bool HeldWide => Holding is { } holding && !holding.Equals(_narrowedOver);
+
+    // the button narrows the panel also while it is held wide; the next thing that asks for it opens it again
+    private void Narrow() => (_sideFull, _narrowedOver) = (false, Holding);
+
+    private void Widen() => (_sideFull, _narrowedOver) = (true, null);
+
+    // what the panel was narrowed over is gone: the same kind of thing coming back asks anew
+    private void ForgetNarrowing()
+    {
+        if (Holding is null)
+        {
+            _narrowedOver = null;
+        }
+    }
 
     private void Press(FieldPress press)
     {
@@ -713,7 +698,7 @@
         _administering = false;
         _picked = null;
         _called = null;
-        _shrunkAtEnd = false;
+        _narrowedOver = null;
         _flow.Reset();
     }
 }

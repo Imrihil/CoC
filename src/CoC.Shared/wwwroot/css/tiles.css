@@ -127,7 +127,8 @@
         padding-inline: 1px;
     }
 
-    .sidebar section button.wide {
+    /* the words of a confirmation are long: it takes a line of its own, not to break in the middle of one */
+    .sidebar section button.wide, .sidebar section .notice > button.primary {
         flex-basis: 100%;
     }
 }

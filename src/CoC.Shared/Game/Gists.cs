@@ -43,7 +43,7 @@ public static class Gists
         Advance.Fishing => "{Water}→{Food}",
         Advance.Navigation => Tr("{Ship} dookoła mapy", "{Ship} around the map"),
         Advance.Warships => Tr("{Ship}: −1 trafienie", "{Ship}: −1 hit"),
-        Advance.Cartography => Tr("ruch {Ship}: +{Ideas}", "{Ship} move: +{Ideas}"),
+        Advance.Cartography => "{Ship}: +{Ideas} (+{CultureToken})",
 
         Advance.Writing => Tr("+karta akcji i celu", "+action and objective card"),
         Advance.PublicEducation => "1×: {Academy} +{Ideas}",

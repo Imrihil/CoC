@@ -44,7 +44,6 @@ public static class Art
     public const string CopyIcon = "M8 2 H20 V17 H17 V5 H8 Z M4 7 H15 V22 H4 Z";
     // a shield, for the hits a side of a battle stops
     public const string BlockIcon = "M12 1 L21 4 V12 C21 17.5 16.8 21.2 12 23 C7.2 21.2 3 17.5 3 12 V4 Z";
-    public const string FoldAwayIcon = "M3 3 H6 V21 H3 Z M20 5.5 L17.5 3 L8.5 12 L17.5 21 L20 18.5 L13.5 12 Z";
     public const string CloseIcon = "M5 3 L12 10 L19 3 L21 5 L14 12 L21 19 L19 21 L12 14 L5 21 L3 19 L10 12 L3 5 Z";
     // a blade with its guard and grip
     public const string SwordIcon = "M22 2 V7 L11 18 L6 13 L17 2 Z M3 12 L12 21 L10 23 L7.5 20.5 L5 23 L1 19 L3.5 16.5 L1 14 Z";

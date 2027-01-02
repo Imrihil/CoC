@@ -163,7 +163,7 @@
     justify-content: space-between;
     gap: 2px 8px;
     margin: -12px -14px 0;
-    padding: 10px 70px 10px 14px;
+    padding: 10px 40px 10px 14px;
     background: var(--player);
     color: var(--ink);
     font-size: 13px;
@@ -753,6 +753,18 @@ button.confirm-action {
 .battle-foot .battle-hand {
     width: 100%;
     font-size: 12px;
+}
+
+/* the narrow panel has no room for the sides next to each other: the attacker stands over the defender */
+@container (max-width: 150px) {
+    .battle-sides {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .battle-foot .battle-hand {
+        padding-inline: 2px;
+        font-size: 11px;
+    }
 }
 
 /* the sign of the action cards: in color with a card in the fight, grey without */

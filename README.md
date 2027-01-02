@@ -178,11 +178,10 @@ i prawej dolnej. Każda jednostka jest rysowana osobno. Na polu bez miasta i sta
 Panele boczne można zmniejszyć przyciskiem `«` / `»` w ich rogu, a mapa zajmuje zwolnione miejsce. Lewy panel
 kurczy się do samych ikon (nazwy są w dymkach) i nadal się z niego korzysta; w oknie węższym niż 1100 px
 robi to sam, dopóki go nie rozwiniesz. Wybranie akcji nie rozszerza wąskiego panelu: wybory i przyciski mieszczą
-się w nim; rozwija się sam tylko na czas fazy podsumowania, bitwy, wydarzenia oraz gdy coś czeka na rzut lub decyzję.
-Po końcu gry pokazuje rozwinięte punkty, ale `«` zwija go, żeby odsłonić mapę.
-Obok stoi przycisk, który **chowa lewy panel całkiem** – zawsze, także w czasie wydarzenia czy bitwy – i zostawia po
-nim wąski pasek z przyciskiem `»`; świeci on, gdy coś w panelu czeka na gracza. Tam, gdzie historia stoi pod lewym
-panelem (okno węższe niż 1100 px), chowa się razem z nim.
+się w nim; rozwija się sam tylko na czas fazy podsumowania, bitwy, wydarzenia oraz gdy coś czeka na rzut lub decyzję,
+a po końcu gry pokazuje rozwinięte punkty.
+`«` zwija go do ikon zawsze, także wtedy, gdy rozwinął się sam (żeby odsłonić mapę); zostaje wąski, póki trwa to, co go
+rozwinęło, a następna taka sprawa otwiera go znowu.
 Nigdzie nie ma pasków przewijania. Gdy coś chowa się za krawędzią panelu, mapy, planszy rozwinięć, kafelka, karty
 czy okna, przy tej krawędzi stoi mały pomarańczowy trójkącik. Kliknięcie przewija w tę stronę o ćwierć wysokości
 albo szerokości (co najmniej o linię); działa też kółko myszy, a w bok – z klawiszem Shift.
